@@ -29,7 +29,8 @@ extern "C" {
 #include "main.h"
 
 /* USER CODE BEGIN Includes */
-
+#include "common_types.h"
+#include "cmsis_os.h"
 /* USER CODE END Includes */
 
 extern CAN_HandleTypeDef hcan1;
@@ -37,6 +38,29 @@ extern CAN_HandleTypeDef hcan1;
 extern CAN_HandleTypeDef hcan2;
 
 /* USER CODE BEGIN Private defines */
+#define CAN_1 1
+#define CAN_2 2
+
+#define CAN_RX_TEST_ID	  0x620
+#define CAN_TX_TEST_ID	  0x333
+
+#define CAN_MAX_DATA_LEN        8
+#define CAN_QUEUE_MSG_PRIOR     0
+#define CAN_QUEUE_MSG_TIMEOUT   100
+
+#define CAN_MAILBOX_NUM       0
+
+#define CAN_TX_TASK_STACK_SIZE  1024 * 4
+#define CAN_TX_TASK_PRIORITY    (osPriority_t) osPriorityLow
+#define CAN_TX_TASK_NAME        "can1TxTask"
+
+typedef struct 
+{
+  uint8_t   canNum;
+  uint32_t  msgId;
+  uint8_t   msgLen;
+  uint8_t   msgData[CAN_MAX_DATA_LEN];
+}can_data_t;
 
 /* USER CODE END Private defines */
 
@@ -45,6 +69,9 @@ void MX_CAN2_Init(void);
 
 /* USER CODE BEGIN Prototypes */
 
+RV_t can_message_tx(can_data_t tx_data);
+osMessageQueueId_t get_can1TxQueueHandler(void);
+void can1TxTaskHndlr(void *argument);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

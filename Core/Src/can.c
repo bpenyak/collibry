@@ -24,8 +24,24 @@
 CAN_RxHeaderTypeDef   RxHeader;
 uint8_t               RxData[8];
 
+/* Definitions for can1TxQueue */
+const osMessageQueueAttr_t can1TxQueue_attributes = {
+  .name = "can1TxQueue"
+};
 
-#define CAN_TEST_ID	  0x610
+/* Definitions for can1TxTask */
+const osThreadAttr_t can1TxTask_attributes = {
+  .name = CAN_TX_TASK_NAME,
+  .stack_size = CAN_TX_TASK_STACK_SIZE,
+  .priority = CAN_TX_TASK_PRIORITY,
+};
+
+static osMessageQueueId_t can1TxQueueHandle;
+
+osMessageQueueId_t get_can1TxQueueHandler(void)
+{
+  return can1TxQueueHandle;
+}
 
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
@@ -34,10 +50,12 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
     Error_Handler();
   }
 
-  if ((RxHeader.StdId == CAN_TEST_ID))
+  //test section
+  if ((RxHeader.StdId == CAN_RX_TEST_ID))
   {
 	  HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
   }
+  //end test section
 }
 /* USER CODE END 0 */
 
@@ -72,30 +90,33 @@ void MX_CAN1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN CAN1_Init 2 */
-  CAN_FilterTypeDef sf;
+  CAN_FilterTypeDef hcan1_filter;
 
-  sf.FilterMaskIdHigh = 0x0000;
-  sf.FilterMaskIdLow = 0x0000;
-  sf.FilterFIFOAssignment = CAN_FILTER_FIFO0;
-  sf.FilterBank = 0;
-  sf.FilterMode = CAN_FILTERMODE_IDMASK;
-  sf.FilterScale = CAN_FILTERSCALE_32BIT;
-  sf.FilterActivation = CAN_FILTER_ENABLE;
-  if (HAL_CAN_ConfigFilter(&hcan1, &sf) != HAL_OK) {
+  hcan1_filter.FilterMaskIdHigh = 0x0000;
+  hcan1_filter.FilterMaskIdLow = 0x0000;
+  hcan1_filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
+  hcan1_filter.FilterBank = 0;
+  hcan1_filter.FilterMode = CAN_FILTERMODE_IDMASK;
+  hcan1_filter.FilterScale = CAN_FILTERSCALE_32BIT;
+  hcan1_filter.FilterActivation = CAN_FILTER_ENABLE;
+  if (HAL_CAN_ConfigFilter(&hcan1, &hcan1_filter) != HAL_OK) {
     Error_Handler();
   }
 
 	/* Start the CAN peripheral */
 	if (HAL_CAN_Start(&hcan1) != HAL_OK)
 	{
-	/* Start Error */
 	  Error_Handler();
 	}
-
+  
+  /* Activated CAN RX notification */
 	if (HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING) != HAL_OK)
 	{
 		Error_Handler();
 	}
+
+  can1TxQueueHandle = osMessageQueueNew (32, sizeof(can_data_t), &can1TxQueue_attributes);
+
   /* USER CODE END CAN1_Init 2 */
 
 }
@@ -254,5 +275,61 @@ void HAL_CAN_MspDeInit(CAN_HandleTypeDef* canHandle)
 }
 
 /* USER CODE BEGIN 1 */
+
+RV_t can_message_tx(can_data_t tx_data)
+{
+  RV_t status = RV_FAILURE;
+  status = osMessageQueuePut(can1TxQueueHandle, &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_QUEUE_MSG_TIMEOUT);
+  return status;
+}
+
+
+void can1TxTaskHndlr(void *argument)
+{
+  can_data_t can_tx_data;
+  CAN_TxHeaderTypeDef msgHeader;
+
+  for(;;)
+  {
+	  osStatus_t status = osMessageQueueGet(can1TxQueueHandle, &can_tx_data, NULL, CAN_QUEUE_MSG_TIMEOUT);
+    if (status == osOK)
+    {
+      uint8_t msgData[CAN_MAX_DATA_LEN];
+      msgHeader.StdId = can_tx_data.msgId;
+      msgHeader.DLC = can_tx_data.msgLen;
+      msgHeader.TransmitGlobalTime = DISABLE;
+      msgHeader.RTR = CAN_RTR_DATA;
+      msgHeader.IDE = CAN_ID_STD;
+      uint32_t mailBoxNum = CAN_MAILBOX_NUM;
+      
+      for (uint8_t i = 0; i < can_tx_data.msgLen; i++)
+      {
+        msgData[i] = can_tx_data.msgData[i];
+      }
+
+      switch (can_tx_data.canNum)
+      {
+      case CAN_1:
+        if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan1) != 0)
+        {
+          HAL_CAN_AddTxMessage(&hcan1, &msgHeader, msgData, &mailBoxNum);
+        }
+        break;
+
+      case CAN_2:
+        if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan2) != 0)
+        {
+          HAL_CAN_AddTxMessage(&hcan2, &msgHeader, msgData, &mailBoxNum);
+        }
+        break;
+
+      default:
+        break;
+      }
+    }
+    osDelay(10);
+  }
+  /* USER CODE END StartDefaultTask */
+}
 
 /* USER CODE END 1 */
