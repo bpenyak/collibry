@@ -118,7 +118,7 @@ void StartDefaultTask(void *argument)
   /* Infinite loop */
   can_data_t  tx_data = 
   {
-    .canNum = CAN_1,
+    .canNum = CAN_2,
     .msgId = CAN_TX_TEST_ID,
     .msgLen = 8,
     .msgData = {1,2,3,4,5,6,7,8},
@@ -128,9 +128,9 @@ void StartDefaultTask(void *argument)
   for(;;)
   {
     can_message_tx(tx_data);
-	  HAL_GPIO_WritePin(LED0_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
 	  osDelay(500);
-	  HAL_GPIO_WritePin(LED0_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
+	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
     osDelay(500);
   }
   /* USER CODE END StartDefaultTask */

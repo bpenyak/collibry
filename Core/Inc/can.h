@@ -44,6 +44,18 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_RX_TEST_ID	  0x620
 #define CAN_TX_TEST_ID	  0x333
 
+#define CAN_1_ID_START	  0x620
+#define CAN_1_ID_END	    0x681
+
+#define CAN_2_ID_START	  0x228
+#define CAN_2_ID_END	    0x428
+
+#define CAN_1_TX_QUEUE_LENGHT        32
+#define CAN_1_RX_QUEUE_LENGHT        32
+
+#define CAN_2_TX_QUEUE_LENGHT        32
+#define CAN_2_RX_QUEUE_LENGHT        32
+
 #define CAN_MAX_DATA_LEN        8
 #define CAN_QUEUE_MSG_PRIOR     0
 #define CAN_QUEUE_MSG_TIMEOUT   100
@@ -71,6 +83,8 @@ void MX_CAN2_Init(void);
 
 RV_t can_message_tx(can_data_t tx_data);
 osMessageQueueId_t get_can1TxQueueHandler(void);
+osMessageQueueId_t get_can1RxQueueHandler(void);
+
 void can1TxTaskHndlr(void *argument);
 /* USER CODE END Prototypes */
 

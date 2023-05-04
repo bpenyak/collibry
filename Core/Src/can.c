@@ -21,19 +21,17 @@
 #include "can.h"
 
 /* USER CODE BEGIN 0 */
-CAN_RxHeaderTypeDef   RxHeader;
-uint8_t               RxData[8];
-
-/* Definitions for can1TxQueue */
-const osMessageQueueAttr_t can1TxQueue_attributes = {
-  .name = "can1TxQueue"
-};
 
 /* Definitions for can1TxTask */
 const osThreadAttr_t can1TxTask_attributes = {
   .name = CAN_TX_TASK_NAME,
   .stack_size = CAN_TX_TASK_STACK_SIZE,
   .priority = CAN_TX_TASK_PRIORITY,
+};
+
+/* Definitions for CAN1 TX */
+const osMessageQueueAttr_t can1TxQueue_attributes = {
+  .name = "can1TxQueue"
 };
 
 static osMessageQueueId_t can1TxQueueHandle;
@@ -43,19 +41,50 @@ osMessageQueueId_t get_can1TxQueueHandler(void)
   return can1TxQueueHandle;
 }
 
+/* Definitions for CAN1 RX*/
+const osMessageQueueAttr_t can1RxQueue_attributes = {
+  .name = "can1RxQueue"
+};
+
+static osMessageQueueId_t can1RxQueueHandle;
+
+osMessageQueueId_t get_can1RxQueueHandler(void)
+{
+  return can1RxQueueHandle;
+}
+
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-  if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) != HAL_OK)
+  can_data_t            can_rx_data;
+  CAN_RxHeaderTypeDef   RxHeader;
+  uint8_t               RxData[CAN_MAX_DATA_LEN];
+
+  if (HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
+  {
+    if ((CAN_1_ID_START <= RxHeader.StdId) && (CAN_1_ID_END >= RxHeader.StdId))
+    {
+      can_rx_data.canNum = CAN_1;
+      can_rx_data.msgId = RxHeader.StdId;
+      can_rx_data.msgLen = RxHeader.DLC;
+
+      for (size_t i = 0; i < RxHeader.DLC; i++)
+      {
+        can_rx_data.msgData[i] = RxData[i];
+      }
+
+      osMessageQueuePut(can1RxQueueHandle, &can_rx_data, CAN_QUEUE_MSG_PRIOR, CAN_QUEUE_MSG_TIMEOUT);
+      /* for testing */
+      HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+      /* ent test */
+    }
+  }else if (HAL_CAN_GetRxMessage(&hcan2, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
+  {
+    /* TODO: add CAN 2 RX functionals */
+    HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+  }else
   {
     Error_Handler();
   }
-
-  //test section
-  if ((RxHeader.StdId == CAN_RX_TEST_ID))
-  {
-	  HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
-  }
-  //end test section
 }
 /* USER CODE END 0 */
 
@@ -115,8 +144,8 @@ void MX_CAN1_Init(void)
 		Error_Handler();
 	}
 
-  can1TxQueueHandle = osMessageQueueNew (32, sizeof(can_data_t), &can1TxQueue_attributes);
-
+  can1TxQueueHandle = osMessageQueueNew (CAN_1_TX_QUEUE_LENGHT, sizeof(can_data_t), &can1TxQueue_attributes);
+  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
   /* USER CODE END CAN1_Init 2 */
 
 }
@@ -132,23 +161,48 @@ void MX_CAN2_Init(void)
 
   /* USER CODE END CAN2_Init 1 */
   hcan2.Instance = CAN2;
-  hcan2.Init.Prescaler = 72;
+  hcan2.Init.Prescaler = 12;
   hcan2.Init.Mode = CAN_MODE_NORMAL;
   hcan2.Init.SyncJumpWidth = CAN_SJW_1TQ;
-  hcan2.Init.TimeSeg1 = CAN_BS1_2TQ;
-  hcan2.Init.TimeSeg2 = CAN_BS2_3TQ;
+  hcan2.Init.TimeSeg1 = CAN_BS1_4TQ;
+  hcan2.Init.TimeSeg2 = CAN_BS2_4TQ;
   hcan2.Init.TimeTriggeredMode = DISABLE;
   hcan2.Init.AutoBusOff = DISABLE;
   hcan2.Init.AutoWakeUp = DISABLE;
   hcan2.Init.AutoRetransmission = DISABLE;
   hcan2.Init.ReceiveFifoLocked = DISABLE;
   hcan2.Init.TransmitFifoPriority = DISABLE;
+  
   if (HAL_CAN_Init(&hcan2) != HAL_OK)
   {
     Error_Handler();
   }
   /* USER CODE BEGIN CAN2_Init 2 */
+  CAN_FilterTypeDef hcan2_filter;
 
+  hcan2_filter.FilterMaskIdHigh = 0x0000;
+  hcan2_filter.FilterMaskIdLow = 0x0000;
+  hcan2_filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
+  hcan2_filter.FilterBank = 0;
+  hcan2_filter.FilterMode = CAN_FILTERMODE_IDMASK;
+  hcan2_filter.FilterScale = CAN_FILTERSCALE_32BIT;
+  hcan2_filter.FilterActivation = CAN_FILTER_ENABLE;
+  
+  if (HAL_CAN_ConfigFilter(&hcan2, &hcan2_filter) != HAL_OK) {
+    Error_Handler();
+  }
+
+	/* Start the CAN peripheral */
+	if (HAL_CAN_Start(&hcan2) != HAL_OK)
+	{
+	  Error_Handler();
+	}
+  
+  /* Activated CAN RX notification */
+	if (HAL_CAN_ActivateNotification(&hcan2, CAN_IT_RX_FIFO0_MSG_PENDING) != HAL_OK)
+	{
+		Error_Handler();
+	}
   /* USER CODE END CAN2_Init 2 */
 
 }
@@ -204,7 +258,7 @@ void HAL_CAN_MspInit(CAN_HandleTypeDef* canHandle)
     __HAL_RCC_GPIOB_CLK_ENABLE();
     /**CAN2 GPIO Configuration
     PB5     ------> CAN2_RX
-    PB13     ------> CAN2_TX
+    PB13    ------> CAN2_TX
     */
     GPIO_InitStruct.Pin = GPIO_PIN_5|GPIO_PIN_13;
     GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
