@@ -31,6 +31,15 @@ const osThreadAttr_t canTxTask_attributes = {
 
 osThreadId_t CanTxTaskHandle;
 
+/* Definitions for canRxTask */
+const osThreadAttr_t canRxTask_attributes = {
+  .name = CAN_RX_TASK_NAME,
+  .stack_size = CAN_RX_TASK_STACK_SIZE,
+  .priority = CAN_RX_TASK_PRIORITY,
+};
+
+osThreadId_t CanRxTaskHandle;
+
 /* Definitions for CAN TX  queue*/
 static osMessageQueueId_t canTxQueueHandle;
 
@@ -73,6 +82,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
   can_data_t            can_rx_data;
   CAN_RxHeaderTypeDef   RxHeader;
   uint8_t               RxData[CAN_MAX_DATA_LEN];
+  BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
   {
@@ -87,10 +97,8 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
         can_rx_data.msgData[i] = RxData[i];
       }
 
-      osMessageQueuePut(get_can1RxQueueHandler(), &can_rx_data, CAN_QUEUE_MSG_PRIOR, CAN_QUEUE_MSG_TIMEOUT);
-      /* for testing */
-      HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
-      /* ent test */
+      xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
+      portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
     }
   }else
   {
@@ -103,6 +111,8 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 	  can_data_t            can_rx_data;
 	  CAN_RxHeaderTypeDef   RxHeader;
 	  uint8_t               RxData[CAN_MAX_DATA_LEN];
+    BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
+
   /* TODO: add CAN 2 RX functionals */
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO1, &RxHeader, RxData) == HAL_OK)
@@ -118,10 +128,8 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
         can_rx_data.msgData[i] = RxData[i];
       }
 
-      osMessageQueuePut(get_can2RxQueueHandler(), &can_rx_data, CAN_QUEUE_MSG_PRIOR, CAN_QUEUE_MSG_TIMEOUT);
-      /* for testing */
-      HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
-      /* ent test */
+      xQueueSendToFrontFromISR(get_can2RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
+      portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
     }
   }else
   {
@@ -188,8 +196,6 @@ void MX_CAN1_Init(void)
 	{
 		Error_Handler();
 	}
-
-  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
   /* USER CODE END CAN1_Init 2 */
 
 }
@@ -247,8 +253,6 @@ void MX_CAN2_Init(void)
 	{
 		Error_Handler();
 	}
-
-  can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
   /* USER CODE END CAN2_Init 2 */
 
 }
@@ -432,6 +436,37 @@ void canTxTaskHndlr(void *argument)
     osDelay(10);
   }
   /* USER CODE END */
+}
+
+
+void canRxTaskHndlr(void *argument)
+{
+  can_data_t can_rx_data;
+
+  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
+  can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
+
+  for(;;)
+  {
+    osStatus_t status = osMessageQueueGet(get_can1RxQueueHandler(), &can_rx_data, NULL, 0);
+    if (status == osOK)
+    {
+      // TODO: CAN 1 receiving logick
+      /* for testing */
+      HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+      /* ent test */
+    }
+
+    status = osMessageQueueGet(get_can2RxQueueHandler(), &can_rx_data, NULL, 0);
+    if (status == osOK)
+    {
+      // TODO: CAN 2 receiving logick
+      /* for testing */
+      HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+      /* ent test */
+    }
+  osDelay(10);
+  }
 }
 
 /* USER CODE END 1 */

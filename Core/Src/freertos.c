@@ -47,6 +47,9 @@
 /* USER CODE BEGIN Variables */
 extern const osThreadAttr_t canTxTask_attributes;
 extern osThreadId_t CanTxTaskHandle;
+
+extern const osThreadAttr_t canRxTask_attributes;
+extern osThreadId_t CanRxTaskHandle;
 /* USER CODE END Variables */
 /* Definitions for defaultTask */
 osThreadId_t defaultTaskHandle;
@@ -98,6 +101,7 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
   CanTxTaskHandle = osThreadNew(canTxTaskHndlr, NULL, &canTxTask_attributes);
+  CanRxTaskHandle = osThreadNew(canRxTaskHndlr, NULL, &canRxTask_attributes);
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
