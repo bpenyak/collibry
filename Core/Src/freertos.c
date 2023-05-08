@@ -45,7 +45,8 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
-extern const osThreadAttr_t can1TxTask_attributes;
+extern const osThreadAttr_t canTxTask_attributes;
+extern osThreadId_t CanTxTaskHandle;
 /* USER CODE END Variables */
 /* Definitions for defaultTask */
 osThreadId_t defaultTaskHandle;
@@ -96,7 +97,7 @@ void MX_FREERTOS_Init(void) {
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
-  defaultTaskHandle = osThreadNew(can1TxTaskHndlr, NULL, &defaultTask_attributes);
+  CanTxTaskHandle = osThreadNew(canTxTaskHndlr, NULL, &canTxTask_attributes);
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
@@ -116,18 +117,26 @@ void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
   /* Infinite loop */
-  can_data_t  tx_data = 
+  can_data_t  tx_2_data = 
   {
     .canNum = CAN_2,
-    .msgId = CAN_TX_TEST_ID,
+    .msgId = CAN_2_TX_TEST_ID,
     .msgLen = 8,
     .msgData = {1,2,3,4,5,6,7,8},
   };
   
+  can_data_t  tx_1_data = 
+  {
+    .canNum = CAN_1,
+    .msgId = CAN_1_TX_TEST_ID,
+    .msgLen = 8,
+    .msgData = {8,7,6,5,4,3,2,1},
+  };
 
   for(;;)
   {
-    can_message_tx(tx_data);
+    can_message_tx(tx_1_data);
+    can_message_tx(tx_2_data);
 	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
 	  osDelay(500);
 	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
