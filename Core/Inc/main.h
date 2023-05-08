@@ -89,8 +89,6 @@ void Error_Handler(void);
 #define QSPI_BK1_NCS_GPIO_Port GPIOB
 #define SDNCAS_Pin GPIO_PIN_15
 #define SDNCAS_GPIO_Port GPIOG
-#define LED1_Pin GPIO_PIN_13
-#define LED1_GPIO_Port GPIOJ
 #define SD2_CLK_Pin GPIO_PIN_6
 #define SD2_CLK_GPIO_Port GPIOD
 #define D2_Pin GPIO_PIN_0
@@ -151,6 +149,8 @@ void Error_Handler(void);
 #define OSC_IN_GPIO_Port GPIOH
 #define A2_Pin GPIO_PIN_2
 #define A2_GPIO_Port GPIOF
+#define LED0_Pin GPIO_PIN_15
+#define LED0_GPIO_Port GPIOI
 #define SD1_D0_Pin GPIO_PIN_8
 #define SD1_D0_GPIO_Port GPIOC
 #define FMC_NE1_Pin GPIO_PIN_7
@@ -213,14 +213,14 @@ void Error_Handler(void);
 #define A13_GPIO_Port GPIOG
 #define A12_Pin GPIO_PIN_2
 #define A12_GPIO_Port GPIOG
-#define LED0_Pin GPIO_PIN_5
-#define LED0_GPIO_Port GPIOJ
 #define D20_Pin GPIO_PIN_12
 #define D20_GPIO_Port GPIOH
 #define A7_Pin GPIO_PIN_13
 #define A7_GPIO_Port GPIOF
 #define A10_Pin GPIO_PIN_0
 #define A10_GPIO_Port GPIOG
+#define LED3_Pin GPIO_PIN_3
+#define LED3_GPIO_Port GPIOJ
 #define D5_Pin GPIO_PIN_8
 #define D5_GPIO_Port GPIOE
 #define A16_Pin GPIO_PIN_11
@@ -247,6 +247,10 @@ void Error_Handler(void);
 #define D16_GPIO_Port GPIOH
 #define D18_Pin GPIO_PIN_10
 #define D18_GPIO_Port GPIOH
+#define LED1_Pin GPIO_PIN_0
+#define LED1_GPIO_Port GPIOJ
+#define LED2_Pin GPIO_PIN_1
+#define LED2_GPIO_Port GPIOJ
 #define D4_Pin GPIO_PIN_7
 #define D4_GPIO_Port GPIOE
 #define D7_Pin GPIO_PIN_10

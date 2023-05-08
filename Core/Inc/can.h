@@ -1,0 +1,95 @@
+/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    can.h
+  * @brief   This file contains all the function prototypes for
+  *          the can.c file
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2023 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __CAN_H__
+#define __CAN_H__
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Includes ------------------------------------------------------------------*/
+#include "main.h"
+
+/* USER CODE BEGIN Includes */
+#include "common_types.h"
+#include "cmsis_os.h"
+/* USER CODE END Includes */
+
+extern CAN_HandleTypeDef hcan1;
+
+extern CAN_HandleTypeDef hcan2;
+
+/* USER CODE BEGIN Private defines */
+#define CAN_1 1
+#define CAN_2 2
+
+#define CAN_1_TX_TEST_ID	  0x620
+#define CAN_2_TX_TEST_ID	  0x333
+
+#define CAN_1_ID_START	  0x620
+#define CAN_1_ID_END	    0x681
+
+#define CAN_2_ID_START	  0x228
+#define CAN_2_ID_END	    0x428
+
+#define CAN_TX_QUEUE_LENGHT        32
+#define CAN_1_RX_QUEUE_LENGHT      32
+#define CAN_2_RX_QUEUE_LENGHT      32
+
+#define CAN_MAX_DATA_LEN        8
+#define CAN_QUEUE_MSG_PRIOR     0
+#define CAN_QUEUE_MSG_TIMEOUT   100
+
+#define CAN_MAILBOX_NUM       0
+
+#define CAN_TX_TASK_STACK_SIZE  1024 * 4
+#define CAN_TX_TASK_PRIORITY    (osPriority_t) osPriorityLow
+#define CAN_TX_TASK_NAME        "can1TxTask"
+
+typedef struct 
+{
+  uint8_t   canNum;
+  uint32_t  msgId;
+  uint8_t   msgLen;
+  uint8_t   msgData[CAN_MAX_DATA_LEN];
+}can_data_t;
+
+/* USER CODE END Private defines */
+
+void MX_CAN1_Init(void);
+void MX_CAN2_Init(void);
+
+/* USER CODE BEGIN Prototypes */
+
+RV_t can_message_tx(can_data_t tx_data);
+osMessageQueueId_t get_canTxQueueHandler(void);
+osMessageQueueId_t get_can1RxQueueHandler(void);
+osMessageQueueId_t get_can2RxQueueHandler(void);
+
+void canTxTaskHndlr(void *argument);
+/* USER CODE END Prototypes */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __CAN_H__ */
+
