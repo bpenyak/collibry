@@ -31,6 +31,7 @@ extern "C" {
 /* USER CODE BEGIN Includes */
 #include "common_types.h"
 #include "cmsis_os.h"
+#include "queue.h"
 /* USER CODE END Includes */
 
 extern CAN_HandleTypeDef hcan1;
@@ -62,7 +63,11 @@ extern CAN_HandleTypeDef hcan2;
 
 #define CAN_TX_TASK_STACK_SIZE  1024 * 4
 #define CAN_TX_TASK_PRIORITY    (osPriority_t) osPriorityLow
-#define CAN_TX_TASK_NAME        "can1TxTask"
+#define CAN_TX_TASK_NAME        "canTxTask"
+
+#define CAN_RX_TASK_STACK_SIZE  1024 * 4
+#define CAN_RX_TASK_PRIORITY    (osPriority_t) osPriorityNormal
+#define CAN_RX_TASK_NAME        "canRxTask"
 
 typedef struct 
 {
@@ -85,6 +90,7 @@ osMessageQueueId_t get_can1RxQueueHandler(void);
 osMessageQueueId_t get_can2RxQueueHandler(void);
 
 void canTxTaskHndlr(void *argument);
+void canRxTaskHndlr(void *argument);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus
