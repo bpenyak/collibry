@@ -77,10 +77,6 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
       HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
       /* ent test */
     }
-  }else if (HAL_CAN_GetRxMessage(&hcan2, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
-  {
-    /* TODO: add CAN 2 RX functionals */
-    HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
   }else
   {
     Error_Handler();
@@ -89,9 +85,33 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
 void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-    /* TODO: add CAN 2 RX functionals */
-    HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+	  can_data_t            can_rx_data;
+	  CAN_RxHeaderTypeDef   RxHeader;
+	  uint8_t               RxData[CAN_MAX_DATA_LEN];
+  /* TODO: add CAN 2 RX functionals */
 
+  if (HAL_CAN_GetRxMessage(&hcan2, CAN_RX_FIFO1, &RxHeader, RxData) == HAL_OK)
+  {
+    if ((CAN_2_ID_START <= RxHeader.StdId) && (CAN_2_ID_END >= RxHeader.StdId))
+    {
+      can_rx_data.canNum = CAN_2;
+      can_rx_data.msgId = RxHeader.StdId;
+      can_rx_data.msgLen = RxHeader.DLC;
+
+      for (size_t i = 0; i < RxHeader.DLC; i++)
+      {
+        can_rx_data.msgData[i] = RxData[i];
+      }
+
+      osMessageQueuePut(can1RxQueueHandle, &can_rx_data, CAN_QUEUE_MSG_PRIOR, CAN_QUEUE_MSG_TIMEOUT);
+      /* for testing */
+      HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+      /* ent test */
+    }
+  }else
+  {
+    Error_Handler();
+  }
 }
 
 /* USER CODE END 0 */
