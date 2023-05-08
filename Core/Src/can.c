@@ -383,7 +383,7 @@ void HAL_CAN_MspDeInit(CAN_HandleTypeDef* canHandle)
 RV_t can_message_tx(can_data_t tx_data)
 {
   RV_t status = RV_FAILURE;
-  status = osMessageQueuePut(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_QUEUE_MSG_TIMEOUT);
+  status = osMessageQueuePut(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
   return status;
 }
 
@@ -397,7 +397,7 @@ void canTxTaskHndlr(void *argument)
 
   for(;;)
   {
-	  osStatus_t status = osMessageQueueGet(get_canTxQueueHandler(), &can_tx_data, NULL, CAN_QUEUE_MSG_TIMEOUT);
+	  osStatus_t status = osMessageQueueGet(get_canTxQueueHandler(), &can_tx_data, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
     if (status == osOK)
     {
       uint8_t msgData[CAN_MAX_DATA_LEN];
@@ -442,28 +442,29 @@ void canTxTaskHndlr(void *argument)
 void canRxTaskHndlr(void *argument)
 {
   can_data_t can_rx_data;
+  osStatus_t status;
 
   can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
   can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
 
   for(;;)
   {
-    osStatus_t status = osMessageQueueGet(get_can1RxQueueHandler(), &can_rx_data, NULL, 0);
+	status = osMessageQueueGet(get_can1RxQueueHandler(), &can_rx_data, NULL, CAN_1_RX_QUEUE_MSG_TIMEOUT);
     if (status == osOK)
     {
       // TODO: CAN 1 receiving logick
       /* for testing */
       HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
-      /* ent test */
+      /* end test */
     }
 
-    status = osMessageQueueGet(get_can2RxQueueHandler(), &can_rx_data, NULL, 0);
+    status = osMessageQueueGet(get_can2RxQueueHandler(), &can_rx_data, NULL, CAN_2_RX_QUEUE_MSG_TIMEOUT);
     if (status == osOK)
     {
       // TODO: CAN 2 receiving logick
       /* for testing */
       HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
-      /* ent test */
+      /* end test */
     }
   osDelay(10);
   }
