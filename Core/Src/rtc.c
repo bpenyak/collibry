@@ -69,36 +69,40 @@ void MX_RTC_Init(void)
   }
 
   /* USER CODE BEGIN Check_RTC_BKUP */
+  
+  /* creation of datetime_update_sw_timer */
+  datetime_update_sw_timerHandle = osTimerNew(rtc_datetime_update_clbck, osTimerPeriodic, NULL, &datetime_update_sw_timer_attributes);
+  osTimerStart(datetime_update_sw_timerHandle, DATETIME_UPDATE_DELAY_MS);
 
+  if(HAL_RTCEx_BKUPRead(&hrtc, RTC_INIT_REG) == RTC_IS_INIT_VAL) 
+  {
+    return;
+  }
   /* USER CODE END Check_RTC_BKUP */
 
   /** Initialize RTC and set the Time and Date
   */
-  // sTime.Hours = 0x0;
-  // sTime.Minutes = 0x0;
-  // sTime.Seconds = 0x0;
-  // sTime.DayLightSaving = RTC_DAYLIGHTSAVING_NONE;
-  // sTime.StoreOperation = RTC_STOREOPERATION_RESET;
-  // if (HAL_RTC_SetTime(&hrtc, &sTime, RTC_FORMAT_BCD) != HAL_OK)
-  // {
-  //   Error_Handler();
-  // }
-  // sDate.WeekDay = RTC_WEEKDAY_TUESDAY;
-  // sDate.Month = RTC_MONTH_MAY;
-  // sDate.Date = 0x9;
-  // sDate.Year = 0x23;
+  sTime.Hours = 0x14;
+  sTime.Minutes = 0x55;
+  sTime.Seconds = 0x0;
+  sTime.DayLightSaving = RTC_DAYLIGHTSAVING_NONE;
+  sTime.StoreOperation = RTC_STOREOPERATION_RESET;
+  if (HAL_RTC_SetTime(&hrtc, &sTime, RTC_FORMAT_BCD) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sDate.WeekDay = RTC_WEEKDAY_TUESDAY;
+  sDate.Month = RTC_MONTH_MAY;
+  sDate.Date = 0x9;
+  sDate.Year = 0x23;
 
-  // if (HAL_RTC_SetDate(&hrtc, &sDate, RTC_FORMAT_BCD) != HAL_OK)
-  // {
-  //   Error_Handler();
-  // }
+  if (HAL_RTC_SetDate(&hrtc, &sDate, RTC_FORMAT_BCD) != HAL_OK)
+  {
+    Error_Handler();
+  }
   /* USER CODE BEGIN RTC_Init 2 */
-
-  /* creation of datetime_update_sw_timer */
-  datetime_update_sw_timerHandle = osTimerNew(rtc_datetime_update_clbck, osTimerPeriodic, NULL, &datetime_update_sw_timer_attributes);
-  osTimerStart(datetime_update_sw_timerHandle, DATETIME_UPDATE_DELAY_MS);
+  HAL_RTCEx_BKUPWrite(&hrtc, RTC_INIT_REG, RTC_IS_INIT_VAL);
   /* USER CODE END RTC_Init 2 */
-
 }
 
 void HAL_RTC_MspInit(RTC_HandleTypeDef* rtcHandle)

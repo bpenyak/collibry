@@ -39,6 +39,8 @@ extern RTC_HandleTypeDef hrtc;
 
 /* USER CODE BEGIN Private defines */
 #define DATETIME_UPDATE_DELAY_MS  100
+#define RTC_IS_INIT_VAL 0xAD
+#define RTC_INIT_REG    RTC_BKP_DR0
 
 typedef struct 
 {
