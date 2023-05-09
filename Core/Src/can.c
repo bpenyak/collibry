@@ -22,6 +22,8 @@
 
 /* USER CODE BEGIN 0 */
 
+#include "string.h"
+
 /* Definitions for canTxTask */
 const osThreadAttr_t canTxTask_attributes = {
   .name = CAN_TX_TASK_NAME,
@@ -83,6 +85,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
   CAN_RxHeaderTypeDef   RxHeader;
   uint8_t               RxData[CAN_MAX_DATA_LEN];
   BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
+  rtc_datetime_t        datetime;
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
   {
@@ -96,6 +99,9 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
       {
         can_rx_data.msgData[i] = RxData[i];
       }
+
+      get_datetime(&datetime);
+      memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
       xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
@@ -112,6 +118,7 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 	  CAN_RxHeaderTypeDef   RxHeader;
 	  uint8_t               RxData[CAN_MAX_DATA_LEN];
     BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
+    rtc_datetime_t        datetime;
 
   /* TODO: add CAN 2 RX functionals */
 
@@ -127,6 +134,9 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
       {
         can_rx_data.msgData[i] = RxData[i];
       }
+
+      get_datetime(&datetime);
+      memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
       xQueueSendToFrontFromISR(get_can2RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);

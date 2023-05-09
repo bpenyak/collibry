@@ -32,6 +32,7 @@ extern "C" {
 #include "common_types.h"
 #include "cmsis_os.h"
 #include "queue.h"
+#include "rtc.h"
 /* USER CODE END Includes */
 
 extern CAN_HandleTypeDef hcan1;
@@ -78,6 +79,7 @@ typedef struct
   uint32_t  msgId;
   uint8_t   msgLen;
   uint8_t   msgData[CAN_MAX_DATA_LEN];
+  rtc_datetime_t datetime;
 }can_data_t;
 
 /* USER CODE END Private defines */
