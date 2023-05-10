@@ -50,31 +50,30 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_2_ID_START	  0x228
 #define CAN_2_ID_END	    0x428
 
+#define CAN_MAX_DATA_LEN        8
+
 #define CAN_TX_QUEUE_LENGHT        32
 #define CAN_1_RX_QUEUE_LENGHT      32
 #define CAN_2_RX_QUEUE_LENGHT      32
-#define CAN_1_DATA_SLOT_LENGHT     64
-#define CAN_2_DATA_SLOT_LENGHT     64
-
-#define CAN_MAX_DATA_LEN        8
 #define CAN_QUEUE_MSG_PRIOR     0
 #define CAN_TX_QUEUE_MSG_TIMEOUT   100
+#define CAN_1_RX_QUEUE_MSG_TIMEOUT   0
+#define CAN_2_RX_QUEUE_MSG_TIMEOUT   0
 
 #define CAN_MAILBOX_NUM       0
 
 #define CAN_TX_TASK_STACK_SIZE  1024 * 4
 #define CAN_TX_TASK_PRIORITY    (osPriority_t) osPriorityLow
 #define CAN_TX_TASK_NAME        "canTxTask"
+#define CAN_TX_TASK_DELAY_MS    10
 
-#define CAN_1_RX_QUEUE_MSG_TIMEOUT   0
-#define CAN_2_RX_QUEUE_MSG_TIMEOUT   0
-
-#define CAN_RX_TASK_STACK_SIZE  1024 * 4
+#define CAN_RX_TASK_STACK_SIZE  1024 * 8
 #define CAN_RX_TASK_PRIORITY    (osPriority_t) osPriorityNormal
 #define CAN_RX_TASK_NAME        "canRxTask"
+#define CAN_RX_TASK_DELAY_MS    1
 
 #define CAN_SLOT_LENGH          50
-#define CAN_SLOT_SETTINGS_INIT        {   \
+#define CAN_SLOT_SETTINGS_INIT  {         \
   .canNum = CAN_UNDEF,                    \
   .msgId = 0,                             \
   .startBit = 0,                          \
@@ -83,7 +82,7 @@ extern CAN_HandleTypeDef hcan2;
   .frequencyInMs = 0,                     \
 }
 
-#define CAN_SLOT_DATA_INIT        {   \
+#define CAN_SLOT_DATA_INIT      {     \
   .canNum = CAN_UNDEF,                \
   .msgId = 0,                         \
   .startBit = 0,                      \

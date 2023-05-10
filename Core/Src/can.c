@@ -466,7 +466,7 @@ void canTxTaskHndlr(void *argument)
         break;
       }
     }
-    osDelay(10);
+    osDelay(CAN_TX_TASK_DELAY_MS);
   }
   /* USER CODE END */
 }
@@ -500,10 +500,9 @@ void canRxTaskHndlr(void *argument)
 
   for(;;)
   {
-	status = osMessageQueueGet(get_can1RxQueueHandler(), &can_rx_data, NULL, CAN_1_RX_QUEUE_MSG_TIMEOUT);
+	  status = osMessageQueueGet(get_can1RxQueueHandler(), &can_rx_data, NULL, CAN_1_RX_QUEUE_MSG_TIMEOUT);
     if (status == osOK)
     {
-      // TODO: CAN 1 receiving logick
       /* for testing */
       if (RV_SUCCESS == check_can_msg_id(can_rx_data))
       {
@@ -522,7 +521,7 @@ void canRxTaskHndlr(void *argument)
       }
       /* end test */
     }
-  osDelay(10);
+  osDelay(CAN_RX_TASK_DELAY_MS);
   }
 }
 
