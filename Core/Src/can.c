@@ -22,6 +22,8 @@
 
 /* USER CODE BEGIN 0 */
 
+#include "string.h"
+
 /* Definitions for canTxTask */
 const osThreadAttr_t canTxTask_attributes = {
   .name = CAN_TX_TASK_NAME,
@@ -83,6 +85,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
   CAN_RxHeaderTypeDef   RxHeader;
   uint8_t               RxData[CAN_MAX_DATA_LEN];
   BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
+  rtc_datetime_t        datetime;
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
   {
@@ -96,6 +99,9 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
       {
         can_rx_data.msgData[i] = RxData[i];
       }
+
+      get_datetime(&datetime);
+      memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
       xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
@@ -112,6 +118,7 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 	  CAN_RxHeaderTypeDef   RxHeader;
 	  uint8_t               RxData[CAN_MAX_DATA_LEN];
     BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
+    rtc_datetime_t        datetime;
 
   /* TODO: add CAN 2 RX functionals */
 
@@ -127,6 +134,9 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
       {
         can_rx_data.msgData[i] = RxData[i];
       }
+
+      get_datetime(&datetime);
+      memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
       xQueueSendToFrontFromISR(get_can2RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
@@ -170,6 +180,7 @@ void MX_CAN1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN CAN1_Init 2 */
+
   CAN_FilterTypeDef hcan1_filter;
 
   hcan1_filter.FilterMaskIdHigh = 0x0000;
@@ -393,8 +404,6 @@ void canTxTaskHndlr(void *argument)
   can_data_t can_tx_data;
   CAN_TxHeaderTypeDef msgHeader;
 
-  canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
-
   for(;;)
   {
 	  osStatus_t status = osMessageQueueGet(get_canTxQueueHandler(), &can_tx_data, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
@@ -444,9 +453,6 @@ void canRxTaskHndlr(void *argument)
   can_data_t can_rx_data;
   osStatus_t status;
 
-  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
-  can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
-
   for(;;)
   {
 	status = osMessageQueueGet(get_can1RxQueueHandler(), &can_rx_data, NULL, CAN_1_RX_QUEUE_MSG_TIMEOUT);
@@ -470,4 +476,10 @@ void canRxTaskHndlr(void *argument)
   }
 }
 
+void CAN_init_queue(void)
+{
+  canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
+  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
+  can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
+}
 /* USER CODE END 1 */
