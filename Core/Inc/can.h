@@ -67,7 +67,7 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_TX_TASK_NAME        "canTxTask"
 #define CAN_TX_TASK_DELAY_MS    10
 
-#define CAN_RX_TASK_STACK_SIZE  1024 * 8
+#define CAN_RX_TASK_STACK_SIZE  1024 * 4
 #define CAN_RX_TASK_PRIORITY    (osPriority_t) osPriorityNormal
 #define CAN_RX_TASK_NAME        "canRxTask"
 #define CAN_RX_TASK_DELAY_MS    1
