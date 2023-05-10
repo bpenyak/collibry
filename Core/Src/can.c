@@ -180,6 +180,7 @@ void MX_CAN1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN CAN1_Init 2 */
+
   CAN_FilterTypeDef hcan1_filter;
 
   hcan1_filter.FilterMaskIdHigh = 0x0000;
@@ -403,8 +404,6 @@ void canTxTaskHndlr(void *argument)
   can_data_t can_tx_data;
   CAN_TxHeaderTypeDef msgHeader;
 
-  canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
-
   for(;;)
   {
 	  osStatus_t status = osMessageQueueGet(get_canTxQueueHandler(), &can_tx_data, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
@@ -454,9 +453,6 @@ void canRxTaskHndlr(void *argument)
   can_data_t can_rx_data;
   osStatus_t status;
 
-  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
-  can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
-
   for(;;)
   {
 	status = osMessageQueueGet(get_can1RxQueueHandler(), &can_rx_data, NULL, CAN_1_RX_QUEUE_MSG_TIMEOUT);
@@ -480,4 +476,10 @@ void canRxTaskHndlr(void *argument)
   }
 }
 
+void CAN_init_queue(void)
+{
+  canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
+  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
+  can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
+}
 /* USER CODE END 1 */

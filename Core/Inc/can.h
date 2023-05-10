@@ -94,6 +94,7 @@ osMessageQueueId_t get_canTxQueueHandler(void);
 osMessageQueueId_t get_can1RxQueueHandler(void);
 osMessageQueueId_t get_can2RxQueueHandler(void);
 
+void CAN_init_queue(void);
 void canTxTaskHndlr(void *argument);
 void canRxTaskHndlr(void *argument);
 /* USER CODE END Prototypes */

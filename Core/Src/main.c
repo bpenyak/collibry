@@ -79,7 +79,7 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-
+  CAN_init_queue();
   /* USER CODE END Init */
 
   /* Configure the system clock */
