@@ -21,8 +21,16 @@
 #include "can.h"
 
 /* USER CODE BEGIN 0 */
-
 #include "string.h"
+
+/* define functions prototypes*/
+static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord);
+static RV_t delete_can_data_record_from_slot(uint16_t slot_number);
+
+/* end define functions prototypes*/
+
+static can_slot_settings_t can_slot_setting[CAN_SLOT_LENGH] = {CAN_SLOT_SETTINGS_INIT};
+static can_slot_data_t can_slot_data[CAN_SLOT_LENGH] = {CAN_SLOT_DATA_INIT};
 
 /* Definitions for canTxTask */
 const osThreadAttr_t canTxTask_attributes = {
@@ -76,6 +84,30 @@ static osMessageQueueId_t can2RxQueueHandle;
 osMessageQueueId_t get_can2RxQueueHandler(void)
 {
   return can2RxQueueHandle;
+}
+
+/* Definitions for CAN1 data slot queue*/
+const osMessageQueueAttr_t can1DataSlot_attributes = {
+  .name = "can1DataSlot"
+};
+
+static osMessageQueueId_t can1DataSlotQueueHandle;
+
+osMessageQueueId_t get_can1DataSlotQueueHandler(void)
+{
+  return can1DataSlotQueueHandle;
+}
+
+/* Definitions for CAN2 data slot queue*/
+const osMessageQueueAttr_t can2DataSlot_attributes = {
+  .name = "can2DataSlot"
+};
+
+static osMessageQueueId_t can2DataSlotQueueHandle;
+
+osMessageQueueId_t get_can2DataSlotQueueHandler(void)
+{
+  return can2DataSlotQueueHandle;
 }
 
 /* CAN 1, CAN 2 RX callback functions */
@@ -398,15 +430,46 @@ RV_t can_message_tx(can_data_t tx_data)
   return status;
 }
 
+void CAN_init_queue(void)
+{
+  canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
+  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
+  can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
+  can1DataSlotQueueHandle = osMessageQueueNew (CAN_1_DATA_SLOT_LENGHT, sizeof(can_slot_data_t), &can1DataSlot_attributes);
+  can2DataSlotQueueHandle = osMessageQueueNew (CAN_2_DATA_SLOT_LENGHT, sizeof(can_slot_data_t), &can2DataSlot_attributes);
+}
 
 void canTxTaskHndlr(void *argument)
 {
   can_data_t can_tx_data;
   CAN_TxHeaderTypeDef msgHeader;
 
+  // can_slot_data_t datarecord = {
+  // .canNum =CAN_1,               
+  // .msgId = 0x620,                       
+  // .startBit = 1,                    
+  // .stopBit = 6,                     
+  // .msgData = {1,2,3,4,5,6,7,8},                   
+  // .epochTime = 123456789,                   
+  // };
+  can_slot_settings_t can_slot_settings = {
+  .canNum = CAN_2,
+  .msgId = 0x621,
+  .startBit = 5,
+  .stopBit = 9,
+  .collectionType = CAN_COLLECT_BUY_CHANGE,
+  .frequencyInMs = 1000,
+  };
+
+
+  // set_can_data_record_to_slot(datarecord);
+  // delete_can_data_record_from_slot(0);
+
+  set_can_data_settings_to_slot(can_slot_settings);
+  // delete_can_data_settings_from_slot(0);
   for(;;)
   {
-	  osStatus_t status = osMessageQueueGet(get_canTxQueueHandler(), &can_tx_data, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
+	osStatus_t status = osMessageQueueGet(get_canTxQueueHandler(), &can_tx_data, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
     if (status == osOK)
     {
       uint8_t msgData[CAN_MAX_DATA_LEN];
@@ -427,14 +490,27 @@ void canTxTaskHndlr(void *argument)
       case CAN_1:
         if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan1) != 0)
         {
-          HAL_CAN_AddTxMessage(&hcan1, &msgHeader, msgData, &mailBoxNum);
+          if (HAL_OK != HAL_CAN_AddTxMessage(&hcan1, &msgHeader, msgData, &mailBoxNum))
+          {
+            // TODO: Message not added to mail box
+          }
+        }else
+        {
+          // TODO: Mail box not empty
         }
+
         break;
 
       case CAN_2:
         if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan2) != 0)
         {
-          HAL_CAN_AddTxMessage(&hcan2, &msgHeader, msgData, &mailBoxNum);
+          if (HAL_OK != HAL_CAN_AddTxMessage(&hcan2, &msgHeader, msgData, &mailBoxNum))
+          {
+            // TODO: Message not added to mail box
+          }
+        }else
+        {
+          // TODO: Mail box not empty
         }
         break;
 
@@ -462,6 +538,9 @@ void canRxTaskHndlr(void *argument)
       /* for testing */
       HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
       /* end test */
+    }else
+    {
+      //TODO: get date from can1RxQueue not ok
     }
 
     status = osMessageQueueGet(get_can2RxQueueHandler(), &can_rx_data, NULL, CAN_2_RX_QUEUE_MSG_TIMEOUT);
@@ -471,15 +550,105 @@ void canRxTaskHndlr(void *argument)
       /* for testing */
       HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
       /* end test */
+    }else
+    {
+      //TODO: get date from can2RxQueue not ok
     }
   osDelay(10);
   }
 }
 
-void CAN_init_queue(void)
+static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord)
 {
-  canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
-  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
-  can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
+  RV_t status = RV_FAILURE;
+  bool data_is_update = false;
+
+  for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
+  {
+    /* if datarecord exist */
+    if (can_slot_data[i].msgId == datarecord.msgId)
+    {
+      memcpy(&can_slot_data[i], &datarecord, sizeof(can_slot_data_t));
+      status = RV_SUCCESS;
+      data_is_update = true;
+      break;
+    }
+  }
+  /* if datarecord not exist */
+  if (!data_is_update)
+  {
+    for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
+    {
+      if (CAN_UNDEF == can_slot_data[i].msgId)
+      {
+        memcpy(&can_slot_data[i], &datarecord, sizeof(can_slot_data_t));
+        status = RV_SUCCESS;
+        data_is_update = true;
+        break;
+      }
+    }
+  }
+  return status;
+}
+
+static RV_t delete_can_data_record_from_slot(uint16_t slot_number)
+{
+  RV_t status = RV_FAILURE;
+  can_slot_data_t can_slot_data_def = CAN_SLOT_DATA_INIT;
+
+  if ((CAN_SLOT_LENGH - 1) >= slot_number)
+  {
+    memcpy(&can_slot_data[slot_number], &can_slot_data_def, sizeof(can_slot_data_t));
+    status = RV_SUCCESS;
+  }
+
+  return status;
+}
+
+RV_t set_can_data_settings_to_slot(can_slot_settings_t datasettings)
+{
+  RV_t status = RV_FAILURE;
+  bool data_is_update = false;
+
+  for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
+  {
+    /* if datarecord exist */
+    if (can_slot_setting[i].msgId == datasettings.msgId)
+    {
+      memcpy(&can_slot_setting[i], &datasettings, sizeof(can_slot_settings_t));
+      status = RV_SUCCESS;
+      data_is_update = true;
+      break;
+    }
+  }
+  /* if datarecord not exist */
+  if (!data_is_update)
+  {
+    for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
+    {
+      if (CAN_UNDEF == can_slot_setting[i].msgId)
+      {
+        memcpy(&can_slot_setting[i], &datasettings, sizeof(can_slot_settings_t));
+        status = RV_SUCCESS;
+        data_is_update = true;
+        break;
+      }
+    }
+  }
+  return status;
+}
+
+RV_t delete_can_data_settings_from_slot(uint16_t slot_number)
+{
+  RV_t status = RV_FAILURE;
+  can_slot_settings_t can_slot_settings_def = CAN_SLOT_SETTINGS_INIT;
+
+  if ((CAN_SLOT_LENGH - 1) >= slot_number)
+  {
+    memcpy(&can_slot_setting[slot_number], &can_slot_settings_def, sizeof(can_slot_settings_t));
+    status = RV_SUCCESS;
+  }
+
+  return status;
 }
 /* USER CODE END 1 */

@@ -33,6 +33,7 @@ extern "C" {
 #include "cmsis_os.h"
 #include "queue.h"
 #include "rtc.h"
+#include <stdbool.h>
 /* USER CODE END Includes */
 
 extern CAN_HandleTypeDef hcan1;
@@ -40,9 +41,6 @@ extern CAN_HandleTypeDef hcan1;
 extern CAN_HandleTypeDef hcan2;
 
 /* USER CODE BEGIN Private defines */
-#define CAN_1 1
-#define CAN_2 2
-
 #define CAN_1_TX_TEST_ID	  0x620
 #define CAN_2_TX_TEST_ID	  0x333
 
@@ -55,6 +53,8 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_TX_QUEUE_LENGHT        32
 #define CAN_1_RX_QUEUE_LENGHT      32
 #define CAN_2_RX_QUEUE_LENGHT      32
+#define CAN_1_DATA_SLOT_LENGHT     64
+#define CAN_2_DATA_SLOT_LENGHT     64
 
 #define CAN_MAX_DATA_LEN        8
 #define CAN_QUEUE_MSG_PRIOR     0
@@ -73,14 +73,66 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_RX_TASK_PRIORITY    (osPriority_t) osPriorityNormal
 #define CAN_RX_TASK_NAME        "canRxTask"
 
+#define CAN_SLOT_LENGH          50
+#define CAN_SLOT_SETTINGS_INIT        {   \
+  .canNum = CAN_UNDEF,                    \
+  .msgId = 0,                             \
+  .startBit = 0,                          \
+  .stopBit = 0,                           \
+  .collectionType = CAN_COLLECT_BUY_TIME, \
+  .frequencyInMs = 0,                     \
+}
+
+#define CAN_SLOT_DATA_INIT        {   \
+  .canNum = CAN_UNDEF,                \
+  .msgId = 0,                         \
+  .startBit = 0,                      \
+  .stopBit = 0,                       \
+  .msgData = {0},                     \
+  .epochTime = 0,                     \
+}
+
+typedef enum 
+{
+  CAN_UNDEF = 0,
+  CAN_1,
+  CAN_2,
+}can_number_t;
+
 typedef struct 
 {
-  uint8_t   canNum;
+  can_number_t   canNum;
   uint32_t  msgId;
   uint8_t   msgLen;
   uint8_t   msgData[CAN_MAX_DATA_LEN];
   rtc_datetime_t datetime;
 }can_data_t;
+
+typedef enum 
+{
+  CAN_COLLECT_BUY_TIME = 0,
+  CAN_COLLECT_BUY_CHANGE,
+}can_collection_type_t;
+
+typedef struct 
+{
+  can_number_t   canNum;
+  uint32_t  msgId;
+  uint8_t   startBit;
+  uint8_t   stopBit;
+  uint8_t   msgData[CAN_MAX_DATA_LEN];
+  uint32_t  epochTime;
+}can_slot_data_t;
+
+typedef struct 
+{
+  can_number_t   canNum;
+  uint32_t  msgId;
+  uint8_t   startBit;
+  uint8_t   stopBit;
+  can_collection_type_t collectionType;
+  uint16_t  frequencyInMs;
+}can_slot_settings_t;
 
 /* USER CODE END Private defines */
 
@@ -93,6 +145,10 @@ RV_t can_message_tx(can_data_t tx_data);
 osMessageQueueId_t get_canTxQueueHandler(void);
 osMessageQueueId_t get_can1RxQueueHandler(void);
 osMessageQueueId_t get_can2RxQueueHandler(void);
+osMessageQueueId_t get_can2DataSlotQueueHandler(void);
+osMessageQueueId_t get_can2DataSlotQueueHandler(void);
+RV_t set_can_data_settings_to_slot(can_slot_settings_t datasettings);
+RV_t delete_can_data_settings_from_slot(uint16_t slot_number);
 
 void CAN_init_queue(void);
 void canTxTaskHndlr(void *argument);
