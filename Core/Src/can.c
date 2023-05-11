@@ -31,6 +31,7 @@ static RV_t check_can_msg_id(can_data_t can_rx_data);
 static RV_t can_setting_init(void);
 static RV_t can_queue_init(void);
 static void can_queue_deinit(void);
+static void can_error_handler(can_error_type_t can_error);
 
 /* end define functions prototypes*/
 
@@ -434,12 +435,12 @@ void canTxTaskHndlr(void *argument)
         {
           if (HAL_OK != HAL_CAN_AddTxMessage(&hcan1, &msgHeader, msgData, &mailBoxNum))
           {
-            /* AddTxMessage error*/
+            can_error_handler(CAN_ADD_TX_MESSAGE_ERR);
           }
         }
         else
         {
-          /* MailboxesFreeLevel error*/
+          can_error_handler(CAN_MAILBOX_FREE_LEVEL_ERR);
         }
         break;
 
@@ -448,12 +449,12 @@ void canTxTaskHndlr(void *argument)
         {
           if (HAL_OK != HAL_CAN_AddTxMessage(&hcan2, &msgHeader, msgData, &mailBoxNum))
           {
-            /* AddTxMessage error*/
+            can_error_handler(CAN_ADD_TX_MESSAGE_ERR);
           }
         }
         else
         {
-          /* MailboxesFreeLevel error*/
+          can_error_handler(CAN_MAILBOX_FREE_LEVEL_ERR);
         }
         break;
 
@@ -482,7 +483,7 @@ void canRxTaskHndlr(void *argument)
       /* for testing */
       if (RV_SUCCESS == check_can_msg_id(can_rx_data))
       {
-      HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+        HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
       }
       /* end test */
     }
@@ -501,6 +502,59 @@ void canRxTaskHndlr(void *argument)
   }
 }
 
+static RV_t check_can_msg_id(can_data_t can_rx_data)
+{
+  RV_t status = RV_FAILURE;
+  for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
+  {
+    /* if datarecord exist */
+    if ((can_slot_setting[i].msgId == can_rx_data.msgId) && (can_slot_setting[i].canNum == can_rx_data.canNum))
+    {
+      status = RV_SUCCESS;
+      break;
+    }
+  }
+
+  if (RV_SUCCESS != status)
+  {
+    can_error_handler(CAN_CHECK_ID_ERR);
+  }  
+  return status;
+}
+
+static RV_t can_setting_init(void)
+{
+  RV_t status = RV_SUCCESS;
+
+   can_slot_settings_t can_slot_settings_0 = {
+  .canNum = CAN_2,
+  .msgId = 0x250,
+  .startBit = 0,
+  .stopBit = 8,
+  .collectionType = CAN_COLLECT_BUY_CHANGE,
+  .frequencyInMs = 1000,
+  };
+
+  can_slot_settings_t can_slot_settings_1 = {
+  .canNum = CAN_1,
+  .msgId = 0x650,
+  .startBit = 0,
+  .stopBit = 8,
+  .collectionType = CAN_COLLECT_BUY_CHANGE,
+  .frequencyInMs = 1000,
+  };
+
+  // TODO: add init settings from FLASH memory
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_1);
+
+  if (RV_SUCCESS != status)
+  {
+    can_error_handler(CAN_SETTINGS_INIT_ERR);
+  }
+  return status;
+}
+
 static RV_t can_queue_init(void)
 {
   RV_t status = RV_SUCCESS;
@@ -515,6 +569,12 @@ static RV_t can_queue_init(void)
   {
     status = RV_FAILURE;
   }
+  
+  if (RV_SUCCESS != status)
+  {
+    can_error_handler(CAN_INIT_QUEUE_ERR);
+  }
+
   return status;
 }
 
@@ -524,7 +584,6 @@ static void can_queue_deinit(void)
   vQueueDelete(can1RxQueueHandle);
   vQueueDelete(can2RxQueueHandle);
 }
-
 
 static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord)
 {
@@ -556,6 +615,11 @@ static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord)
       }
     }
   }
+
+  if (status != RV_SUCCESS)
+  {
+    can_error_handler(CAN_SET_DATA_TO_SLOT_ERR);
+  }
   return status;
 }
 
@@ -573,7 +637,7 @@ static RV_t delete_can_data_record_from_slot(uint16_t slot_number)
   return status;
 }
 
-RV_t set_can_data_settings_to_slot(can_slot_settings_t datasettings)
+RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings)
 {
   RV_t status = RV_FAILURE;
   bool data_is_update = false;
@@ -603,10 +667,14 @@ RV_t set_can_data_settings_to_slot(can_slot_settings_t datasettings)
       }
     }
   }
+  if (status != RV_SUCCESS)
+  {
+    can_error_handler(CAN_SET_SETTINGS_TO_SLOT_ERR);
+  }
   return status;
 }
 
-RV_t delete_can_data_settings_from_slot(uint16_t slot_number)
+RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
 {
   RV_t status = RV_FAILURE;
   can_slot_settings_t can_slot_settings_def = CAN_SLOT_SETTINGS_INIT;
@@ -620,7 +688,7 @@ RV_t delete_can_data_settings_from_slot(uint16_t slot_number)
   return status;
 }
 
-RV_t delete_all_can_slot_settings(void)
+RV_t can_ctrl_delete_all_settings_from_slots(void)
 {
   RV_t status = RV_FAILURE;
   can_slot_settings_t can_slot_settings_def = CAN_SLOT_SETTINGS_INIT;
@@ -635,50 +703,6 @@ RV_t delete_all_can_slot_settings(void)
   return status;
 }
 
-static RV_t check_can_msg_id(can_data_t can_rx_data)
-{
-  RV_t status = RV_FAILURE;
-  for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
-  {
-    /* if datarecord exist */
-    if ((can_slot_setting[i].msgId == can_rx_data.msgId) && (can_slot_setting[i].canNum == can_rx_data.canNum))
-    {
-      status = RV_SUCCESS;
-      break;
-    }
-  }
-  return status;
-}
-
-static RV_t can_setting_init(void)
-{
-  RV_t status = RV_SUCCESS;
-
-   can_slot_settings_t can_slot_settings_0 = {
-  .canNum = CAN_2,
-  .msgId = 0x250,
-  .startBit = 0,
-  .stopBit = 8,
-  .collectionType = CAN_COLLECT_BUY_CHANGE,
-  .frequencyInMs = 1000,
-  };
-
-  can_slot_settings_t can_slot_settings_1 = {
-  .canNum = CAN_1,
-  .msgId = 0x650,
-  .startBit = 0,
-  .stopBit = 8,
-  .collectionType = CAN_COLLECT_BUY_CHANGE,
-  .frequencyInMs = 1000,
-  };
-
-  // TODO: add init settings from FLASH memory
-  status |= set_can_data_settings_to_slot(can_slot_settings_0);
-  status |= set_can_data_settings_to_slot(can_slot_settings_1);
-
-  return status;
-}
-
 RV_t can_data_xmtr_init(void)
 {
   RV_t status = RV_SUCCESS;
@@ -686,7 +710,12 @@ RV_t can_data_xmtr_init(void)
   status |= can_queue_init();
   MX_CAN1_Init();
   MX_CAN2_Init();
-
+  
+  if (RV_SUCCESS != status)
+  {
+    can_error_handler(CAN_INIT_ERR);
+  }
+  
   return status;
 }
 
@@ -698,6 +727,11 @@ RV_t can_data_xmtr_deinit(void)
   status |= HAL_CAN_DeInit(&hcan2);
   can_queue_deinit();
 
+  if (RV_SUCCESS != status)
+  {
+    can_error_handler(CAN_DEINIT_ERR);
+  }
+
   return status;
 }
 
@@ -705,6 +739,11 @@ RV_t can_data_xmtr_send(can_data_t tx_data)
 {
   RV_t status = RV_FAILURE;
   status = osMessageQueuePut(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
+  if (status != RV_SUCCESS)
+  {
+    can_error_handler(CAN_DATA_SEND_ERR);
+  }
+  
   return status;
 }
 
@@ -719,8 +758,13 @@ RV_t can_ctrl_init(void)
 RV_t can_ctrl_deinit(void)
 {
   RV_t status = RV_SUCCESS;
-  
-  delete_all_can_slot_settings();
+
+  can_ctrl_delete_all_settings_from_slots();
   return status;
+}
+
+static void can_error_handler(can_error_type_t can_error)
+{
+  // TODO: CAN error handling
 }
 /* USER CODE END 1 */

@@ -135,6 +135,21 @@ typedef struct
   uint16_t  frequencyInMs;
 }can_slot_settings_t;
 
+typedef enum 
+{
+  CAN_ADD_TX_MESSAGE_ERR = 0,
+  CAN_MAILBOX_FREE_LEVEL_ERR,
+  CAN_CHECK_ID_ERR,
+  CAN_INIT_ERR,
+  CAN_DEINIT_ERR,
+  CAN_DATA_SEND_ERR,
+  CAN_SET_DATA_TO_SLOT_ERR,
+  CAN_SET_SETTINGS_TO_SLOT_ERR,
+  CAN_INIT_QUEUE_ERR,
+  CAN_SETTINGS_INIT_ERR,
+
+}can_error_type_t;
+
 /* USER CODE END Private defines */
 
 void MX_CAN1_Init(void);
@@ -146,10 +161,6 @@ osMessageQueueId_t get_canTxQueueHandler(void);
 osMessageQueueId_t get_can1RxQueueHandler(void);
 osMessageQueueId_t get_can2RxQueueHandler(void);
 
-RV_t set_can_data_settings_to_slot(can_slot_settings_t datasettings);
-RV_t delete_can_data_settings_from_slot(uint16_t slot_number);
-RV_t delete_all_can_slot_settings(void);
-
 void canTxTaskHndlr(void *argument);
 void canRxTaskHndlr(void *argument);
 
@@ -159,6 +170,11 @@ RV_t can_data_xmtr_deinit(void);
 
 RV_t can_ctrl_init(void);
 RV_t can_ctrl_deinit(void);
+
+RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings);
+RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number);
+RV_t can_ctrl_delete_all_settings_from_slots(void);
+
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus
