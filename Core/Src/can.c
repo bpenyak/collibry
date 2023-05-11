@@ -32,6 +32,7 @@ static RV_t can_setting_init(void);
 static RV_t can_queue_init(void);
 static void can_queue_deinit(void);
 static void can_error_handler(can_error_type_t can_error);
+static RV_t check_permission_to_data_proc(can_data_t can_rx_data);
 
 /* end define functions prototypes*/
 
@@ -95,11 +96,11 @@ osMessageQueueId_t get_can2RxQueueHandler(void)
 /* CAN 1, CAN 2 RX callback functions */
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-  can_data_t            can_rx_data;
+  can_data_t            can_rx_data = {0};
   CAN_RxHeaderTypeDef   RxHeader;
-  uint8_t               RxData[CAN_MAX_DATA_LEN];
+  uint8_t               RxData[CAN_MAX_DATA_LEN] = {0};
   BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
-  rtc_datetime_t        datetime;
+  rtc_datetime_t        datetime = {0};
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
   {
@@ -117,6 +118,8 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
       get_datetime(&datetime);
       memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
+      can_rx_data.epochTime = RTC_ToEpoch(&datetime.time, &datetime.date);
+
       xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
     }
@@ -128,11 +131,11 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
 void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-	  can_data_t            can_rx_data;
+	  can_data_t            can_rx_data = {0};
 	  CAN_RxHeaderTypeDef   RxHeader;
-	  uint8_t               RxData[CAN_MAX_DATA_LEN];
+	  uint8_t               RxData[CAN_MAX_DATA_LEN] = {0};
     BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
-    rtc_datetime_t        datetime;
+    rtc_datetime_t        datetime = {0};
 
   /* TODO: add CAN 2 RX functionals */
 
@@ -151,6 +154,8 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
       get_datetime(&datetime);
       memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
+
+      can_rx_data.epochTime = RTC_ToEpoch(&datetime.time, &datetime.date);
 
       xQueueSendToFrontFromISR(get_can2RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
@@ -467,10 +472,9 @@ void canTxTaskHndlr(void *argument)
   /* USER CODE END */
 }
 
-
 void canRxTaskHndlr(void *argument)
 {
-  can_data_t can_rx_data;
+  can_data_t can_rx_data = {0};
   osStatus_t status;
 
   can_setting_init();
@@ -483,7 +487,10 @@ void canRxTaskHndlr(void *argument)
       /* for testing */
       if (RV_SUCCESS == check_can_msg_id(can_rx_data))
       {
-        HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+        if (RV_SUCCESS == check_permission_to_data_proc(can_rx_data))
+        {
+          HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+        }
       }
       /* end test */
     }
@@ -494,7 +501,10 @@ void canRxTaskHndlr(void *argument)
       /* for testing */
       if (RV_SUCCESS == check_can_msg_id(can_rx_data))
       {
-        HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+        if (RV_SUCCESS == check_permission_to_data_proc(can_rx_data))
+        {
+          HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+        }
       }
       /* end test */
     }
@@ -507,7 +517,7 @@ static RV_t check_can_msg_id(can_data_t can_rx_data)
   RV_t status = RV_FAILURE;
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
-    /* if datarecord exist */
+    /* if data record exist */
     if ((can_slot_setting[i].msgId == can_rx_data.msgId) && (can_slot_setting[i].canNum == can_rx_data.canNum))
     {
       status = RV_SUCCESS;
@@ -522,6 +532,112 @@ static RV_t check_can_msg_id(can_data_t can_rx_data)
   return status;
 }
 
+static RV_t can_data_parser(can_data_t can_rx_data)
+{
+  RV_t status = RV_FAILURE;
+  uint8_t   msgData[CAN_MAX_DATA_LEN] = {0};
+
+  for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
+  {
+    // Finding settings for this can frame
+    if (can_slot_setting[i].msgId == can_rx_data.msgId)
+    {
+      //Move bits in CAN data to starting position
+      for (size_t i = 0; i < can_slot_setting[i].startBit; i++)
+      {
+        //can_rx_data.msgData  =<< 1;
+      }
+       
+
+      status = RV_SUCCESS;
+    }
+  }
+  return status;
+}
+
+static RV_t check_permission_to_data_proc(can_data_t can_rx_data)
+{
+  RV_t status = RV_FAILURE;
+  static can_data_t can_1_rx_data = {0};
+  static can_data_t can_2_rx_data = {0};
+
+  for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
+  {
+    // Finding settings fof this can frame
+    if (can_slot_setting[i].msgId == can_rx_data.msgId)
+    {
+      // Choise CAN
+      switch (can_rx_data.canNum)
+      {
+      case CAN_1:
+        // Check collect data type
+          switch (can_slot_setting[i].collectionType)
+          {
+          case CAN_COLLECT_BUY_CHANGE:
+             if( 0 != memcmp(&can_1_rx_data.msgData, &can_rx_data.msgData, sizeof(can_rx_data.msgData))) 
+             {
+              memcpy(&can_1_rx_data, &can_rx_data, sizeof(can_data_t)); 
+              status = RV_SUCCESS;
+             }
+            break;
+
+          case CAN_COLLECT_BUY_TIME:
+            //check previous messages time
+            if (((can_rx_data.epochTime - can_1_rx_data.epochTime) * 1000) >=  can_slot_setting[i].frequencyInMs) // convert seconds to millisecomds and compare
+            {
+              memcpy(&can_1_rx_data, &can_rx_data, sizeof(can_data_t));  
+              status = RV_SUCCESS;
+            }
+            break;
+
+          default:
+            can_error_handler(CAN_DATA_COLLECT_TYPE_ERR);
+            break;
+          }
+        break;
+
+
+
+
+
+      case CAN_2:
+        // Check collect data type
+          switch (can_slot_setting[i].collectionType)
+          {
+          case CAN_COLLECT_BUY_CHANGE:
+             if( 0 != memcmp(&can_2_rx_data.msgData, &can_rx_data.msgData, sizeof(can_rx_data.msgData))) 
+             {
+              memcpy(&can_2_rx_data, &can_rx_data, sizeof(can_data_t));  
+              status = RV_SUCCESS;
+             }
+            break;
+
+          case CAN_COLLECT_BUY_TIME:
+            //check previous messages time
+            if (((can_rx_data.epochTime - can_2_rx_data.epochTime) * 1000) >=  can_slot_setting[i].frequencyInMs)
+            {
+              memcpy(&can_2_rx_data, &can_rx_data, sizeof(can_data_t));  
+              status = RV_SUCCESS;
+            }
+            break;
+
+          default:
+            can_error_handler(CAN_DATA_COLLECT_TYPE_ERR);
+            break;
+          }
+        break;
+
+      default:
+        can_error_handler(CAN_NUMBER_ERR);
+        break;
+      }
+      break;
+    }//
+  }
+
+  return status;
+}
+
 static RV_t can_setting_init(void)
 {
   RV_t status = RV_SUCCESS;
@@ -531,8 +647,8 @@ static RV_t can_setting_init(void)
   .msgId = 0x250,
   .startBit = 0,
   .stopBit = 8,
-  .collectionType = CAN_COLLECT_BUY_CHANGE,
-  .frequencyInMs = 1000,
+  .collectionType = CAN_COLLECT_BUY_TIME,
+  .frequencyInMs = 5000,
   };
 
   can_slot_settings_t can_slot_settings_1 = {
@@ -737,7 +853,7 @@ RV_t can_data_xmtr_deinit(void)
 
 RV_t can_data_xmtr_send(can_data_t tx_data)
 {
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   status = osMessageQueuePut(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
   if (status != RV_SUCCESS)
   {

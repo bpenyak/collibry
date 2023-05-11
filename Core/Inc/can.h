@@ -73,20 +73,26 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_RX_TASK_DELAY_MS    1
 
 #define CAN_SLOT_LENGH          50
-#define CAN_SLOT_SETTINGS_INIT  {         \
-  .canNum = CAN_UNDEF,                    \
-  .msgId = 0,                             \
-  .startBit = 0,                          \
-  .stopBit = 0,                           \
-  .collectionType = CAN_COLLECT_BUY_TIME, \
-  .frequencyInMs = 0,                     \
+#define CAN_MIN_DATA_BIT        0
+#define CAN_MAX_DATA_BIT        (CAN_MAX_DATA_LEN * 8)
+
+#define CAN_MIN_COLLECT_TIME_MS    1000
+#define CAN_MAX_COLLECT_TIME_MS    100000
+
+#define CAN_SLOT_SETTINGS_INIT  {           \
+  .canNum = CAN_UNDEF,                      \
+  .msgId = 0,                               \
+  .startBit = CAN_MIN_DATA_BIT,             \
+  .stopBit = CAN_MIN_DATA_BIT,              \
+  .collectionType = CAN_COLLECT_BUY_TIME,   \
+  .frequencyInMs = CAN_MIN_COLLECT_TIME_MS, \
 }
 
 #define CAN_SLOT_DATA_INIT      {     \
   .canNum = CAN_UNDEF,                \
   .msgId = 0,                         \
-  .startBit = 0,                      \
-  .stopBit = 0,                       \
+  .startBit = CAN_MIN_DATA_BIT,       \
+  .stopBit = CAN_MIN_DATA_BIT,        \
   .msgData = {0},                     \
   .epochTime = 0,                     \
   .datetime = {0},                    \
@@ -106,6 +112,7 @@ typedef struct
   uint8_t   msgLen;
   uint8_t   msgData[CAN_MAX_DATA_LEN];
   rtc_datetime_t datetime;
+  uint32_t  epochTime;
 }can_data_t;
 
 typedef enum 
@@ -147,7 +154,8 @@ typedef enum
   CAN_SET_SETTINGS_TO_SLOT_ERR,
   CAN_INIT_QUEUE_ERR,
   CAN_SETTINGS_INIT_ERR,
-
+  CAN_NUMBER_ERR,
+  CAN_DATA_COLLECT_TYPE_ERR,
 }can_error_type_t;
 
 /* USER CODE END Private defines */
