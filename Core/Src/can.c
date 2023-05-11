@@ -28,6 +28,9 @@
 static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord);
 static RV_t delete_can_data_record_from_slot(uint16_t slot_number);
 static RV_t check_can_msg_id(can_data_t can_rx_data);
+static void can_setting_init(void);
+static void can_queue_init(void);
+static void can_queue_deinit(void);
 
 /* end define functions prototypes*/
 
@@ -401,7 +404,7 @@ void HAL_CAN_MspDeInit(CAN_HandleTypeDef* canHandle)
 
 /* USER CODE BEGIN 1 */
 
-RV_t can_message_tx(can_data_t tx_data)
+RV_t can_data_xmtr_send(can_data_t tx_data)
 {
   RV_t status = RV_FAILURE;
   status = osMessageQueuePut(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
@@ -477,26 +480,7 @@ void canRxTaskHndlr(void *argument)
   can_data_t can_rx_data;
   osStatus_t status;
 
-  can_slot_settings_t can_slot_settings_0 = {
-  .canNum = CAN_2,
-  .msgId = 0x250,
-  .startBit = 0,
-  .stopBit = 8,
-  .collectionType = CAN_COLLECT_BUY_CHANGE,
-  .frequencyInMs = 1000,
-  };
-
-  can_slot_settings_t can_slot_settings_1 = {
-  .canNum = CAN_1,
-  .msgId = 0x650,
-  .startBit = 0,
-  .stopBit = 8,
-  .collectionType = CAN_COLLECT_BUY_CHANGE,
-  .frequencyInMs = 1000,
-  };
-
-  set_can_data_settings_to_slot(can_slot_settings_0);
-  set_can_data_settings_to_slot(can_slot_settings_1);
+  can_setting_init();
 
   for(;;)
   {
@@ -525,12 +509,20 @@ void canRxTaskHndlr(void *argument)
   }
 }
 
-void CAN_init_queue(void)
+static void can_queue_init(void)
 {
   canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
   can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
   can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
 }
+
+static void can_queue_deinit(void)
+{
+  vQueueDelete(canTxQueueHandle);
+  vQueueDelete(can1RxQueueHandle);
+  vQueueDelete(can2RxQueueHandle);
+}
+
 
 static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord)
 {
@@ -639,5 +631,45 @@ static RV_t check_can_msg_id(can_data_t can_rx_data)
     }
   }
   return status;
+}
+
+static void can_setting_init(void)
+{
+   can_slot_settings_t can_slot_settings_0 = {
+  .canNum = CAN_2,
+  .msgId = 0x250,
+  .startBit = 0,
+  .stopBit = 8,
+  .collectionType = CAN_COLLECT_BUY_CHANGE,
+  .frequencyInMs = 1000,
+  };
+
+  can_slot_settings_t can_slot_settings_1 = {
+  .canNum = CAN_1,
+  .msgId = 0x650,
+  .startBit = 0,
+  .stopBit = 8,
+  .collectionType = CAN_COLLECT_BUY_CHANGE,
+  .frequencyInMs = 1000,
+  };
+
+  set_can_data_settings_to_slot(can_slot_settings_0);
+  set_can_data_settings_to_slot(can_slot_settings_1);
+}
+
+void can_data_xmtr_init(void)
+{
+  can_queue_init();
+  can_setting_init();
+  MX_CAN1_Init();
+  MX_CAN2_Init();
+
+}
+
+void can_data_xmtr_deinit(void)
+{
+  HAL_CAN_DeInit(&hcan1);
+  HAL_CAN_DeInit(&hcan2);
+  can_queue_deinit();
 }
 /* USER CODE END 1 */

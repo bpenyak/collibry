@@ -19,7 +19,6 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "cmsis_os.h"
-#include "can.h"
 #include "i2c.h"
 #include "quadspi.h"
 #include "rtc.h"
@@ -79,7 +78,6 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-  CAN_init_queue();
   /* USER CODE END Init */
 
   /* Configure the system clock */
@@ -94,8 +92,6 @@ int main(void)
   MX_FMC_Init();
   MX_I2C1_Init();
   MX_USART1_UART_Init();
-  MX_CAN1_Init();
-  MX_CAN2_Init();
   MX_QUADSPI_Init();
   MX_UART4_Init();
   MX_USART2_UART_Init();
@@ -103,7 +99,7 @@ int main(void)
   MX_USART6_UART_Init();
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
-  
+  can_data_xmtr_init();
   /* USER CODE END 2 */
 
   /* Init scheduler */

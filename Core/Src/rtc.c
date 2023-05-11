@@ -82,8 +82,8 @@ void MX_RTC_Init(void)
 
   /** Initialize RTC and set the Time and Date
   */
-  sTime.Hours = 0x14;
-  sTime.Minutes = 0x55;
+  sTime.Hours = 0x0;
+  sTime.Minutes = 0x0;
   sTime.Seconds = 0x0;
   sTime.DayLightSaving = RTC_DAYLIGHTSAVING_NONE;
   sTime.StoreOperation = RTC_STOREOPERATION_RESET;
@@ -103,6 +103,7 @@ void MX_RTC_Init(void)
   /* USER CODE BEGIN RTC_Init 2 */
   HAL_RTCEx_BKUPWrite(&hrtc, RTC_INIT_REG, RTC_IS_INIT_VAL);
   /* USER CODE END RTC_Init 2 */
+
 }
 
 void HAL_RTC_MspInit(RTC_HandleTypeDef* rtcHandle)

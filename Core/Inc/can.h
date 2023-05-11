@@ -89,6 +89,7 @@ extern CAN_HandleTypeDef hcan2;
   .stopBit = 0,                       \
   .msgData = {0},                     \
   .epochTime = 0,                     \
+  .datetime = {0},                    \
 }
 
 typedef enum 
@@ -121,6 +122,7 @@ typedef struct
   uint8_t   stopBit;
   uint8_t   msgData[CAN_MAX_DATA_LEN];
   uint32_t  epochTime;
+  rtc_datetime_t datetime;
 }can_slot_data_t;
 
 typedef struct 
@@ -140,7 +142,7 @@ void MX_CAN2_Init(void);
 
 /* USER CODE BEGIN Prototypes */
 
-RV_t can_message_tx(can_data_t tx_data);
+RV_t can_data_xmtr_send(can_data_t tx_data);
 osMessageQueueId_t get_canTxQueueHandler(void);
 osMessageQueueId_t get_can1RxQueueHandler(void);
 osMessageQueueId_t get_can2RxQueueHandler(void);
@@ -149,9 +151,10 @@ osMessageQueueId_t get_can2DataSlotQueueHandler(void);
 RV_t set_can_data_settings_to_slot(can_slot_settings_t datasettings);
 RV_t delete_can_data_settings_from_slot(uint16_t slot_number);
 
-void CAN_init_queue(void);
 void canTxTaskHndlr(void *argument);
 void canRxTaskHndlr(void *argument);
+void can_data_xmtr_init(void);
+void can_data_xmtr_deinit(void);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus
