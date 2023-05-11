@@ -28,8 +28,8 @@
 static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord);
 static RV_t delete_can_data_record_from_slot(uint16_t slot_number);
 static RV_t check_can_msg_id(can_data_t can_rx_data);
-static void can_setting_init(void);
-static void can_queue_init(void);
+static RV_t can_setting_init(void);
+static RV_t can_queue_init(void);
 static void can_queue_deinit(void);
 
 /* end define functions prototypes*/
@@ -404,14 +404,6 @@ void HAL_CAN_MspDeInit(CAN_HandleTypeDef* canHandle)
 
 /* USER CODE BEGIN 1 */
 
-RV_t can_data_xmtr_send(can_data_t tx_data)
-{
-  RV_t status = RV_FAILURE;
-  status = osMessageQueuePut(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
-  return status;
-}
-
-
 void canTxTaskHndlr(void *argument)
 {
   can_data_t can_tx_data;
@@ -509,11 +501,21 @@ void canRxTaskHndlr(void *argument)
   }
 }
 
-static void can_queue_init(void)
+static RV_t can_queue_init(void)
 {
+  RV_t status = RV_SUCCESS;
+
   canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
   can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
   can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
+  
+  if ((NULL == canTxQueueHandle) 
+        || (NULL ==can1RxQueueHandle) 
+        || (NULL == can2RxQueueHandle))
+  {
+    status = RV_FAILURE;
+  }
+  return status;
 }
 
 static void can_queue_deinit(void)
@@ -618,6 +620,21 @@ RV_t delete_can_data_settings_from_slot(uint16_t slot_number)
   return status;
 }
 
+RV_t delete_all_can_slot_settings(void)
+{
+  RV_t status = RV_FAILURE;
+  can_slot_settings_t can_slot_settings_def = CAN_SLOT_SETTINGS_INIT;
+
+  for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
+  {
+    memcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
+    status = RV_SUCCESS;
+  }
+  // TODO: add delete settings in FLASH memory
+
+  return status;
+}
+
 static RV_t check_can_msg_id(can_data_t can_rx_data)
 {
   RV_t status = RV_FAILURE;
@@ -633,8 +650,10 @@ static RV_t check_can_msg_id(can_data_t can_rx_data)
   return status;
 }
 
-static void can_setting_init(void)
+static RV_t can_setting_init(void)
 {
+  RV_t status = RV_SUCCESS;
+
    can_slot_settings_t can_slot_settings_0 = {
   .canNum = CAN_2,
   .msgId = 0x250,
@@ -653,23 +672,55 @@ static void can_setting_init(void)
   .frequencyInMs = 1000,
   };
 
-  set_can_data_settings_to_slot(can_slot_settings_0);
-  set_can_data_settings_to_slot(can_slot_settings_1);
+  // TODO: add init settings from FLASH memory
+  status |= set_can_data_settings_to_slot(can_slot_settings_0);
+  status |= set_can_data_settings_to_slot(can_slot_settings_1);
+
+  return status;
 }
 
-void can_data_xmtr_init(void)
+RV_t can_data_xmtr_init(void)
 {
-  can_queue_init();
-  can_setting_init();
+  RV_t status = RV_SUCCESS;
+
+  status |= can_queue_init();
   MX_CAN1_Init();
   MX_CAN2_Init();
 
+  return status;
 }
 
-void can_data_xmtr_deinit(void)
+RV_t can_data_xmtr_deinit(void)
 {
-  HAL_CAN_DeInit(&hcan1);
-  HAL_CAN_DeInit(&hcan2);
+  RV_t status = RV_SUCCESS;
+
+  status |= HAL_CAN_DeInit(&hcan1);
+  status |= HAL_CAN_DeInit(&hcan2);
   can_queue_deinit();
+
+  return status;
+}
+
+RV_t can_data_xmtr_send(can_data_t tx_data)
+{
+  RV_t status = RV_FAILURE;
+  status = osMessageQueuePut(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
+  return status;
+}
+
+RV_t can_ctrl_init(void)
+{ 
+  RV_t status = RV_SUCCESS;
+
+  status |= can_setting_init();
+  return status;
+}
+
+RV_t can_ctrl_deinit(void)
+{
+  RV_t status = RV_SUCCESS;
+  
+  delete_all_can_slot_settings();
+  return status;
 }
 /* USER CODE END 1 */

@@ -100,6 +100,7 @@ int main(void)
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
   can_data_xmtr_init();
+  can_ctrl_init();
   /* USER CODE END 2 */
 
   /* Init scheduler */

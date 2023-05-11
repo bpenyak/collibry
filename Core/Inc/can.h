@@ -142,19 +142,23 @@ void MX_CAN2_Init(void);
 
 /* USER CODE BEGIN Prototypes */
 
-RV_t can_data_xmtr_send(can_data_t tx_data);
 osMessageQueueId_t get_canTxQueueHandler(void);
 osMessageQueueId_t get_can1RxQueueHandler(void);
 osMessageQueueId_t get_can2RxQueueHandler(void);
-osMessageQueueId_t get_can2DataSlotQueueHandler(void);
-osMessageQueueId_t get_can2DataSlotQueueHandler(void);
+
 RV_t set_can_data_settings_to_slot(can_slot_settings_t datasettings);
 RV_t delete_can_data_settings_from_slot(uint16_t slot_number);
+RV_t delete_all_can_slot_settings(void);
 
 void canTxTaskHndlr(void *argument);
 void canRxTaskHndlr(void *argument);
-void can_data_xmtr_init(void);
-void can_data_xmtr_deinit(void);
+
+RV_t can_data_xmtr_send(can_data_t tx_data);
+RV_t can_data_xmtr_init(void);
+RV_t can_data_xmtr_deinit(void);
+
+RV_t can_ctrl_init(void);
+RV_t can_ctrl_deinit(void);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus
