@@ -103,6 +103,7 @@ typedef enum
   CAN_UNDEF = 0,
   CAN_1,
   CAN_2,
+  CAN_MAX_VAL,
 }can_number_t;
 
 typedef struct 
@@ -146,7 +147,6 @@ typedef enum
 {
   CAN_ADD_TX_MESSAGE_ERR = 0,
   CAN_MAILBOX_FREE_LEVEL_ERR,
-  CAN_CHECK_ID_ERR,
   CAN_INIT_ERR,
   CAN_DEINIT_ERR,
   CAN_DATA_SEND_ERR,

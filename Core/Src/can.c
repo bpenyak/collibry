@@ -27,7 +27,6 @@
 /* define functions prototypes*/
 static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord);
 static RV_t delete_can_data_record_from_slot(uint16_t slot_number);
-static RV_t check_can_msg_id(can_data_t can_rx_data);
 static RV_t can_setting_init(void);
 static RV_t can_queue_init(void);
 static void can_queue_deinit(void);
@@ -485,12 +484,9 @@ void canRxTaskHndlr(void *argument)
     if (status == osOK)
     {
       /* for testing */
-      if (RV_SUCCESS == check_can_msg_id(can_rx_data))
+      if (RV_SUCCESS == check_permission_to_data_proc(can_rx_data))
       {
-        if (RV_SUCCESS == check_permission_to_data_proc(can_rx_data))
-        {
-          HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
-        }
+        HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
       }
       /* end test */
     }
@@ -499,12 +495,9 @@ void canRxTaskHndlr(void *argument)
     if (status == osOK)
     {
       /* for testing */
-      if (RV_SUCCESS == check_can_msg_id(can_rx_data))
+      if (RV_SUCCESS == check_permission_to_data_proc(can_rx_data))
       {
-        if (RV_SUCCESS == check_permission_to_data_proc(can_rx_data))
-        {
-          HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
-        }
+        HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
       }
       /* end test */
     }
@@ -512,25 +505,6 @@ void canRxTaskHndlr(void *argument)
   }
 }
 
-static RV_t check_can_msg_id(can_data_t can_rx_data)
-{
-  RV_t status = RV_FAILURE;
-  for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
-  {
-    /* if data record exist */
-    if ((can_slot_setting[i].msgId == can_rx_data.msgId) && (can_slot_setting[i].canNum == can_rx_data.canNum))
-    {
-      status = RV_SUCCESS;
-      break;
-    }
-  }
-
-  if (RV_SUCCESS != status)
-  {
-    can_error_handler(CAN_CHECK_ID_ERR);
-  }  
-  return status;
-}
 
 static RV_t can_data_parser(can_data_t can_rx_data)
 {
@@ -566,7 +540,9 @@ static RV_t check_permission_to_data_proc(can_data_t can_rx_data)
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     // Finding settings fof this can frame
-    if (can_slot_setting[i].msgId == can_rx_data.msgId)
+    if ((can_slot_setting[i].msgId == can_rx_data.msgId) 
+        && (can_slot_setting[i].canNum == can_rx_data.canNum)
+        && ((CAN_UNDEF < can_rx_data.canNum) && (CAN_MAX_VAL > can_rx_data.canNum)))
     {
       // Chose CAN. Copy data for processing
       switch (can_rx_data.canNum)
@@ -584,50 +560,47 @@ static RV_t check_permission_to_data_proc(can_data_t can_rx_data)
         break;
       }
 
-      // If CAN is valid processing data
-      if (CAN_UNDEF != can_rx_data.canNum)
+      // Processing data
+      switch (can_slot_setting[i].collectionType)
       {
-        switch (can_slot_setting[i].collectionType)
+      case CAN_COLLECT_BUY_CHANGE:
+         if( 0 != memcmp(&can_temp_rx_data.msgData, &can_rx_data.msgData, sizeof(can_rx_data.msgData))) 
+         {
+          memcpy(&can_temp_rx_data, &can_rx_data, sizeof(can_data_t)); 
+          status = RV_SUCCESS;
+         }
+        break;
+
+      case CAN_COLLECT_BUY_TIME:
+        //check previous messages time
+        if (((can_rx_data.epochTime - can_temp_rx_data.epochTime) * 1000) >=  can_slot_setting[i].frequencyInMs) // TOTO: remove convert seconds to millisecomds
         {
-        case CAN_COLLECT_BUY_CHANGE:
-           if( 0 != memcmp(&can_temp_rx_data.msgData, &can_rx_data.msgData, sizeof(can_rx_data.msgData))) 
-           {
-            memcpy(&can_temp_rx_data, &can_rx_data, sizeof(can_data_t)); 
-            status = RV_SUCCESS;
-           }
-          break;
-        case CAN_COLLECT_BUY_TIME:
-          //check previous messages time
-          if (((can_rx_data.epochTime - can_temp_rx_data.epochTime) * 1000) >=  can_slot_setting[i].frequencyInMs) // convert seconds to millisecomds and compare
-          {
-            memcpy(&can_temp_rx_data, &can_rx_data, sizeof(can_data_t));  
-            status = RV_SUCCESS;
-          }
-          break;
-        default:
-          can_error_handler(CAN_DATA_COLLECT_TYPE_ERR);
-          break;
+          memcpy(&can_temp_rx_data, &can_rx_data, sizeof(can_data_t));  
+          status = RV_SUCCESS;
         }
+        break;
 
-        // Save the data to correct variable
-        switch (can_temp_rx_data.canNum)
-        {
-        case CAN_1:
-          memcpy(&can_1_rx_data, &can_temp_rx_data, sizeof(can_data_t));
-          memset(&can_temp_rx_data, 0, sizeof(can_data_t));
-          break;
-
-        case CAN_2:
-          memcpy(&can_2_rx_data, &can_temp_rx_data, sizeof(can_data_t));
-          memset(&can_temp_rx_data, 0, sizeof(can_data_t));
-          break;
-
-        default:
-          can_error_handler(CAN_NUMBER_ERR);
-          break;
-        }
+      default:
+        can_error_handler(CAN_DATA_COLLECT_TYPE_ERR);
+        break;
       }
-      break;
+
+      // Save the data to correct variable
+      switch (can_temp_rx_data.canNum)
+      {
+      case CAN_1:
+        memcpy(&can_1_rx_data, &can_temp_rx_data, sizeof(can_data_t));
+        break;
+      case CAN_2:
+        memcpy(&can_2_rx_data, &can_temp_rx_data, sizeof(can_data_t));
+        break;
+      default:
+        can_error_handler(CAN_NUMBER_ERR);
+        break;
+      }
+      memset(&can_temp_rx_data, 0, sizeof(can_data_t));
+
+      break; // exit from IF state
     }
   }
   return status;
