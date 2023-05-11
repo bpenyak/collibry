@@ -560,81 +560,76 @@ static RV_t check_permission_to_data_proc(can_data_t can_rx_data)
   RV_t status = RV_FAILURE;
   static can_data_t can_1_rx_data = {0};
   static can_data_t can_2_rx_data = {0};
+  can_data_t can_temp_rx_data = {0};
+
 
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     // Finding settings fof this can frame
     if (can_slot_setting[i].msgId == can_rx_data.msgId)
     {
-      // Choise CAN
+      // Chose CAN. Copy data for processing
       switch (can_rx_data.canNum)
       {
       case CAN_1:
-        // Check collect data type
-          switch (can_slot_setting[i].collectionType)
-          {
-          case CAN_COLLECT_BUY_CHANGE:
-             if( 0 != memcmp(&can_1_rx_data.msgData, &can_rx_data.msgData, sizeof(can_rx_data.msgData))) 
-             {
-              memcpy(&can_1_rx_data, &can_rx_data, sizeof(can_data_t)); 
-              status = RV_SUCCESS;
-             }
-            break;
-
-          case CAN_COLLECT_BUY_TIME:
-            //check previous messages time
-            if (((can_rx_data.epochTime - can_1_rx_data.epochTime) * 1000) >=  can_slot_setting[i].frequencyInMs) // convert seconds to millisecomds and compare
-            {
-              memcpy(&can_1_rx_data, &can_rx_data, sizeof(can_data_t));  
-              status = RV_SUCCESS;
-            }
-            break;
-
-          default:
-            can_error_handler(CAN_DATA_COLLECT_TYPE_ERR);
-            break;
-          }
+        memcpy(&can_temp_rx_data, &can_1_rx_data, sizeof(can_data_t));
         break;
 
-
-
-
-
       case CAN_2:
-        // Check collect data type
-          switch (can_slot_setting[i].collectionType)
-          {
-          case CAN_COLLECT_BUY_CHANGE:
-             if( 0 != memcmp(&can_2_rx_data.msgData, &can_rx_data.msgData, sizeof(can_rx_data.msgData))) 
-             {
-              memcpy(&can_2_rx_data, &can_rx_data, sizeof(can_data_t));  
-              status = RV_SUCCESS;
-             }
-            break;
-
-          case CAN_COLLECT_BUY_TIME:
-            //check previous messages time
-            if (((can_rx_data.epochTime - can_2_rx_data.epochTime) * 1000) >=  can_slot_setting[i].frequencyInMs)
-            {
-              memcpy(&can_2_rx_data, &can_rx_data, sizeof(can_data_t));  
-              status = RV_SUCCESS;
-            }
-            break;
-
-          default:
-            can_error_handler(CAN_DATA_COLLECT_TYPE_ERR);
-            break;
-          }
+        memcpy(&can_temp_rx_data, &can_2_rx_data, sizeof(can_data_t));
         break;
 
       default:
         can_error_handler(CAN_NUMBER_ERR);
         break;
       }
-      break;
-    }//
-  }
 
+      // If CAN is valid processing data
+      if (CAN_UNDEF != can_rx_data.canNum)
+      {
+        switch (can_slot_setting[i].collectionType)
+        {
+        case CAN_COLLECT_BUY_CHANGE:
+           if( 0 != memcmp(&can_temp_rx_data.msgData, &can_rx_data.msgData, sizeof(can_rx_data.msgData))) 
+           {
+            memcpy(&can_temp_rx_data, &can_rx_data, sizeof(can_data_t)); 
+            status = RV_SUCCESS;
+           }
+          break;
+        case CAN_COLLECT_BUY_TIME:
+          //check previous messages time
+          if (((can_rx_data.epochTime - can_temp_rx_data.epochTime) * 1000) >=  can_slot_setting[i].frequencyInMs) // convert seconds to millisecomds and compare
+          {
+            memcpy(&can_temp_rx_data, &can_rx_data, sizeof(can_data_t));  
+            status = RV_SUCCESS;
+          }
+          break;
+        default:
+          can_error_handler(CAN_DATA_COLLECT_TYPE_ERR);
+          break;
+        }
+
+        // Save the data to correct variable
+        switch (can_temp_rx_data.canNum)
+        {
+        case CAN_1:
+          memcpy(&can_1_rx_data, &can_temp_rx_data, sizeof(can_data_t));
+          memset(&can_temp_rx_data, 0, sizeof(can_data_t));
+          break;
+
+        case CAN_2:
+          memcpy(&can_2_rx_data, &can_temp_rx_data, sizeof(can_data_t));
+          memset(&can_temp_rx_data, 0, sizeof(can_data_t));
+          break;
+
+        default:
+          can_error_handler(CAN_NUMBER_ERR);
+          break;
+        }
+      }
+      break;
+    }
+  }
   return status;
 }
 
