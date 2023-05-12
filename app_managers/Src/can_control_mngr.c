@@ -393,10 +393,12 @@ RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
 {
   RV_t status = RV_FAILURE;
   can_slot_settings_t can_slot_settings_def = CAN_SLOT_SETTINGS_INIT;
+  can_data_hndl_t can_slot_handle_def = CAN_HANDLE_DATA_INIT;
 
   if (slot_number < CAN_SLOT_LENGH)
   {
     uint16_t i = slot_number;
+    // delete data from can_slot_setting array
     for (; i < CAN_SLOT_LENGH; i++)
     {
       if(can_slot_setting[slot_number++].is_init) 
@@ -405,6 +407,21 @@ RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
       }else
       {
         memcpy(can_slot_setting[slot_number], &can_slot_settings_def, sizeof(can_slot_settings_t));
+        status = RV_SUCCESS;
+        break;
+      }
+    }
+
+    // delete data from can_slot_handle array
+    i = slot_number;
+    for (; i < CAN_SLOT_LENGH; i++)
+    {
+      if(can_slot_handle[slot_number++].is_init) 
+      {
+        memcpy(can_slot_handle[slot_number], can_slot_handle[slot_number++], sizeof(can_data_hndl_t));
+      }else
+      {
+        memcpy(can_slot_handle[slot_number], &can_slot_handle_def, sizeof(can_data_hndl_t));
         status = RV_SUCCESS;
         break;
       }
