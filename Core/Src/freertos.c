@@ -27,6 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "can.h"
 #include "rtc.h"
+#include "can_control_mngr.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
