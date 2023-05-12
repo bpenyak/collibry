@@ -536,7 +536,7 @@ static RV_t can_setting_init(void)
   .canNum = CAN_1,
   .msgId = 0x650,
   .startBit = 0,
-  .stopBit = 8,
+  .stopBit = 1,
   .collectionType = CAN_COLLECT_BUY_CHANGE,
   .frequencyInMs = 1000,
   };
@@ -611,7 +611,7 @@ static RV_t can_processing_data(can_data_t can_rx_data)
         switch (can_slot_setting[i].collectionType)
         {
         case CAN_COLLECT_BUY_CHANGE:
-          bit_count = (data_record.stopBit - data_record.startBit) + 1;
+          bit_count = (data_record.stopBit - data_record.startBit);
           create_msg_for_slot(can_rx_data.msgData, comparing_msg, data_record.startBit, bit_count);
           if( 0 != memcmp(&data_record.msgData, &comparing_msg, sizeof(data_record.msgData))) 
           {
@@ -645,26 +645,21 @@ static RV_t can_processing_data(can_data_t can_rx_data)
 
 static void create_msg_for_slot(uint8_t* source, uint8_t* destination, uint8_t bitOffset, uint8_t bitCount) 
 {
-    // get start byte
     uint8_t startByte = bitOffset / 8;
-    // get start bit in byte
     uint8_t startBit = bitOffset % 8;
-    // calcuating cost bit for copying
     uint8_t byteCount = (bitOffset + bitCount + 7) / 8 - startByte;
 
-    // copy bits from source to destination array
     for (uint8_t i = 0; i < byteCount; i++) {
-        // get byte fron source
         uint8_t sourceByte = source[startByte + i];
         uint8_t destByte = destination[i];
-        for (uint8_t j = startBit; j < 8; j++) {
+
+        for (uint8_t j = startBit; j < 8 && bitCount > 0; j++, bitCount--) {
             uint8_t bitValue = (sourceByte >> j) & 0x01;
-            //save the destination byte
-            destByte |= (bitValue << j);
+            destByte |= (bitValue << (j - startBit));
         }
-        // save the updating byte
+
         destination[i] = destByte;
-        startBit = 0; // start bit for the next byte
+        startBit = 0; 
     }
 }
 
@@ -674,7 +669,7 @@ static void create_can_data_record(can_data_t can_data, can_slot_settings_t can_
   data_record->msgId = can_data.msgId;
   data_record->startBit = can_slot_setting.startBit;
   data_record->stopBit = can_slot_setting.stopBit;
-  uint8_t bit_lenght = (data_record->stopBit - data_record->startBit) + 1;
+  uint8_t bit_lenght = (data_record->stopBit - data_record->startBit);
   create_msg_for_slot(can_data.msgData, data_record->msgData, can_slot_setting.startBit, bit_lenght);
   data_record->epochTime = can_data.epochTime;
   data_record->datetime = can_data.datetime;
