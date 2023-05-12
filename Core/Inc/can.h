@@ -157,6 +157,7 @@ typedef enum
   CAN_SETTINGS_INIT_ERR,
   CAN_NUMBER_ERR,
   CAN_DATA_COLLECT_TYPE_ERR,
+  CAN_DELETE_RECORD_ERR,
 }can_error_type_t;
 
 /* USER CODE END Private defines */
