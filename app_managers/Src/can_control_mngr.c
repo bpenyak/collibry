@@ -432,7 +432,16 @@ RV_t can_ctrl_init(void)
 { 
   RV_t status = RV_SUCCESS;
 
-  status |= can_setting_init();
+  status = can_setting_init();
+  
+  CanTxTaskHandle = osThreadNew(canTxTaskHndlr, NULL, &canTxTask_attributes);
+  CanRxTaskHandle = osThreadNew(canRxTaskHndlr, NULL, &canRxTask_attributes);
+
+  if ((CanTxTaskHandle == NULL)
+      && (CanRxTaskHandle == NULL))
+  {
+    status = RV_FAILURE;
+  }
   return status;
 }
 
@@ -440,6 +449,9 @@ RV_t can_ctrl_deinit(void)
 {
   RV_t status = RV_SUCCESS;
 
-  can_ctrl_delete_all_settings_from_slots();
+  status = can_ctrl_delete_all_settings_from_slots();
+  vTaskDelete(CanTxTaskHandle);
+  vTaskDelete(CanRxTaskHandle);
+ 
   return status;
 }
