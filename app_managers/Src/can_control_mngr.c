@@ -401,13 +401,12 @@ RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
     // delete data from can_slot_setting array
     for (; i < CAN_SLOT_LENGH; i++)
     {
-      if(can_slot_setting[slot_number++].is_init) 
+      if(can_slot_setting[slot_number+1].is_init) 
       {
-        memcpy(can_slot_setting[slot_number], can_slot_setting[slot_number++], sizeof(can_slot_settings_t));
+        memcpy(&can_slot_setting[slot_number], &can_slot_setting[slot_number+1], sizeof(can_slot_settings_t));
       }else
       {
-        memcpy(can_slot_setting[slot_number], &can_slot_settings_def, sizeof(can_slot_settings_t));
-        status = RV_SUCCESS;
+        memcpy(&can_slot_setting[slot_number], &can_slot_settings_def, sizeof(can_slot_settings_t));
         break;
       }
     }
@@ -416,16 +415,16 @@ RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
     i = slot_number;
     for (; i < CAN_SLOT_LENGH; i++)
     {
-      if(can_slot_handle[slot_number++].is_init) 
+      if(can_slot_handle[slot_number+1].is_init) 
       {
-        memcpy(can_slot_handle[slot_number], can_slot_handle[slot_number++], sizeof(can_data_hndl_t));
+        memcpy(&can_slot_handle[slot_number], &can_slot_handle[slot_number+1], sizeof(can_data_hndl_t));
       }else
       {
-        memcpy(can_slot_handle[slot_number], &can_slot_handle_def, sizeof(can_data_hndl_t));
-        status = RV_SUCCESS;
+        memcpy(&can_slot_handle[slot_number], &can_slot_handle_def, sizeof(can_data_hndl_t));
         break;
       }
     }
+    status = RV_SUCCESS;
   }
   return status;
 }
