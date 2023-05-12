@@ -126,18 +126,18 @@ void StartDefaultTask(void *argument)
   /* Infinite loop */
   can_data_t  tx_2_data = 
   {
-    .canNum = CAN_2,
-    .msgId = CAN_2_TX_TEST_ID,
-    .msgLen = 8,
-    .msgData = {1,2,3,4,5,6,7,8},
+    .can_id = CAN_2,
+    .msg_id = CAN_2_TX_TEST_ID,
+    .msg_len = 8,
+    .msg_data = {1,2,3,4,5,6,7,8},
   };
   
   can_data_t  tx_1_data = 
   {
-    .canNum = CAN_1,
-    .msgId = CAN_1_TX_TEST_ID,
-    .msgLen = 8,
-    .msgData = {8,7,6,5,4,3,2,1},
+    .can_id = CAN_1,
+    .msg_id = CAN_1_TX_TEST_ID,
+    .msg_len = 8,
+    .msg_data = {8,7,6,5,4,3,2,1},
   };
 
   for(;;)

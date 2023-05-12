@@ -47,50 +47,50 @@ extern "C" {
 #define CAN_MAX_COLLECT_TIME_MS    100000
 
 #define CAN_SLOT_SETTINGS_INIT  {           \
-  .canNum = CAN_UNDEF,                      \
-  .msgId = 0,                               \
-  .startBit = CAN_MIN_DATA_BIT,             \
-  .stopBit = CAN_MIN_DATA_BIT,              \
-  .collectionType = CAN_COLLECT_BUY_TIME,   \
-  .frequencyInMs = CAN_MIN_COLLECT_TIME_MS, \
+  .can_id = CAN_UNDEF,                      \
+  .msg_id = 0,                              \
+  .start_bit = CAN_MIN_DATA_BIT,            \
+  .stop_bit = CAN_MIN_DATA_BIT,             \
+  .collection_type = CAN_COLLECT_BY_TIME,  \
+  .frequency_ms = CAN_MIN_COLLECT_TIME_MS,  \
 }
 
 #define CAN_SLOT_DATA_INIT      {     \
-  .canNum = CAN_UNDEF,                \
-  .msgId = 0,                         \
-  .startBit = CAN_MIN_DATA_BIT,       \
-  .stopBit = CAN_MIN_DATA_BIT,        \
-  .msgData = {0},                     \
-  .epochTime = 0,                     \
+  .can_id = CAN_UNDEF,                \
+  .msg_id = 0,                        \
+  .start_bit = CAN_MIN_DATA_BIT,      \
+  .stop_bit = CAN_MIN_DATA_BIT,       \
+  .msg_data = {0},                    \
+  .epoch_time = 0,                    \
   .datetime = {0},                    \
 }
 
 
 typedef enum 
 {
-  CAN_COLLECT_BUY_TIME = 0,
-  CAN_COLLECT_BUY_CHANGE,
+  CAN_COLLECT_BY_TIME = 0,
+  CAN_COLLECT_BY_CHANGE,
 }can_collection_type_t;
 
 typedef struct 
 {
-  can_number_t   canNum;
-  uint32_t  msgId;
-  uint8_t   startBit;
-  uint8_t   stopBit;
-  uint8_t   msgData[CAN_MAX_DATA_LEN];
-  uint32_t  epochTime;
+  can_number_t   can_id;
+  uint32_t  msg_id;
+  uint8_t   start_bit;
+  uint8_t   stop_bit;
+  uint8_t   msg_data[CAN_MAX_DATA_LEN];
+  uint32_t  epoch_time;
   rtc_datetime_t datetime;
 }can_slot_data_t;
 
 typedef struct 
 {
-  can_number_t   canNum;
-  uint32_t  msgId;
-  uint8_t   startBit;
-  uint8_t   stopBit;
-  can_collection_type_t collectionType;
-  uint16_t  frequencyInMs;
+  can_number_t   can_id;
+  uint32_t  msg_id;
+  uint8_t   start_bit;
+  uint8_t   stop_bit;
+  can_collection_type_t collection_type;
+  uint16_t  frequency_ms;
 }can_slot_settings_t;
 
 typedef enum 

@@ -55,7 +55,7 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_TX_QUEUE_LENGHT        32
 #define CAN_1_RX_QUEUE_LENGHT      32
 #define CAN_2_RX_QUEUE_LENGHT      32
-#define CAN_QUEUE_MSG_PRIOR     0
+#define CAN_QUEUE_MSG_PRIOR        0
 #define CAN_TX_QUEUE_MSG_TIMEOUT   100
 #define CAN_1_RX_QUEUE_MSG_TIMEOUT   0
 #define CAN_2_RX_QUEUE_MSG_TIMEOUT   0
@@ -73,12 +73,12 @@ typedef enum
 
 typedef struct 
 {
-  can_number_t   canNum;
-  uint32_t  msgId;
-  uint8_t   msgLen;
-  uint8_t   msgData[CAN_MAX_DATA_LEN];
+  can_number_t   can_id;
+  uint32_t  msg_id;
+  uint8_t   msg_len;
+  uint8_t   msg_data[CAN_MAX_DATA_LEN];
   rtc_datetime_t datetime;
-  uint32_t  epochTime;
+  uint32_t  epoch_time;
 }can_data_t;
 
 
@@ -92,6 +92,9 @@ void MX_CAN2_Init(void);
 osMessageQueueId_t get_canTxQueueHandler(void);
 osMessageQueueId_t get_can1RxQueueHandler(void);
 osMessageQueueId_t get_can2RxQueueHandler(void);
+
+RV_t get_msg_from_queue(osMessageQueueId_t mq_id, void *msg_ptr, uint8_t *msg_prio, uint32_t timeout);
+RV_t set_msg_to_queue(osMessageQueueId_t mq_id, const void *msg_ptr, uint8_t msg_prio, uint32_t timeout);
 
 RV_t can_data_xmtr_send(can_data_t tx_data);
 RV_t can_data_xmtr_init(void);

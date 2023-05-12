@@ -80,19 +80,19 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
   {
     if ((CAN_1_ID_START <= RxHeader.StdId) && (CAN_1_ID_END >= RxHeader.StdId))
     {
-      can_rx_data.canNum = CAN_1;
-      can_rx_data.msgId = RxHeader.StdId;
-      can_rx_data.msgLen = RxHeader.DLC;
+      can_rx_data.can_id = CAN_1;
+      can_rx_data.msg_id = RxHeader.StdId;
+      can_rx_data.msg_len = RxHeader.DLC;
 
       for (size_t i = 0; i < RxHeader.DLC; i++)
       {
-        can_rx_data.msgData[i] = RxData[i];
+        can_rx_data.msg_data[i] = RxData[i];
       }
 
       get_datetime(&datetime);
       memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
-      can_rx_data.epochTime = RTC_ToEpoch(&datetime.time, &datetime.date);
+      can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
 
       xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
@@ -117,19 +117,19 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
   {
     if ((CAN_2_ID_START <= RxHeader.StdId) && (CAN_2_ID_END >= RxHeader.StdId))
     {
-      can_rx_data.canNum = CAN_2;
-      can_rx_data.msgId = RxHeader.StdId;
-      can_rx_data.msgLen = RxHeader.DLC;
+      can_rx_data.can_id = CAN_2;
+      can_rx_data.msg_id = RxHeader.StdId;
+      can_rx_data.msg_len = RxHeader.DLC;
 
       for (size_t i = 0; i < RxHeader.DLC; i++)
       {
-        can_rx_data.msgData[i] = RxData[i];
+        can_rx_data.msg_data[i] = RxData[i];
       }
 
       get_datetime(&datetime);
       memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
-      can_rx_data.epochTime = RTC_ToEpoch(&datetime.time, &datetime.date);
+      can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
 
       xQueueSendToFrontFromISR(get_can2RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
@@ -432,10 +432,23 @@ RV_t can_data_xmtr_deinit(void)
 
 RV_t can_data_xmtr_send(can_data_t tx_data)
 {
-  RV_t status = RV_SUCCESS;
-  status = osMessageQueuePut(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
+  RV_t status;
+  status = set_msg_to_queue(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
   return status;
 }
 
+RV_t get_msg_from_queue(osMessageQueueId_t mq_id, void *msg_ptr, uint8_t *msg_prio, uint32_t timeout)
+{
+  RV_t status;
+	status = osMessageQueueGet(mq_id, msg_ptr, msg_prio, timeout);
+  return status;
+}
+
+RV_t set_msg_to_queue(osMessageQueueId_t mq_id, const void *msg_ptr, uint8_t msg_prio, uint32_t timeout)
+{
+  RV_t status;
+	status = osMessageQueuePut(mq_id, msg_ptr, msg_prio, timeout);
+  return status;
+}
 
 /* USER CODE END 1 */

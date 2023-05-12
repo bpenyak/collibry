@@ -6,8 +6,6 @@
 static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord);
 static RV_t delete_can_data_record_from_slot(uint32_t msg_id);
 static RV_t can_setting_init(void);
-static RV_t can_queue_init(void);
-static void can_queue_deinit(void);
 static void can_error_handler(can_error_type_t can_error);
 static RV_t can_processing_data(can_data_t can_rx_data);
 static void create_can_data_record(can_data_t can_data, can_slot_settings_t can_slot_setting, can_slot_data_t *data_record);
@@ -44,28 +42,28 @@ void canTxTaskHndlr(void *argument)
 
   for(;;)
   {
-	  osStatus_t status = osMessageQueueGet(get_canTxQueueHandler(), &can_tx_data, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
+	  osStatus_t status = get_msg_from_queue(get_canTxQueueHandler(), &can_tx_data, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
     if (status == osOK)
     {
-      uint8_t msgData[CAN_MAX_DATA_LEN];
-      msgHeader.StdId = can_tx_data.msgId;
-      msgHeader.DLC = can_tx_data.msgLen;
+      uint8_t msg_data[CAN_MAX_DATA_LEN];
+      msgHeader.StdId = can_tx_data.msg_id;
+      msgHeader.DLC = can_tx_data.msg_len;
       msgHeader.TransmitGlobalTime = DISABLE;
       msgHeader.RTR = CAN_RTR_DATA;
       msgHeader.IDE = CAN_ID_STD;
       uint32_t mailBoxNum = CAN_MAILBOX_NUM;
       
-      for (uint8_t i = 0; i < can_tx_data.msgLen; i++)
+      for (uint8_t i = 0; i < can_tx_data.msg_len; i++)
       {
-        msgData[i] = can_tx_data.msgData[i];
+        msg_data[i] = can_tx_data.msg_data[i];
       }
 
-      switch (can_tx_data.canNum)
+      switch (can_tx_data.can_id)
       {
       case CAN_1:
         if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan1) != 0)
         {
-          if (HAL_OK != HAL_CAN_AddTxMessage(&hcan1, &msgHeader, msgData, &mailBoxNum))
+          if (HAL_OK != HAL_CAN_AddTxMessage(&hcan1, &msgHeader, msg_data, &mailBoxNum))
           {
             can_error_handler(CAN_ADD_TX_MESSAGE_ERR);
           }
@@ -79,7 +77,7 @@ void canTxTaskHndlr(void *argument)
       case CAN_2:
         if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan2) != 0)
         {
-          if (HAL_OK != HAL_CAN_AddTxMessage(&hcan2, &msgHeader, msgData, &mailBoxNum))
+          if (HAL_OK != HAL_CAN_AddTxMessage(&hcan2, &msgHeader, msg_data, &mailBoxNum))
           {
             can_error_handler(CAN_ADD_TX_MESSAGE_ERR);
           }
@@ -99,23 +97,24 @@ void canTxTaskHndlr(void *argument)
   /* USER CODE END */
 }
 
+
 void canRxTaskHndlr(void *argument)
 {
   can_data_t can_rx_data = {0};
-  osStatus_t status;
+  RV_t status;
   can_slot_data_t can_slot_data = CAN_SLOT_DATA_INIT;
 
   can_setting_init();
 
   for(;;)
   {
-	  status = osMessageQueueGet(get_can1RxQueueHandler(), &can_rx_data, NULL, CAN_1_RX_QUEUE_MSG_TIMEOUT);
-    if (status == osOK)
+	  status = get_msg_from_queue(get_can1RxQueueHandler(), &can_rx_data, NULL, CAN_1_RX_QUEUE_MSG_TIMEOUT);
+    if (RV_SUCCESS == status)
     {
       /* for testing */
       if (RV_SUCCESS == can_processing_data(can_rx_data))
       {
-        can_slot_data.msgId = can_rx_data.msgId;
+        can_slot_data.msg_id = can_rx_data.msg_id;
         if (RV_SUCCESS == get_can_data_record_from_slot(&can_slot_data))
         {
           HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
@@ -124,13 +123,13 @@ void canRxTaskHndlr(void *argument)
       /* end test */
     }
 
-    status = osMessageQueueGet(get_can2RxQueueHandler(), &can_rx_data, NULL, CAN_2_RX_QUEUE_MSG_TIMEOUT);
-    if (status == osOK)
+    status = get_msg_from_queue(get_can2RxQueueHandler(), &can_rx_data, NULL, CAN_2_RX_QUEUE_MSG_TIMEOUT);
+    if (RV_SUCCESS == status)
     {
       /* for testing */
       if (RV_SUCCESS == can_processing_data(can_rx_data))
       {
-        can_slot_data.msgId = can_rx_data.msgId;
+        can_slot_data.msg_id = can_rx_data.msg_id;
         if (RV_SUCCESS == get_can_data_record_from_slot(&can_slot_data))
         {
           HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
@@ -147,21 +146,21 @@ static RV_t can_setting_init(void)
   RV_t status = RV_SUCCESS;
 
    can_slot_settings_t can_slot_settings_0 = {
-  .canNum = CAN_2,
-  .msgId = 0x250,
-  .startBit = 0,
-  .stopBit = 8,
-  .collectionType = CAN_COLLECT_BUY_TIME,
-  .frequencyInMs = 5000,
+  .can_id = CAN_2,
+  .msg_id = 0x250,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_COLLECT_BY_TIME,
+  .frequency_ms = 5000,
   };
 
   can_slot_settings_t can_slot_settings_1 = {
-  .canNum = CAN_1,
-  .msgId = 0x650,
-  .startBit = 0,
-  .stopBit = 1,
-  .collectionType = CAN_COLLECT_BUY_CHANGE,
-  .frequencyInMs = 1000,
+  .can_id = CAN_1,
+  .msg_id = 0x650,
+  .start_bit = 0,
+  .stop_bit = 1,
+  .collection_type = CAN_COLLECT_BY_CHANGE,
+  .frequency_ms = 1000,
   };
 
   // TODO: add init settings from FLASH memory
@@ -185,12 +184,11 @@ static RV_t can_processing_data(can_data_t can_rx_data)
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     // Finding settings fof this can frame
-    if ((can_slot_setting[i].msgId == can_rx_data.msgId) 
-        && (can_slot_setting[i].canNum == can_rx_data.canNum)
-        && ((CAN_UNDEF < can_rx_data.canNum) && (CAN_MAX_VAL > can_rx_data.canNum)))
+    if ((can_slot_setting[i].msg_id == can_rx_data.msg_id) 
+        && (can_slot_setting[i].can_id == can_rx_data.can_id))
     {
       // Checking if daa exist in slot
-      data_record.msgId = can_rx_data.msgId;
+      data_record.msg_id = can_rx_data.msg_id;
       if (RV_SUCCESS != get_can_data_record_from_slot(&data_record))
       {
         //Record not exist. Create data record and exit
@@ -200,24 +198,24 @@ static RV_t can_processing_data(can_data_t can_rx_data)
       }
       else  // Processing data if data record exist
       {
-        switch (can_slot_setting[i].collectionType)
+        switch (can_slot_setting[i].collection_type)
         {
-        case CAN_COLLECT_BUY_CHANGE:
-          bit_count = (data_record.stopBit - data_record.startBit);
-          create_msg_for_slot(can_rx_data.msgData, comparing_msg, data_record.startBit, bit_count);
-          if( 0 != memcmp(&data_record.msgData, &comparing_msg, sizeof(data_record.msgData))) 
+        case CAN_COLLECT_BY_CHANGE:
+          bit_count = (data_record.stop_bit - data_record.start_bit);
+          create_msg_for_slot(can_rx_data.msg_data, comparing_msg, data_record.start_bit, bit_count);
+          if( 0 != memcmp(&data_record.msg_data, &comparing_msg, sizeof(data_record.msg_data))) 
           {
-            memset(&data_record.msgData, 0 , sizeof(data_record.msgData));
+            memset(&data_record.msg_data, 0 , sizeof(data_record.msg_data));
             create_can_data_record(can_rx_data, can_slot_setting[i], &data_record);
             status = set_can_data_record_to_slot(data_record);
           }
           break;
 
-        case CAN_COLLECT_BUY_TIME:
+        case CAN_COLLECT_BY_TIME:
           //check previous messages time
-          if (((can_rx_data.epochTime - data_record.epochTime) * 1000) >=  can_slot_setting[i].frequencyInMs) // TOTO: remove convert seconds to millisecomds
+          if (((can_rx_data.epoch_time - data_record.epoch_time) * 1000) >=  can_slot_setting[i].frequency_ms) // TOTO: remove convert seconds to millisecomds
           {
-            memset(&data_record.msgData, 0 , sizeof(data_record.msgData));
+            memset(&data_record.msg_data, 0 , sizeof(data_record.msg_data));
             create_can_data_record(can_rx_data, can_slot_setting[i], &data_record);
             status = set_can_data_record_to_slot(data_record); 
           }
@@ -235,35 +233,35 @@ static RV_t can_processing_data(can_data_t can_rx_data)
   return status;
 }
 
-static void create_msg_for_slot(uint8_t* source, uint8_t* destination, uint8_t bitOffset, uint8_t bitCount) 
+static void create_msg_for_slot(uint8_t* source, uint8_t* destination, uint8_t bit_offset, uint8_t bit_count) 
 {
-    uint8_t startByte = bitOffset / 8;
-    uint8_t startBit = bitOffset % 8;
-    uint8_t byteCount = (bitOffset + bitCount + 7) / 8 - startByte;
+    uint8_t start_byte = bit_offset / 8;
+    uint8_t start_bit = bit_offset % 8;
+    uint8_t byte_count = (bit_offset + bit_count + 7) / 8 - start_byte;
 
-    for (uint8_t i = 0; i < byteCount; i++) {
-        uint8_t sourceByte = source[startByte + i];
-        uint8_t destByte = destination[i];
+    for (uint8_t i = 0; i < byte_count; i++) {
+        uint8_t source_byte = source[start_byte + i];
+        uint8_t dest_byte = destination[i];
 
-        for (uint8_t j = startBit; j < 8 && bitCount > 0; j++, bitCount--) {
-            uint8_t bitValue = (sourceByte >> j) & 0x01;
-            destByte |= (bitValue << (j - startBit));
+        for (uint8_t j = start_bit; j < 8 && bit_count > 0; j++, bit_count--) {
+            uint8_t bit_value = (source_byte >> j) & 0x01;
+            dest_byte |= (bit_value << (j - start_bit));
         }
 
-        destination[i] = destByte;
-        startBit = 0; 
+        destination[i] = dest_byte;
+        start_bit = 0; 
     }
 }
 
 static void create_can_data_record(can_data_t can_data, can_slot_settings_t can_slot_setting, can_slot_data_t *data_record)
 {
-  data_record->canNum = can_data.canNum;
-  data_record->msgId = can_data.msgId;
-  data_record->startBit = can_slot_setting.startBit;
-  data_record->stopBit = can_slot_setting.stopBit;
-  uint8_t bit_lenght = (data_record->stopBit - data_record->startBit);
-  create_msg_for_slot(can_data.msgData, data_record->msgData, can_slot_setting.startBit, bit_lenght);
-  data_record->epochTime = can_data.epochTime;
+  data_record->can_id = can_data.can_id;
+  data_record->msg_id = can_data.msg_id;
+  data_record->start_bit = can_slot_setting.start_bit;
+  data_record->stop_bit = can_slot_setting.stop_bit;
+  uint8_t bit_lenght = (data_record->stop_bit - data_record->start_bit);
+  create_msg_for_slot(can_data.msg_data, data_record->msg_data, can_slot_setting.start_bit, bit_lenght);
+  data_record->epoch_time = can_data.epoch_time;
   data_record->datetime = can_data.datetime;
 
 }
@@ -275,7 +273,7 @@ static RV_t get_can_data_record_from_slot(can_slot_data_t *datarecord)
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     /* if datarecord exist */
-    if (can_slot_data[i].msgId == datarecord->msgId)
+    if (can_slot_data[i].msg_id == datarecord->msg_id)
     {
       memcpy(datarecord, &can_slot_data[i], sizeof(can_slot_data_t));
       status = RV_SUCCESS;
@@ -294,7 +292,7 @@ static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord)
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     /* if datarecord exist */
-    if (can_slot_data[i].msgId == datarecord.msgId)
+    if (can_slot_data[i].msg_id == datarecord.msg_id)
     {
       memcpy(&can_slot_data[i], &datarecord, sizeof(can_slot_data_t));
       status = RV_SUCCESS;
@@ -307,7 +305,7 @@ static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord)
   {
     for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
     {
-      if (CAN_UNDEF == can_slot_data[i].msgId)
+      if (CAN_UNDEF == can_slot_data[i].msg_id)
       {
         memcpy(&can_slot_data[i], &datarecord, sizeof(can_slot_data_t));
         status = RV_SUCCESS;
@@ -332,7 +330,7 @@ static RV_t delete_can_data_record_from_slot(uint32_t msg_id)
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     /* if datarecord exist */
-    if (can_slot_data[i].msgId == msg_id)
+    if (can_slot_data[i].msg_id == msg_id)
     {
       memcpy(&can_slot_data[i], &can_slot_data_def, sizeof(can_slot_data_t));
       status = RV_SUCCESS;
@@ -362,7 +360,7 @@ RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings)
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     /* if datarecord exist */
-    if (can_slot_setting[i].msgId == datasettings.msgId)
+    if (can_slot_setting[i].msg_id == datasettings.msg_id)
     {
       memcpy(&can_slot_setting[i], &datasettings, sizeof(can_slot_settings_t));
       status = RV_SUCCESS;
@@ -375,7 +373,7 @@ RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings)
   {
     for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
     {
-      if (CAN_UNDEF == can_slot_setting[i].msgId)
+      if (CAN_UNDEF == can_slot_setting[i].msg_id)
       {
         memcpy(&can_slot_setting[i], &datasettings, sizeof(can_slot_settings_t));
         status = RV_SUCCESS;
@@ -399,7 +397,7 @@ RV_t can_ctrl_delete_settings_from_slot(uint32_t msg_id)
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     /* if datarecord exist */
-    if (can_slot_setting[i].msgId == msg_id)
+    if (can_slot_setting[i].msg_id == msg_id)
     {
     memcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
     status = RV_SUCCESS;
