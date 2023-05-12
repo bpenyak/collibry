@@ -643,7 +643,8 @@ static RV_t can_processing_data(can_data_t can_rx_data)
   return status;
 }
 
-static void create_msg_for_slot(uint8_t* source, uint8_t* destination, uint8_t bitOffset, uint8_t bitCount) {
+static void create_msg_for_slot(uint8_t* source, uint8_t* destination, uint8_t bitOffset, uint8_t bitCount) 
+{
     // get start byte
     uint8_t startByte = bitOffset / 8;
     // get start bit in byte
@@ -848,15 +849,25 @@ RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings)
   return status;
 }
 
-RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
+RV_t can_ctrl_delete_settings_from_slot(uint32_t msg_id)
 {
   RV_t status = RV_FAILURE;
   can_slot_settings_t can_slot_settings_def = CAN_SLOT_SETTINGS_INIT;
 
-  if ((CAN_SLOT_LENGH - 1) >= slot_number)
+  for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
-    memcpy(&can_slot_setting[slot_number], &can_slot_settings_def, sizeof(can_slot_settings_t));
+    /* if datarecord exist */
+    if (can_slot_setting[i].msgId == msg_id)
+    {
+    memcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
     status = RV_SUCCESS;
+      break;
+    }
+  }
+
+  if (RV_SUCCESS != status)
+  {
+    can_error_handler(CAN_DELETE_SETTING_ERR);
   }
 
   return status;
