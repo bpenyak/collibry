@@ -10,7 +10,8 @@ static void can_error_handler(can_error_type_t can_error);
 static RV_t can_processing_data(can_data_t can_rx_data);
 static void create_can_data_record(can_data_t can_data, can_slot_settings_t can_slot_setting, can_data_hndl_t *data_record);
 static RV_t get_can_data_record_from_slot(can_data_hndl_t *datarecord);
-static void create_msg_for_slot(uint8_t* source, uint8_t* destination, uint8_t bitOffset, uint8_t bitCount);
+static void create_msg_for_slot(uint8_t* source, uint8_t* destination, uint8_t bit_offset, uint8_t bit_count);
+static bool can_slot_setting_validator(can_slot_settings_t settings);
 
 
 static can_slot_settings_t can_slot_setting[CAN_SLOT_LENGH] = {CAN_SLOT_SETTINGS_INIT};
@@ -351,6 +352,52 @@ static void can_error_handler(can_error_type_t can_error)
   // TODO: CAN error handling
 }
 
+static bool can_slot_setting_validator(can_slot_settings_t settings)
+{ 
+  RV_t status = RV_SUCCESS;
+
+  if((settings.can_id < CAN_UNDEF) || (settings.can_id > CAN_MAX_VAL))
+  {
+    status |= RV_FAILURE;
+  }
+
+  switch (settings.can_id)
+  {
+  case CAN_1:
+    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START))
+    {
+      status |= RV_FAILURE;
+    }
+    break;
+
+  case CAN_2:
+    if ((settings.msg_id > CAN_2_ID_END) || (settings.msg_id < CAN_2_ID_START))
+    {
+      status |= RV_FAILURE;
+    }
+    break;  
+  default:
+    status |= RV_FAILURE;
+    break;
+  }
+
+  if (settings.stop_bit > CAN_MAX_DATA_BIT - 1)
+  {
+    status |= RV_FAILURE;
+  }
+  
+  if (settings.collection_type > CAN_COLLECT_TYPE_COUNT)
+  {
+    status |= RV_FAILURE;
+  }
+
+  if ((settings.frequency_ms < CAN_MIN_COLLECT_TIME_MS) || (settings.frequency_ms > CAN_MAX_COLLECT_TIME_MS))
+  {
+    status |= RV_FAILURE;
+  }
+
+  return status;
+}
 
 RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings)
 {

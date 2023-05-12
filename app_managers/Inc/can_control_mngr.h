@@ -72,6 +72,7 @@ typedef enum
 {
   CAN_COLLECT_BY_TIME = 0,
   CAN_COLLECT_BY_CHANGE,
+  CAN_COLLECT_TYPE_COUNT,
 }can_collection_type_t;
 
 typedef struct 
