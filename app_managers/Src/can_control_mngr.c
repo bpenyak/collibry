@@ -3,18 +3,18 @@
 #include "can_control_mngr.h"
 
 
-static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord);
+static RV_t set_can_data_record_to_slot(can_data_hndl_t datarecord);
 static RV_t delete_can_data_record_from_slot(uint32_t msg_id);
 static RV_t can_setting_init(void);
 static void can_error_handler(can_error_type_t can_error);
 static RV_t can_processing_data(can_data_t can_rx_data);
-static void create_can_data_record(can_data_t can_data, can_slot_settings_t can_slot_setting, can_slot_data_t *data_record);
-static RV_t get_can_data_record_from_slot(can_slot_data_t *datarecord);
+static void create_can_data_record(can_data_t can_data, can_slot_settings_t can_slot_setting, can_data_hndl_t *data_record);
+static RV_t get_can_data_record_from_slot(can_data_hndl_t *datarecord);
 static void create_msg_for_slot(uint8_t* source, uint8_t* destination, uint8_t bitOffset, uint8_t bitCount);
 
 
 static can_slot_settings_t can_slot_setting[CAN_SLOT_LENGH] = {CAN_SLOT_SETTINGS_INIT};
-static can_slot_data_t can_slot_data[CAN_SLOT_LENGH] = {CAN_SLOT_DATA_INIT};
+static can_data_hndl_t can_slot_handle[CAN_SLOT_LENGH] = {CAN_HANDLE_DATA_INIT};
 
 /* Definitions for canTxTask */
 const osThreadAttr_t canTxTask_attributes = {
@@ -102,7 +102,7 @@ void canRxTaskHndlr(void *argument)
 {
   can_data_t can_rx_data = {0};
   RV_t status;
-  can_slot_data_t can_slot_data = CAN_SLOT_DATA_INIT;
+  can_data_hndl_t can_slot_data = CAN_HANDLE_DATA_INIT;
 
   can_setting_init();
 
@@ -177,7 +177,7 @@ static RV_t can_setting_init(void)
 static RV_t can_processing_data(can_data_t can_rx_data)
 {
   RV_t status = RV_FAILURE;
-  can_slot_data_t data_record = CAN_SLOT_DATA_INIT;
+  can_data_hndl_t data_record = CAN_HANDLE_DATA_INIT;
   uint8_t comparing_msg[CAN_MAX_DATA_LEN] = {0};
   uint8_t bit_count = 0;
 
@@ -226,7 +226,7 @@ static RV_t can_processing_data(can_data_t can_rx_data)
         }
       }
       memset(comparing_msg, 0, sizeof(comparing_msg));
-      memset(&data_record, 0 , sizeof(can_slot_data_t));
+      memset(&data_record, 0 , sizeof(can_data_hndl_t));
       break; // exit from IF state
     }
   }
@@ -253,7 +253,7 @@ static void create_msg_for_slot(uint8_t* source, uint8_t* destination, uint8_t b
     }
 }
 
-static void create_can_data_record(can_data_t can_data, can_slot_settings_t can_slot_setting, can_slot_data_t *data_record)
+static void create_can_data_record(can_data_t can_data, can_slot_settings_t can_slot_setting, can_data_hndl_t *data_record)
 {
   data_record->can_id = can_data.can_id;
   data_record->msg_id = can_data.msg_id;
@@ -266,16 +266,16 @@ static void create_can_data_record(can_data_t can_data, can_slot_settings_t can_
 
 }
 
-static RV_t get_can_data_record_from_slot(can_slot_data_t *datarecord)
+static RV_t get_can_data_record_from_slot(can_data_hndl_t *datarecord)
 {
   RV_t status = RV_FAILURE;
 
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     /* if datarecord exist */
-    if (can_slot_data[i].msg_id == datarecord->msg_id)
+    if (can_slot_handle[i].msg_id == datarecord->msg_id)
     {
-      memcpy(datarecord, &can_slot_data[i], sizeof(can_slot_data_t));
+      memcpy(datarecord, &can_slot_handle[i], sizeof(can_data_hndl_t));
       status = RV_SUCCESS;
       break;
     }
@@ -284,7 +284,7 @@ static RV_t get_can_data_record_from_slot(can_slot_data_t *datarecord)
   return status;
 }
 
-static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord)
+static RV_t set_can_data_record_to_slot(can_data_hndl_t datarecord)
 {
   RV_t status = RV_FAILURE;
   bool data_is_update = false;
@@ -292,9 +292,9 @@ static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord)
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     /* if datarecord exist */
-    if (can_slot_data[i].msg_id == datarecord.msg_id)
+    if (can_slot_handle[i].msg_id == datarecord.msg_id)
     {
-      memcpy(&can_slot_data[i], &datarecord, sizeof(can_slot_data_t));
+      memcpy(&can_slot_handle[i], &datarecord, sizeof(can_data_hndl_t));
       status = RV_SUCCESS;
       data_is_update = true;
       break;
@@ -305,9 +305,9 @@ static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord)
   {
     for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
     {
-      if (CAN_UNDEF == can_slot_data[i].msg_id)
+      if (CAN_UNDEF == can_slot_handle[i].msg_id)
       {
-        memcpy(&can_slot_data[i], &datarecord, sizeof(can_slot_data_t));
+        memcpy(&can_slot_handle[i], &datarecord, sizeof(can_data_hndl_t));
         status = RV_SUCCESS;
         data_is_update = true;
         break;
@@ -325,14 +325,14 @@ static RV_t set_can_data_record_to_slot(can_slot_data_t datarecord)
 static RV_t delete_can_data_record_from_slot(uint32_t msg_id)
 {
   RV_t status = RV_FAILURE;
-  can_slot_data_t can_slot_data_def = CAN_SLOT_DATA_INIT;
+  can_data_hndl_t can_slot_handle_def = CAN_HANDLE_DATA_INIT;
 
   for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
   {
     /* if datarecord exist */
-    if (can_slot_data[i].msg_id == msg_id)
+    if (can_slot_handle[i].msg_id == msg_id)
     {
-      memcpy(&can_slot_data[i], &can_slot_data_def, sizeof(can_slot_data_t));
+      memcpy(&can_slot_handle[i], &can_slot_handle_def, sizeof(can_data_hndl_t));
       status = RV_SUCCESS;
       break;
     }
@@ -389,27 +389,27 @@ RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings)
   return status;
 }
 
-RV_t can_ctrl_delete_settings_from_slot(uint32_t msg_id)
+RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
 {
   RV_t status = RV_FAILURE;
   can_slot_settings_t can_slot_settings_def = CAN_SLOT_SETTINGS_INIT;
 
-  for (size_t i = 0; i < CAN_SLOT_LENGH; i++)
+  if (slot_number < CAN_SLOT_LENGH)
   {
-    /* if datarecord exist */
-    if (can_slot_setting[i].msg_id == msg_id)
+    uint16_t i = slot_number;
+    for (; i < CAN_SLOT_LENGH; i++)
     {
-    memcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
-    status = RV_SUCCESS;
-      break;
+      if(can_slot_setting[slot_number++].is_init) 
+      {
+        memcpy(can_slot_setting[slot_number], can_slot_setting[slot_number++], sizeof(can_slot_settings_t));
+      }else
+      {
+        memcpy(can_slot_setting[slot_number], &can_slot_settings_def, sizeof(can_slot_settings_t));
+        status = RV_SUCCESS;
+        break;
+      }
     }
   }
-
-  if (RV_SUCCESS != status)
-  {
-    can_error_handler(CAN_DELETE_SETTING_ERR);
-  }
-
   return status;
 }
 

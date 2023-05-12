@@ -51,11 +51,12 @@ extern "C" {
   .msg_id = 0,                              \
   .start_bit = CAN_MIN_DATA_BIT,            \
   .stop_bit = CAN_MIN_DATA_BIT,             \
-  .collection_type = CAN_COLLECT_BY_TIME,  \
+  .collection_type = CAN_COLLECT_BY_TIME,   \
   .frequency_ms = CAN_MIN_COLLECT_TIME_MS,  \
+  .is_init = false,                         \
 }
 
-#define CAN_SLOT_DATA_INIT      {     \
+#define CAN_HANDLE_DATA_INIT      {   \
   .can_id = CAN_UNDEF,                \
   .msg_id = 0,                        \
   .start_bit = CAN_MIN_DATA_BIT,      \
@@ -63,6 +64,7 @@ extern "C" {
   .msg_data = {0},                    \
   .epoch_time = 0,                    \
   .datetime = {0},                    \
+  .is_init = false,                   \
 }
 
 
@@ -81,7 +83,8 @@ typedef struct
   uint8_t   msg_data[CAN_MAX_DATA_LEN];
   uint32_t  epoch_time;
   rtc_datetime_t datetime;
-}can_slot_data_t;
+  bool      is_init;
+}can_data_hndl_t;
 
 typedef struct 
 {
@@ -91,6 +94,7 @@ typedef struct
   uint8_t   stop_bit;
   can_collection_type_t collection_type;
   uint16_t  frequency_ms;
+  bool      is_init;
 }can_slot_settings_t;
 
 typedef enum 
@@ -111,6 +115,32 @@ typedef enum
   CAN_DELETE_SETTING_ERR,
 }can_error_type_t;
 
+typedef enum
+{
+    DATA_REC_RD_TYPE_CAN = 0,
+    DATA_REC_RD_TYPE_GPS,
+    DATA_REC_RD_TYPE_GPIO,
+    DATA_REC_RD_TYPE_ADC,
+    DATA_REC_RD_TYPE_COUNT
+} data_record_type_t;
+
+typedef struct
+{
+    can_number_t   can_id; // can_id
+    uint32_t       msg_id;
+    uint8_t        data[CAN_MAX_DATA_LEN];  
+} can_payload_t;
+
+typedef struct 
+{
+    data_record_type_t record_type; // CAN or GPS or GPIO or ADC
+    union
+    {
+        can_payload_t can;
+        //TODO: add GPS, GPIO and ADC payloads
+    } payload;
+    uint32_t timestamp;
+} data_record_t;
 
 void canTxTaskHndlr(void *argument);
 void canRxTaskHndlr(void *argument);
@@ -119,7 +149,7 @@ RV_t can_ctrl_init(void);
 RV_t can_ctrl_deinit(void);
 
 RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings);
-RV_t can_ctrl_delete_settings_from_slot(uint32_t msg_id);
+RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number);
 RV_t can_ctrl_delete_all_settings_from_slots(void);
 
 
