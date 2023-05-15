@@ -386,47 +386,97 @@ void HAL_CAN_MspDeInit(CAN_HandleTypeDef* canHandle)
 
 static RV_t can_queue_init(void)
 {
-  RV_t status = RV_SUCCESS;
+  RV_t status = RV_FAILURE;
+  static bool is_init = false;
 
-  canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
-  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
-  can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
-  
-  if ((NULL == canTxQueueHandle) 
-        || (NULL ==can1RxQueueHandle) 
-        || (NULL == can2RxQueueHandle))
+  do
   {
-    status = RV_FAILURE;
-  }
+    if (is_init)
+    {
+      break;
+    }
 
+    is_init = true;
+    canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
+    can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
+    can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
+  
+    if ((NULL == canTxQueueHandle) 
+          || (NULL ==can1RxQueueHandle) 
+          || (NULL == can2RxQueueHandle))
+    {
+      status = RV_FAILURE;
+    }else
+    {
+      status = RV_SUCCESS;
+    }
+
+  } while (0);
+  
   return status;
 }
 
 static void can_queue_deinit(void)
 {
-  vQueueDelete(canTxQueueHandle);
-  vQueueDelete(can1RxQueueHandle);
-  vQueueDelete(can2RxQueueHandle);
+  static bool is_deinit = false;
+
+  do
+  {
+    if (is_deinit)
+    {
+      break;
+    }
+
+    is_deinit = true;
+    vQueueDelete(canTxQueueHandle);
+    vQueueDelete(can1RxQueueHandle);
+    vQueueDelete(can2RxQueueHandle);
+
+  } while (0);
+  
 }
 
 RV_t can_data_xmtr_init(void)
 {
-  RV_t status = RV_SUCCESS;
+  RV_t status = RV_FAILURE;
+  static bool is_init = false;
 
-  status |= can_queue_init();
-  MX_CAN1_Init();
-  MX_CAN2_Init();
+  do
+  {
+    if (is_init)
+    {
+      break;
+    }
+    
+    is_init = true;
+    status = can_queue_init();
+    MX_CAN1_Init();
+    MX_CAN2_Init();
+
+  } while (0);
   
   return status;
 }
 
 RV_t can_data_xmtr_deinit(void)
 {
-  RV_t status = RV_SUCCESS;
+  RV_t status = RV_FAILURE;
+  static bool is_deinit = false;
 
-  status |= HAL_CAN_DeInit(&hcan1);
-  status |= HAL_CAN_DeInit(&hcan2);
-  can_queue_deinit();
+  do
+  {
+    if (is_deinit)
+    {
+      break;
+    }
+
+    is_deinit = true;
+    status |= HAL_CAN_DeInit(&hcan1);
+    status |= HAL_CAN_DeInit(&hcan2);
+    can_queue_deinit();
+    
+  } while (0);
+  
   return status;
 }
 
@@ -440,6 +490,8 @@ RV_t can_data_xmtr_send(can_data_t tx_data)
 RV_t get_msg_from_queue(osMessageQueueId_t mq_id, void *msg_ptr, uint8_t *msg_prio, uint32_t timeout)
 {
   RV_t status;
+  assert_param(msg_ptr);
+
 	status = osMessageQueueGet(mq_id, msg_ptr, msg_prio, timeout);
   return status;
 }
@@ -447,8 +499,31 @@ RV_t get_msg_from_queue(osMessageQueueId_t mq_id, void *msg_ptr, uint8_t *msg_pr
 RV_t set_msg_to_queue(osMessageQueueId_t mq_id, const void *msg_ptr, uint8_t msg_prio, uint32_t timeout)
 {
   RV_t status;
+  assert_param(msg_ptr);
+
 	status = osMessageQueuePut(mq_id, msg_ptr, msg_prio, timeout);
   return status;
 }
+
+RV_t can_transmite_message(CAN_HandleTypeDef *hcan, const CAN_TxHeaderTypeDef *pHeader,const uint8_t aData[], uint32_t *pTxMailbox)
+{
+  RV_t status;
+  assert_param(aData);
+  assert_param(pHeader);
+  assert_param(hcan);
+
+  status = HAL_CAN_AddTxMessage(hcan, pHeader, aData, pTxMailbox);
+  return status;
+}
+
+uint32_t get_tx_mailboxes_level(const CAN_HandleTypeDef *hcan)
+{
+  uint32_t level = 0;
+  assert_param(hcan);
+
+  level = HAL_CAN_GetTxMailboxesFreeLevel(hcan);
+  return level;
+}
+
 
 /* USER CODE END 1 */

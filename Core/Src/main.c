@@ -28,7 +28,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "can_control_mngr.h"
+#include "../../app_managers/can_ctrl_mngr/Inc/can_control_mngr.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -99,6 +99,7 @@ int main(void)
   MX_USART6_UART_Init();
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
+  drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
   /* USER CODE END 2 */

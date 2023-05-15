@@ -57,8 +57,6 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_2_RX_QUEUE_LENGHT      32
 #define CAN_QUEUE_MSG_PRIOR        0
 #define CAN_TX_QUEUE_MSG_TIMEOUT   100
-#define CAN_1_RX_QUEUE_MSG_TIMEOUT   0
-#define CAN_2_RX_QUEUE_MSG_TIMEOUT   0
 
 #define CAN_MAILBOX_NUM       0
 
@@ -99,6 +97,8 @@ RV_t set_msg_to_queue(osMessageQueueId_t mq_id, const void *msg_ptr, uint8_t msg
 RV_t can_data_xmtr_send(can_data_t tx_data);
 RV_t can_data_xmtr_init(void);
 RV_t can_data_xmtr_deinit(void);
+RV_t can_transmite_message(CAN_HandleTypeDef *hcan, const CAN_TxHeaderTypeDef *pHeader,const uint8_t aData[], uint32_t *pTxMailbox);
+uint32_t get_tx_mailboxes_level(const CAN_HandleTypeDef *hcan);
 
 /* USER CODE END Prototypes */
 
