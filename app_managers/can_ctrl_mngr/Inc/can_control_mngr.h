@@ -57,7 +57,7 @@ extern "C" {
   .msg_id = 0,                                    \
   .start_bit = CAN_CTRL_MIN_DATA_BIT,             \
   .stop_bit = CAN_CTRL_MIN_DATA_BIT,              \
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,         \
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,    \
   .frequency_ms = CAN_CTRL_MIN_COLLECT_TIME_MS,   \
   .is_init = false,                               \
 }
