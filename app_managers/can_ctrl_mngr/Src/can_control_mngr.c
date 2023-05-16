@@ -38,13 +38,16 @@ osThreadId_t CanRxTaskHandle;
 void canTxTaskHndlr(void *argument)
 {
   can_data_t can_tx_data = {0};
+  can_settings_t can_speed_settings = {0};
   CAN_TxHeaderTypeDef msgHeader;
+  static uint8_t can_msg_counter = 0;
 
   for(;;)
   {
 	  RV_t status = get_msg_from_queue(get_canTxQueueHandler(), &can_tx_data, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
     if (status == RV_SUCCESS)
     {
+      can_msg_counter ++;
       uint8_t msg_data[CAN_MAX_DATA_LEN];
       msgHeader.StdId = can_tx_data.msg_id;
       msgHeader.DLC = can_tx_data.msg_len;
@@ -91,6 +94,12 @@ void canTxTaskHndlr(void *argument)
       default:
         break;
       }
+      
+    }
+    status = get_msg_from_queue(get_canSpeedQueueHandler(), &can_speed_settings, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
+    if (status == RV_SUCCESS)
+    {
+      can_set_speed(can_speed_settings); 
     }
     osDelay(CAN_CTRL_TX_TASK_DELAY_MS);
   }
@@ -264,7 +273,7 @@ static RV_t set_hndl_data_to_datarecord(can_data_hndl_t hndl_data)
   memcpy(&datarecord.payload.can.data, &hndl_data.msg_data, sizeof(hndl_data.msg_data)); 
 
   status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
-    
+  
   return status;
 }
 

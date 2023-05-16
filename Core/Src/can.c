@@ -28,8 +28,35 @@
 
 static RV_t can_queue_init(void);
 static void can_queue_deinit(void);
+static can_speed_settings_t can_speed_settings[CAN_SPEED_MAX_VAL] = {
+        CAN_SPEED_SETTINGS_INIT(120, CAN_BS1_4TQ, CAN_BS2_4TQ), //50kb
+        CAN_SPEED_SETTINGS_INIT(75, CAN_BS1_4TQ, CAN_BS2_4TQ),  //80kb
+        CAN_SPEED_SETTINGS_INIT(60, CAN_BS1_4TQ, CAN_BS2_4TQ),  //100kb
+        CAN_SPEED_SETTINGS_INIT(48, CAN_BS1_4TQ, CAN_BS2_4TQ),  //125kb
+        CAN_SPEED_SETTINGS_INIT(40, CAN_BS1_4TQ, CAN_BS2_4TQ),  //150kb
+        CAN_SPEED_SETTINGS_INIT(103, CAN_BS1_1TQ, CAN_BS2_1TQ), //175kb 	//  174757kbps - need to testing
+        CAN_SPEED_SETTINGS_INIT(30, CAN_BS1_4TQ, CAN_BS2_4TQ),  //200kb
+        CAN_SPEED_SETTINGS_INIT(30, CAN_BS1_3TQ, CAN_BS2_4TQ),  //225kb
+        CAN_SPEED_SETTINGS_INIT(24, CAN_BS1_4TQ, CAN_BS2_4TQ),  //250kb
+        CAN_SPEED_SETTINGS_INIT(49, CAN_BS1_1TQ, CAN_BS2_2TQ),  //275kb   //  275510kbps - need to testing
+        CAN_SPEED_SETTINGS_INIT(20, CAN_BS1_4TQ, CAN_BS2_4TQ),  //300kb
+        CAN_SPEED_SETTINGS_INIT(12, CAN_BS1_4TQ, CAN_BS2_4TQ),  //500kb
+        CAN_SPEED_SETTINGS_INIT(6, CAN_BS1_4TQ, CAN_BS2_4TQ),   //1000kb
+};
+
 /* end define functions prototypes*/
 
+/* Definitions for CAN TX  queue*/
+static osMessageQueueId_t canSpeedQueueHandle;
+
+const osMessageQueueAttr_t canSpeedQueue_attributes = {
+  .name = "canSpeedQueue"
+};
+
+osMessageQueueId_t get_canSpeedQueueHandler(void)
+{
+  return canSpeedQueueHandle;
+}
 
 /* Definitions for CAN TX  queue*/
 static osMessageQueueId_t canTxQueueHandle;
@@ -400,10 +427,12 @@ static RV_t can_queue_init(void)
     canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
     can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
     can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
+    canSpeedQueueHandle = osMessageQueueNew (CAN_SPEED_QUEUE_LENGHT, sizeof(can_settings_t), &can2RxQueue_attributes);
   
     if ((NULL == canTxQueueHandle) 
           || (NULL ==can1RxQueueHandle) 
-          || (NULL == can2RxQueueHandle))
+          || (NULL == can2RxQueueHandle)
+          || (NULL == canSpeedQueueHandle))
     {
       status = RV_FAILURE;
     }else
@@ -431,6 +460,7 @@ static void can_queue_deinit(void)
     vQueueDelete(canTxQueueHandle);
     vQueueDelete(can1RxQueueHandle);
     vQueueDelete(can2RxQueueHandle);
+    vQueueDelete(canSpeedQueueHandle);
 
   } while (0);
   
@@ -525,5 +555,95 @@ uint32_t get_tx_mailboxes_level(const CAN_HandleTypeDef *hcan)
   return level;
 }
 
+static void can_1_init_with_speed(can_speed_settings_t speed_setting)
+{
+  hcan1.Instance = CAN1;
+  hcan1.Init.Prescaler = speed_setting.prescaler;
+  hcan1.Init.Mode = CAN_MODE_NORMAL;
+  hcan1.Init.SyncJumpWidth = CAN_SJW_1TQ;
+  hcan1.Init.TimeSeg1 = speed_setting.time_seg_1;
+  hcan1.Init.TimeSeg2 = speed_setting.time_seg_2;
+  hcan1.Init.TimeTriggeredMode = DISABLE;
+  hcan1.Init.AutoBusOff = DISABLE;
+  hcan1.Init.AutoWakeUp = DISABLE;
+  hcan1.Init.AutoRetransmission = DISABLE;
+  hcan1.Init.ReceiveFifoLocked = DISABLE;
+  hcan1.Init.TransmitFifoPriority = DISABLE;
+  if (HAL_CAN_Init(&hcan1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+	/* Start the CAN peripheral */
+	if (HAL_CAN_Start(&hcan1) != HAL_OK)
+	{
+	  Error_Handler();
+	}
+  
+  /* Activated CAN RX notification */
+	if (HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING) != HAL_OK)
+	{
+		Error_Handler();
+	}
+
+}
+/* CAN2 init function */
+static void can_2_init_with_speed(can_speed_settings_t speed_setting)
+{
+  hcan2.Instance = CAN2;
+  hcan2.Init.Prescaler = speed_setting.prescaler;
+  hcan2.Init.Mode = CAN_MODE_NORMAL;
+  hcan2.Init.SyncJumpWidth = CAN_SJW_1TQ;
+  hcan2.Init.TimeSeg1 = speed_setting.time_seg_1;
+  hcan2.Init.TimeSeg2 = speed_setting.time_seg_2;
+  hcan2.Init.TimeTriggeredMode = DISABLE;
+  hcan2.Init.AutoBusOff = DISABLE;
+  hcan2.Init.AutoWakeUp = DISABLE;
+  hcan2.Init.AutoRetransmission = DISABLE;
+  hcan2.Init.ReceiveFifoLocked = DISABLE;
+  hcan2.Init.TransmitFifoPriority = DISABLE;
+  if (HAL_CAN_Init(&hcan2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+	/* Start the CAN peripheral */
+	if (HAL_CAN_Start(&hcan2) != HAL_OK)
+	{
+	  Error_Handler();
+	}
+  
+  /* Activated CAN RX notification */
+	if (HAL_CAN_ActivateNotification(&hcan2, CAN_IT_RX_FIFO1_MSG_PENDING) != HAL_OK)
+	{
+		Error_Handler();
+	}
+
+}
+
+
+RV_t can_set_speed(can_settings_t can_setting)
+{
+  RV_t status = RV_FAILURE;
+
+  switch (can_setting.can_id)
+  {
+  case CAN_1:
+    status = HAL_CAN_DeInit(&hcan1);
+    can_1_init_with_speed(can_speed_settings[can_setting.speed_seting]);
+    break;
+
+  case CAN_2:
+    status = HAL_CAN_DeInit(&hcan2);
+    can_2_init_with_speed(can_speed_settings[can_setting.speed_seting]);
+    break;
+
+  default:
+    status = RV_FAILURE;
+    break;
+  }
+  
+  return status;
+}
 
 /* USER CODE END 1 */

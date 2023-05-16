@@ -118,7 +118,10 @@ void MX_FREERTOS_Init(void) {
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
-  
+  static uint8_t msg_counter = 0;
+  bool is_speed_change = false;
+  can_settings_t can_settings = {0};
+  RV_t status;
   /* Infinite loop */
   can_data_t  tx_2_data = 
   {
@@ -144,6 +147,16 @@ void StartDefaultTask(void *argument)
 	  osDelay(500);
 	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
     osDelay(500);
+    msg_counter ++;
+    if ((msg_counter > 10)
+        && (!is_speed_change))
+    {
+      is_speed_change = true;
+      can_settings.can_id = CAN_1;
+      can_settings.speed_seting = CAN_SPEED_1000;
+      status = set_msg_to_queue(get_canSpeedQueueHandler(), &can_settings, 0, 100);
+    }
+    
   }
   /* USER CODE END StartDefaultTask */
 }
