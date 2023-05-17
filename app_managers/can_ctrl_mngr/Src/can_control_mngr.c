@@ -169,6 +169,18 @@ static RV_t can_setting_init(void)
   return status;
 }
 
+static RV_t can_check_receive_bit_lenght(can_data_t can_data, can_slot_settings_t can_slot_setting)
+{
+  RV_t status = RV_FAILURE;
+  if (((can_data.msg_len * 8) - 1) >= can_slot_setting.stop_bit)
+  {
+    status = RV_SUCCESS;
+  }
+  
+  return status;
+}
+
+
 static RV_t can_processing_data(can_data_t can_rx_data)
 {
   RV_t status = RV_FAILURE;
@@ -182,80 +194,83 @@ static RV_t can_processing_data(can_data_t can_rx_data)
     if ((can_slot_setting[i].msg_id == can_rx_data.msg_id) 
         && (can_slot_setting[i].can_id == can_rx_data.can_id))
     {
-      status = RV_FAILURE;
-      // Checking if exist in slot
-      if (RV_SUCCESS != get_can_hndl_data_from_slot(i, &data_hndl))
-      {
-        //Record not exist. Create data record and exit
-        create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
-        data_hndl.is_init = true;
-        status = set_can_hndl_data_to_slot(i, data_hndl);
-
-        //test
-        switch (can_slot_setting[i].collection_type)
+      if (RV_SUCCESS == can_check_receive_bit_lenght(can_rx_data, can_slot_setting[i]))
+      {      
+        status = RV_FAILURE;
+        // Checking if exist in slot
+        if (RV_SUCCESS != get_can_hndl_data_from_slot(i, &data_hndl))
         {
-        case CAN_CTRL_COLLECT_BY_TIME:
-            HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
-          break;
-        
-        case CAN_CTRL_COLLECT_BY_CHANGE:
-            HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
-          break;
-        
-        default:
-          break;
-        }
-        //test end
+          //Record not exist. Create data record and exit
+          create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
+          data_hndl.is_init = true;
+          status = set_can_hndl_data_to_slot(i, data_hndl);
 
-      }
-      else  // Processing data if data record exist
-      {
-        switch (can_slot_setting[i].collection_type)
+          //test
+          switch (can_slot_setting[i].collection_type)
+          {
+          case CAN_CTRL_COLLECT_BY_TIME:
+              HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+            break;
+          
+          case CAN_CTRL_COLLECT_BY_CHANGE:
+              HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+            break;
+          
+          default:
+            break;
+          }
+          //test end
+
+        }
+        else  // Processing data if data record exist
         {
-        case CAN_CTRL_COLLECT_BY_CHANGE:
-          bit_count = (data_hndl.stop_bit - data_hndl.start_bit) + 1;
-          create_msg_for_hndl_data(can_rx_data.msg_data, comparing_msg, data_hndl.start_bit, bit_count);
-          if( 0 != memcmp(&data_hndl.msg_data, &comparing_msg, sizeof(data_hndl.msg_data))) 
+          switch (can_slot_setting[i].collection_type)
           {
-            memset(&data_hndl.msg_data, 0 , sizeof(data_hndl.msg_data));
-            create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
-            status = set_can_hndl_data_to_slot(i, data_hndl);
-            //test
-            HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
-            //end test
-          }else
-          {
-            status = RV_FAILURE;
-          }
-          break;
+          case CAN_CTRL_COLLECT_BY_CHANGE:
+            bit_count = (data_hndl.stop_bit - data_hndl.start_bit) + 1;
+            create_msg_for_hndl_data(can_rx_data.msg_data, comparing_msg, data_hndl.start_bit, bit_count);
+            if( 0 != memcmp(&data_hndl.msg_data, &comparing_msg, sizeof(data_hndl.msg_data))) 
+            {
+              memset(&data_hndl.msg_data, 0 , sizeof(data_hndl.msg_data));
+              create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
+              status = set_can_hndl_data_to_slot(i, data_hndl);
+              //test
+              HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+              //end test
+            }else
+            {
+              status = RV_FAILURE;
+            }
+            break;
 
-        case CAN_CTRL_COLLECT_BY_TIME:
-          //check previous messages time
-          if (((can_rx_data.epoch_time - data_hndl.epoch_time) * 1000) >=  can_slot_setting[i].frequency_ms) // TOTO: remove convert seconds to millisecomds
-          {
-            memset(&data_hndl.msg_data, 0 , sizeof(data_hndl.msg_data));
-            create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
-            status = set_can_hndl_data_to_slot(i, data_hndl); 
-            //test
-            HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
-            //end test
-          }else
-          {
+          case CAN_CTRL_COLLECT_BY_TIME:
+            //check previous messages time
+            if (((can_rx_data.epoch_time - data_hndl.epoch_time) * 1000) >=  can_slot_setting[i].frequency_ms) // TOTO: remove convert seconds to millisecomds
+            {
+              memset(&data_hndl.msg_data, 0 , sizeof(data_hndl.msg_data));
+              create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
+              status = set_can_hndl_data_to_slot(i, data_hndl); 
+              //test
+              HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+              //end test
+            }else
+            {
+              status = RV_FAILURE;
+            }
+            break;
+          default:
             status = RV_FAILURE;
+            break;
           }
-          break;
-        default:
-          status = RV_FAILURE;
-          break;
+          memset(comparing_msg, 0, sizeof(comparing_msg));
         }
-        memset(comparing_msg, 0, sizeof(comparing_msg));
+        
+        if (RV_SUCCESS != status)
+        {
+          set_hndl_data_to_datarecord(data_hndl);
+        }
+        memset(&data_hndl, 0 , sizeof(can_data_hndl_t));
       }
-      
-      if (RV_SUCCESS != status)
-      {
-        set_hndl_data_to_datarecord(data_hndl);
-      }
-      memset(&data_hndl, 0 , sizeof(can_data_hndl_t));
     }
   }
   return status;
@@ -273,7 +288,7 @@ static RV_t set_hndl_data_to_datarecord(can_data_hndl_t hndl_data)
   memcpy(&datarecord.payload.can.data, &hndl_data.msg_data, sizeof(hndl_data.msg_data)); 
 
   status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
-  
+
   return status;
 }
 
@@ -512,7 +527,7 @@ RV_t can_ctrl_init(void)
       status = RV_FAILURE;
     }
   } while (0);
-
+  DBG_LOG("","can_ctrl_init");
   return status;
 }
 

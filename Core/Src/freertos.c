@@ -148,14 +148,14 @@ void StartDefaultTask(void *argument)
 	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
     osDelay(500);
     msg_counter ++;
-    if ((msg_counter > 10)
-        && (!is_speed_change))
-    {
-      is_speed_change = true;
-      can_settings.can_id = CAN_1;
-      can_settings.speed_seting = CAN_SPEED_1000;
-      status = set_msg_to_queue(get_canSpeedQueueHandler(), &can_settings, 0, 100);
-    }
+//    if ((msg_counter > 10)
+//        && (!is_speed_change))
+//    {
+//      is_speed_change = true;
+//      can_settings.can_id = CAN_1;
+//      can_settings.speed_seting = CAN_SPEED_1000;
+//      status = set_msg_to_queue(get_canSpeedQueueHandler(), &can_settings, 0, 100);
+//    }
     
   }
   /* USER CODE END StartDefaultTask */

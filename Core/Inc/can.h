@@ -34,6 +34,7 @@ extern "C" {
 #include "queue.h"
 #include "rtc.h"
 #include <stdbool.h>
+#include "logs.h"
 /* USER CODE END Includes */
 
 extern CAN_HandleTypeDef hcan1;

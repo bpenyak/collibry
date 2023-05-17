@@ -24,7 +24,7 @@ extern "C" {
 #include "rtc.h"
 #include "can_control_mngr.h"
 #include <stdbool.h>
-
+#include "logs.h"
 
 #define DRS_QUEUE_LENGHT  50
 
@@ -61,7 +61,7 @@ typedef struct
 osMessageQueueId_t get_data_record_queue_hndlr(void);
 
 RV_t drs_init(void);
-static void drs_deinit(void);
+void drs_deinit(void);
 
 #ifdef __cplusplus
 }

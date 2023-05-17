@@ -38,7 +38,7 @@ RV_t drs_init(void)
   return status;
 }
 
-static void drs_deinit(void)
+void drs_deinit(void)
 {
   static bool is_deinit = false;
 

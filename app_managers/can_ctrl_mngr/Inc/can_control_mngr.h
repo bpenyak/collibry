@@ -28,6 +28,7 @@ extern "C" {
 #include "can.h"
 #include "can_control_mngr.h"
 #include "drs.h"
+#include "logs.h"
 
 #define CAN_CTRL_QUEUE_MSG_PRIOR      0
 #define CAN_CTRL_QUEUE_MSG_TIMEOUT    100
