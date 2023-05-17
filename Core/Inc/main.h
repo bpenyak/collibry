@@ -213,6 +213,8 @@ void Error_Handler(void);
 #define A13_GPIO_Port GPIOG
 #define A12_Pin GPIO_PIN_2
 #define A12_GPIO_Port GPIOG
+#define LTE_GPS_Power_Pin GPIO_PIN_5
+#define LTE_GPS_Power_GPIO_Port GPIOJ
 #define D20_Pin GPIO_PIN_12
 #define D20_GPIO_Port GPIOH
 #define A7_Pin GPIO_PIN_13

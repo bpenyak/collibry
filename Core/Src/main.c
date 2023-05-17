@@ -19,6 +19,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "cmsis_os.h"
+#include "dma.h"
 #include "i2c.h"
 #include "quadspi.h"
 #include "rtc.h"
@@ -29,6 +30,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "../../app_managers/can_ctrl_mngr/Inc/can_control_mngr.h"
+#include "print_logs.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -89,7 +91,7 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_FMC_Init();
+  MX_DMA_Init();
   MX_I2C1_Init();
   MX_USART1_UART_Init();
   MX_QUADSPI_Init();
@@ -97,11 +99,18 @@ int main(void)
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
   MX_USART6_UART_Init();
+  MX_FMC_Init();
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
+  init_print_UART(&huart1);
+  printf("Init interfaces \r\n");
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
+
+  if (lte_gps_drv_init()){
+	  printf("lte_gps_drv_init - is true \r\n");
+  }
   /* USER CODE END 2 */
 
   /* Init scheduler */
