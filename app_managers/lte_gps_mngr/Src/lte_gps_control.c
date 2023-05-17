@@ -32,30 +32,30 @@ const osThreadAttr_t modemTask_attributes = {
 
 
 static int isDigit(char ch) {
-    return ch >= '0' && ch <= '9';
+  return ch >= '0' && ch <= '9';
 }
 
 static void parse_parameters(const char* str, int* numbers, int* count) {
-    const char* p = str;
-    int number = 0;
-    int isNumber = 0;
+  const char* p = str;
+  int number = 0;
+  int isNumber = 0;
 
-    while (*p) {
-        if (isDigit(*p)) {
-            number = number * 10 + (*p - '0');
-            isNumber = 1;
-        } else if (isNumber) {
-            numbers[*count] = number;
-            (*count)++;
-            number = 0;
-            isNumber = 0;
-        }
-        p++;
-    }
-    if (isNumber) {
-        numbers[*count] = number;
-        (*count)++;
-    }
+  while (*p) {
+	if (isDigit(*p)) {
+      number = number * 10 + (*p - '0');
+      isNumber = 1;
+	} else if (isNumber) {
+      numbers[*count] = number;
+      (*count)++;
+      number = 0;
+      isNumber = 0;
+	}
+    p++;
+  }
+  if (isNumber) {
+    numbers[*count] = number;
+    (*count)++;
+  }
 }
 
 static bool lte_gps_check_pincod(void){

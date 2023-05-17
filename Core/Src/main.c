@@ -29,8 +29,10 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "stdio.h"
 #include "../../app_managers/can_ctrl_mngr/Inc/can_control_mngr.h"
-#include "print_logs.h"
+#include "logs.h"
+#include "lte_gps_control.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -103,14 +105,20 @@ int main(void)
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
-  printf("Init interfaces \r\n");
+
+  DBG_LOG("Init interfaces ","");
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
 
   if (lte_gps_drv_init()){
-	  printf("lte_gps_drv_init - is true \r\n");
+    DBG_LOG("lte_gps_drv_init - is true ", "");
   }
+
+  DBG_WRN ("TEST","COLOR");
+  DBG_ERR ("TEST","COLOR");
+  DBG_CRT ("TEST","COLOR");
+
   /* USER CODE END 2 */
 
   /* Init scheduler */

@@ -265,6 +265,8 @@ void Error_Handler(void);
 #define D10_GPIO_Port GPIOE
 
 /* USER CODE BEGIN Private defines */
+#define CONFIG_DEBUG_LOGS
+#define CONFIG_DEBUG_LOGS_COLORS  1
 
 /* USER CODE END Private defines */
 
