@@ -204,8 +204,8 @@ static RV_t can_setting_init(void)
   can_slot_settings_t can_slot_settings_5 = {
   .can_id = CAN_1,
   .msg_id = 0x626,
-  .start_bit = 0,
-  .stop_bit = 10,
+  .start_bit = 7,
+  .stop_bit = 14,
   .collection_type = CAN_CTRL_COLLECT_BY_CHANGE,
   .frequency_ms = 1000,
   };
@@ -336,10 +336,6 @@ static RV_t can_processing_data(can_data_t can_rx_data)
         }
         else  // Processing data if data record exist
         {
-          if (can_rx_data.msg_id == 0x626)
-          {
-            uint8_t test = 1;
-          }
           uint16_t free_space = uxQueueSpacesAvailable( get_can1RxQueueHandler());
           switch (can_slot_setting[i].collection_type)
           {
@@ -431,27 +427,67 @@ static RV_t get_can_hndl_data_from_slot(uint16_t slot_number, can_data_hndl_t *h
   return status;
 }
 
-static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint8_t bit_offset, uint8_t bit_count) 
+// static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint8_t bit_offset, uint8_t bit_count) 
+static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint8_t startBit, uint8_t bitLength) 
 {
   assert_param(source);
   assert_param(destination);
+  uint8_t data[CAN_MAX_DATA_LEN] = {0};
 
-    uint8_t start_byte = bit_offset / 8;
-    uint8_t start_bit = bit_offset % 8;
-    uint8_t byte_count = (bit_offset + bit_count + 7) / 8 - start_byte;
+  memcpy(data, source, CAN_MAX_DATA_LEN);
+    uint8_t startByte = startBit / 8;
+    uint8_t startOffset = startBit % 8;
+    uint8_t endBit = startBit + bitLength - 1;
+    uint8_t endByte = endBit / 8;
+    uint8_t endOffset = endBit % 8;
 
-    for (uint8_t i = 0; i < byte_count; i++) {
-        uint8_t source_byte = source[start_byte + i];
-        uint8_t dest_byte = destination[i];
-
-        for (uint8_t j = start_bit; j < 8 && bit_count > 0; j++, bit_count--) {
-            uint8_t bit_value = (source_byte >> j) & 0x01;
-            dest_byte |= (bit_value << (j - start_bit));
-        }
-
-        destination[i] = dest_byte;
-        start_bit = 0; 
+    // Занулюємо всі байти до початкового байта
+    for (uint8_t i = 0; i < startByte; i++) {
+        data[i] = 0;
     }
+
+    // Обнулюємо біти в межах початкового та кінцевого байтів
+    for (uint8_t i = startByte; i <= endByte; i++) {
+        if (i == startByte && i == endByte) {
+            // Вказаний діапазон в одному байті
+            uint8_t mask = ((1 << bitLength) - 1) << startOffset;
+            data[i] &= ~mask;
+        } else if (i == startByte) {
+            // Перший байт діапазону
+            uint8_t mask = (1 << startOffset) - 1;
+            data[i] &= ~mask;
+        } else if (i == endByte) {
+            // Останній байт діапазону
+            uint8_t mask = (1 << (endOffset + 1)) - 1;
+            data[i] &= mask;
+        } else {
+            // Байт всередині діапазону
+            data[i] = 0;
+        }
+    }
+
+    // Занулюємо всі байти після кінцевого байта
+    for (uint8_t i = endByte + 1; i < 8; i++) {
+        data[i] = 0;
+    }
+
+    memcpy(destination, data, CAN_MAX_DATA_LEN);
+    // uint8_t start_byte = bit_offset / 8;
+    // uint8_t start_bit = bit_offset % 8;
+    // uint8_t byte_count = (bit_offset + bit_count + 7) / 8 - start_byte;
+
+    // for (uint8_t i = 0; i < byte_count; i++) {
+    //     uint8_t source_byte = source[start_byte + i];
+    //     uint8_t dest_byte = destination[i];
+
+    //     for (uint8_t j = start_bit; j < 8 && bit_count > 0; j++, bit_count--) {
+    //         uint8_t bit_value = (source_byte >> j) & 0x01;
+    //         dest_byte |= (bit_value << (j - start_bit));
+    //     }
+
+    //     destination[i] = dest_byte;
+    //     start_bit = 0; 
+    // }
 }
 
 static void create_hndl_data(can_data_t can_data, can_slot_settings_t can_slot_setting, can_data_hndl_t *hndl_data)
