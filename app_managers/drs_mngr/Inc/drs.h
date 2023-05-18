@@ -1,0 +1,70 @@
+/**
+  ******************************************************************************
+  * @file    drs.h
+  * @brief   This file contains all the function prototypes for
+  *          the drs.c file
+  ******************************************************************************
+  * @attention
+  ******************************************************************************
+  */
+
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __DRS_H__
+#define __DRS_H__
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Includes ------------------------------------------------------------------*/
+#include "main.h"
+#include "common_types.h"
+#include "cmsis_os.h"
+#include "queue.h"
+#include "rtc.h"
+#include "can_control_mngr.h"
+#include <stdbool.h>
+#include "logs.h"
+
+#define DRS_QUEUE_LENGHT  50
+
+typedef enum
+{
+    DATA_REC_RD_TYPE_CAN = 0,
+    DATA_REC_RD_TYPE_GPS,
+    DATA_REC_RD_TYPE_GPIO,
+    DATA_REC_RD_TYPE_ADC,
+    DATA_REC_RD_TYPE_COUNT
+} data_record_type_t;
+
+typedef struct
+{
+    can_number_t   can_id; // can_id
+    uint32_t       msg_id;
+    uint8_t        data[CAN_MAX_DATA_LEN];  
+} can_payload_t;
+
+
+typedef struct 
+{
+    data_record_type_t record_type; // CAN or GPS or GPIO or ADC
+    union
+    {
+        can_payload_t can;
+        //TODO: add GPS, GPIO and ADC payloads
+        //All default values must be zero
+    } payload;
+    uint32_t timestamp;
+} data_record_t;
+
+
+osMessageQueueId_t get_data_record_queue_hndlr(void);
+
+RV_t drs_init(void);
+void drs_deinit(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __DRS_H__ */

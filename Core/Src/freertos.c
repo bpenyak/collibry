@@ -27,6 +27,8 @@
 /* USER CODE BEGIN Includes */
 #include "can.h"
 #include "rtc.h"
+
+#include "can_control_mngr.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -46,11 +48,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
-extern const osThreadAttr_t canTxTask_attributes;
-extern osThreadId_t CanTxTaskHandle;
 
-extern const osThreadAttr_t canRxTask_attributes;
-extern osThreadId_t CanRxTaskHandle;
 /* USER CODE END Variables */
 /* Definitions for defaultTask */
 osThreadId_t defaultTaskHandle;
@@ -101,8 +99,7 @@ void MX_FREERTOS_Init(void) {
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
-  CanTxTaskHandle = osThreadNew(canTxTaskHndlr, NULL, &canTxTask_attributes);
-  CanRxTaskHandle = osThreadNew(canRxTaskHndlr, NULL, &canRxTask_attributes);
+
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
@@ -121,32 +118,45 @@ void MX_FREERTOS_Init(void) {
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
-  
+  static uint8_t msg_counter = 0;
+  bool is_speed_change = false;
+  can_settings_t can_settings = {0};
+  RV_t status;
   /* Infinite loop */
   can_data_t  tx_2_data = 
   {
-    .canNum = CAN_2,
-    .msgId = CAN_2_TX_TEST_ID,
-    .msgLen = 8,
-    .msgData = {1,2,3,4,5,6,7,8},
+    .can_id = CAN_2,
+    .msg_id = CAN_2_TX_TEST_ID,
+    .msg_len = 8,
+    .msg_data = {1,2,3,4,5,6,7,8},
   };
   
   can_data_t  tx_1_data = 
   {
-    .canNum = CAN_1,
-    .msgId = CAN_1_TX_TEST_ID,
-    .msgLen = 8,
-    .msgData = {8,7,6,5,4,3,2,1},
+    .can_id = CAN_1,
+    .msg_id = CAN_1_TX_TEST_ID,
+    .msg_len = 8,
+    .msg_data = {8,7,6,5,4,3,2,1},
   };
 
   for(;;)
   {
-    can_message_tx(tx_1_data);
-    can_message_tx(tx_2_data);
+    can_data_xmtr_send(tx_1_data);
+    can_data_xmtr_send(tx_2_data);
 	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
 	  osDelay(500);
 	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
     osDelay(500);
+    msg_counter ++;
+//    if ((msg_counter > 10)
+//        && (!is_speed_change))
+//    {
+//      is_speed_change = true;
+//      can_settings.can_id = CAN_1;
+//      can_settings.speed_seting = CAN_SPEED_1000;
+//      status = set_msg_to_queue(get_canSpeedQueueHandler(), &can_settings, 0, 100);
+//    }
+    
   }
   /* USER CODE END StartDefaultTask */
 }

@@ -1,0 +1,89 @@
+#ifndef __LTE_GPS_CONROL_H__
+#define __LTE_GPS_CONROL_H__
+
+#include "stdbool.h"
+
+#define MODEM_TASK_STACK_SIZE  (1024 * 2)
+#define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityLow
+#define MODEM_TASK_NAME        "modemTask"
+
+#define MAX_MESSAGE_LENGTH 100
+#define NUMBER_OF_ATTEMPTS_WAIT_RESPONCE 10
+
+#define MODULE_SPLIT_BETWEEN_RESP "\r\r\n"
+#define MODULE_SIGN_AFTER_CMD     "\r\n"
+#define MODULE_TOKEN_BETWEEN_VALUE ":,"
+
+
+/******** TEST CMD ************/
+#define MODULE_TEST_AT_CMD_PIN "AT+CPIN=?"
+#define MODULE_TEST_AT_CMD_CSQ "AT+CSQ=?"
+#define MODULE_TEST_AT_CMD_CREG "AT+CREG=?"
+#define MODULE_TEST_AT_CMD_CGREG "AT+CGREG=?"
+#define MODULE_TEST_AT_CMD_CGPS "AT+CGPS=?"
+#define MODULE_TEST_AT_CMD_CGPSINFO "AT+CGPSINFO=?"
+#define MODULE_TEST_AT_CMD_CGPSAUTO "AT+CGPSAUTO=?"
+
+
+/******** READ CMD ************/
+#define MODULE_READ_AT_CMD_PIN "AT+CPIN?"
+#define MODULE_READ_AT_CMD_CREG "AT+CREG?"
+#define MODULE_READ_AT_CMD_CGREG "AT+CGREG?"
+#define MODULE_READ_AT_CMD_CGPS "AT+CGPS?"
+#define MODULE_READ_AT_CMD_CGPSINFO "AT+CGPSINFO?"
+#define MODULE_READ_AT_CMD_CGPSAUTO "AT+CGPSAUTO?"
+
+/******** WRITE CMD ************/
+#define MODULE_WRITE_AT_CMD_PIN "AT+CPIN="
+#define MODULE_WRITE_AT_CMD_CREG "AT+CREG="
+#define MODULE_WRITE_AT_CMD_CGREG "AT+CGREG="
+#define MODULE_WRITE_AT_CMD_CGPS "AT+CGPS="
+#define MODULE_WRITE_AT_CMD_CGPSINFO "AT+CGPSINFO="
+#define MODULE_WRITE_AT_CMD_CGPSAUTO "AT+CGPSAUTO="
+
+/******** EXECUTION CMD ************/
+#define MODULE_RESPONSE_READY_TO_WORK  "RDY"
+#define MODULE_EXECUTION_AT_CMD_CSQ    "AT+CSQ"
+#define MODULE_EXECUTION_CMD_CSQ_ERROR   99    //not known or not detectable
+#define MODULE_EXECUTION_AT_CMD_CREG   "AT+CREG"
+#define MODULE_EXECUTION_AT_CMD_CGREG   "AT+CGREG"
+#define MODULE_EXECUTION_AT_CMD_CGPSINFO   "AT+CGPSINFO"
+
+
+
+/******** RESPONSE CMD ************/
+#define MODULE_RESPONSE_OK             "OK"
+#define MODULE_RESPONSE_ERROR          "ERROR"
+
+
+
+/******** PIN CODE STATE ************/
+#define MODULE_RESPONSE_STATE_READY       "READY" 	//ME is not pending for any password
+#define MODULE_RESPONSE_STATE_WAIT_PIN    "SIM PIN" //ME is waiting SIM PIN to be given
+#define MODULE_RESPONSE_STATE_WAIT_PUK 	  "SIM PUK" //ME is waiting SIM PUK to be given
+#define MODULE_RESPONSE_STATE_WAIT_PHSIM_PIN  "PH-SIM PIN" //ME is waiting phone-to-SIMcard password to be given
+#define MODULE_RESPONSE_STATE_WAIT_PIN2   "SIM PIN2" //ME is waiting SIM PIN2 to be given
+#define MODULE_RESPONSE_STATE_WAIT_PUK2    "SIM PUK2" //ME is waiting SIM PUK2 to be givenPH-NET PIN – ME is waiting network personalization
+
+
+/********* Default value ************/
+#define MODULE_DEFAULT_VALUE_CMD_CSQ      "+CSQ: 20,0"
+
+
+void lte_modem_enable(void);
+void modemTask(void *argument);
+
+bool lte_gps_drv_init(void);
+bool lte_gps_drv_deinit(void);
+bool lte_gps_drv_enable_geo_track(void);
+bool lte_gps_drv_proc_raw_data(void);
+bool lte_gps_drv_get_geoposition(void);
+bool lte_gps_drv_get_date_time(void);
+bool lte_gps_drv_connect(void);
+bool lte_gps_drv_disconnect(void);
+bool lte_gps_drv_send(void);
+bool lte_gps_drv_get_state(void);
+
+
+#endif /* __LTE_GPS_CONROL_H__ */
+

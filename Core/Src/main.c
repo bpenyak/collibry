@@ -19,7 +19,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "cmsis_os.h"
-#include "can.h"
+#include "dma.h"
 #include "i2c.h"
 #include "quadspi.h"
 #include "rtc.h"
@@ -29,7 +29,10 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "stdio.h"
+#include "can_control_mngr.h"
+#include "logs.h"
+#include "lte_gps_control.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -79,7 +82,6 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-  CAN_init_queue();
   /* USER CODE END Init */
 
   /* Configure the system clock */
@@ -91,19 +93,24 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_FMC_Init();
+  MX_DMA_Init();
   MX_I2C1_Init();
   MX_USART1_UART_Init();
-  MX_CAN1_Init();
-  MX_CAN2_Init();
   MX_QUADSPI_Init();
   MX_UART4_Init();
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
   MX_USART6_UART_Init();
+  MX_FMC_Init();
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
-  
+  init_print_UART(&huart1);
+
+  DBG_LOG("Init interfaces ","");
+  drs_init();
+  can_data_xmtr_init();
+  can_ctrl_init();
+
   /* USER CODE END 2 */
 
   /* Init scheduler */

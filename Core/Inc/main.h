@@ -213,6 +213,8 @@ void Error_Handler(void);
 #define A13_GPIO_Port GPIOG
 #define A12_Pin GPIO_PIN_2
 #define A12_GPIO_Port GPIOG
+#define LTE_GPS_Power_Pin GPIO_PIN_5
+#define LTE_GPS_Power_GPIO_Port GPIOJ
 #define D20_Pin GPIO_PIN_12
 #define D20_GPIO_Port GPIOH
 #define A7_Pin GPIO_PIN_13
@@ -263,6 +265,8 @@ void Error_Handler(void);
 #define D10_GPIO_Port GPIOE
 
 /* USER CODE BEGIN Private defines */
+#define CONFIG_DEBUG_LOGS
+#define CONFIG_DEBUG_LOGS_COLORS  1
 
 /* USER CODE END Private defines */
 

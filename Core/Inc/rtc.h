@@ -41,6 +41,7 @@ extern RTC_HandleTypeDef hrtc;
 #define DATETIME_UPDATE_DELAY_MS  100
 #define RTC_IS_INIT_VAL 0xAD
 #define RTC_INIT_REG    RTC_BKP_DR0
+#define JULIAN_DATE_BASE     2440588   // Unix epoch time in Julian calendar (UnixTime = 00:00:00 01.01.1970 => JDN = 2440588)
 
 typedef struct 
 {
@@ -55,6 +56,8 @@ void MX_RTC_Init(void);
 /* USER CODE BEGIN Prototypes */
 RV_t rtc_update_datetime(RTC_TimeTypeDef time, RTC_DateTypeDef date);
 void get_datetime(rtc_datetime_t *datetime);
+uint32_t RTC_ToEpoch(RTC_TimeTypeDef *time, RTC_DateTypeDef *date);
+void RTC_FromEpoch(uint32_t epoch, RTC_TimeTypeDef *time, RTC_DateTypeDef *date);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

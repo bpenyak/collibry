@@ -24,23 +24,39 @@
 
 #include "string.h"
 
-/* Definitions for canTxTask */
-const osThreadAttr_t canTxTask_attributes = {
-  .name = CAN_TX_TASK_NAME,
-  .stack_size = CAN_TX_TASK_STACK_SIZE,
-  .priority = CAN_TX_TASK_PRIORITY,
+/* define functions prototypes*/
+
+static RV_t can_queue_init(void);
+static void can_queue_deinit(void);
+static can_speed_settings_t can_speed_settings[CAN_SPEED_MAX_VAL] = {
+        CAN_SPEED_SETTINGS_INIT(120, CAN_BS1_4TQ, CAN_BS2_4TQ), //50kb
+        CAN_SPEED_SETTINGS_INIT(75, CAN_BS1_4TQ, CAN_BS2_4TQ),  //80kb
+        CAN_SPEED_SETTINGS_INIT(60, CAN_BS1_4TQ, CAN_BS2_4TQ),  //100kb
+        CAN_SPEED_SETTINGS_INIT(48, CAN_BS1_4TQ, CAN_BS2_4TQ),  //125kb
+        CAN_SPEED_SETTINGS_INIT(40, CAN_BS1_4TQ, CAN_BS2_4TQ),  //150kb
+        CAN_SPEED_SETTINGS_INIT(103, CAN_BS1_1TQ, CAN_BS2_1TQ), //175kb 	//  174757kbps - need to testing
+        CAN_SPEED_SETTINGS_INIT(30, CAN_BS1_4TQ, CAN_BS2_4TQ),  //200kb
+        CAN_SPEED_SETTINGS_INIT(30, CAN_BS1_3TQ, CAN_BS2_4TQ),  //225kb
+        CAN_SPEED_SETTINGS_INIT(24, CAN_BS1_4TQ, CAN_BS2_4TQ),  //250kb
+        CAN_SPEED_SETTINGS_INIT(49, CAN_BS1_1TQ, CAN_BS2_2TQ),  //275kb   //  275510kbps - need to testing
+        CAN_SPEED_SETTINGS_INIT(20, CAN_BS1_4TQ, CAN_BS2_4TQ),  //300kb
+        CAN_SPEED_SETTINGS_INIT(12, CAN_BS1_4TQ, CAN_BS2_4TQ),  //500kb
+        CAN_SPEED_SETTINGS_INIT(6, CAN_BS1_4TQ, CAN_BS2_4TQ),   //1000kb
 };
 
-osThreadId_t CanTxTaskHandle;
+/* end define functions prototypes*/
 
-/* Definitions for canRxTask */
-const osThreadAttr_t canRxTask_attributes = {
-  .name = CAN_RX_TASK_NAME,
-  .stack_size = CAN_RX_TASK_STACK_SIZE,
-  .priority = CAN_RX_TASK_PRIORITY,
+/* Definitions for CAN TX  queue*/
+static osMessageQueueId_t canSpeedQueueHandle;
+
+const osMessageQueueAttr_t canSpeedQueue_attributes = {
+  .name = "canSpeedQueue"
 };
 
-osThreadId_t CanRxTaskHandle;
+osMessageQueueId_t get_canSpeedQueueHandler(void)
+{
+  return canSpeedQueueHandle;
+}
 
 /* Definitions for CAN TX  queue*/
 static osMessageQueueId_t canTxQueueHandle;
@@ -81,27 +97,29 @@ osMessageQueueId_t get_can2RxQueueHandler(void)
 /* CAN 1, CAN 2 RX callback functions */
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-  can_data_t            can_rx_data;
+  can_data_t            can_rx_data = {0};
   CAN_RxHeaderTypeDef   RxHeader;
-  uint8_t               RxData[CAN_MAX_DATA_LEN];
+  uint8_t               RxData[CAN_MAX_DATA_LEN] = {0};
   BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
-  rtc_datetime_t        datetime;
+  rtc_datetime_t        datetime = {0};
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
   {
     if ((CAN_1_ID_START <= RxHeader.StdId) && (CAN_1_ID_END >= RxHeader.StdId))
     {
-      can_rx_data.canNum = CAN_1;
-      can_rx_data.msgId = RxHeader.StdId;
-      can_rx_data.msgLen = RxHeader.DLC;
+      can_rx_data.can_id = CAN_1;
+      can_rx_data.msg_id = RxHeader.StdId;
+      can_rx_data.msg_len = RxHeader.DLC;
 
       for (size_t i = 0; i < RxHeader.DLC; i++)
       {
-        can_rx_data.msgData[i] = RxData[i];
+        can_rx_data.msg_data[i] = RxData[i];
       }
 
       get_datetime(&datetime);
       memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
+
+      can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
 
       xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
@@ -114,11 +132,11 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
 void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-	  can_data_t            can_rx_data;
+	  can_data_t            can_rx_data = {0};
 	  CAN_RxHeaderTypeDef   RxHeader;
-	  uint8_t               RxData[CAN_MAX_DATA_LEN];
+	  uint8_t               RxData[CAN_MAX_DATA_LEN] = {0};
     BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
-    rtc_datetime_t        datetime;
+    rtc_datetime_t        datetime = {0};
 
   /* TODO: add CAN 2 RX functionals */
 
@@ -126,17 +144,19 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
   {
     if ((CAN_2_ID_START <= RxHeader.StdId) && (CAN_2_ID_END >= RxHeader.StdId))
     {
-      can_rx_data.canNum = CAN_2;
-      can_rx_data.msgId = RxHeader.StdId;
-      can_rx_data.msgLen = RxHeader.DLC;
+      can_rx_data.can_id = CAN_2;
+      can_rx_data.msg_id = RxHeader.StdId;
+      can_rx_data.msg_len = RxHeader.DLC;
 
       for (size_t i = 0; i < RxHeader.DLC; i++)
       {
-        can_rx_data.msgData[i] = RxData[i];
+        can_rx_data.msg_data[i] = RxData[i];
       }
 
       get_datetime(&datetime);
       memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
+
+      can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
 
       xQueueSendToFrontFromISR(get_can2RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
@@ -391,95 +411,239 @@ void HAL_CAN_MspDeInit(CAN_HandleTypeDef* canHandle)
 
 /* USER CODE BEGIN 1 */
 
-RV_t can_message_tx(can_data_t tx_data)
+static RV_t can_queue_init(void)
 {
   RV_t status = RV_FAILURE;
-  status = osMessageQueuePut(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
+  static bool is_init = false;
+
+  do
+  {
+    if (is_init)
+    {
+      break;
+    }
+
+    is_init = true;
+    canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
+    can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
+    can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
+    canSpeedQueueHandle = osMessageQueueNew (CAN_SPEED_QUEUE_LENGHT, sizeof(can_settings_t), &can2RxQueue_attributes);
+  
+    if ((NULL == canTxQueueHandle) 
+          || (NULL ==can1RxQueueHandle) 
+          || (NULL == can2RxQueueHandle)
+          || (NULL == canSpeedQueueHandle))
+    {
+      status = RV_FAILURE;
+    }else
+    {
+      status = RV_SUCCESS;
+    }
+
+  } while (0);
+  
   return status;
 }
 
-
-void canTxTaskHndlr(void *argument)
+static void can_queue_deinit(void)
 {
-  can_data_t can_tx_data;
-  CAN_TxHeaderTypeDef msgHeader;
+  static bool is_deinit = false;
 
-  for(;;)
+  do
   {
-	  osStatus_t status = osMessageQueueGet(get_canTxQueueHandler(), &can_tx_data, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
-    if (status == osOK)
+    if (is_deinit)
     {
-      uint8_t msgData[CAN_MAX_DATA_LEN];
-      msgHeader.StdId = can_tx_data.msgId;
-      msgHeader.DLC = can_tx_data.msgLen;
-      msgHeader.TransmitGlobalTime = DISABLE;
-      msgHeader.RTR = CAN_RTR_DATA;
-      msgHeader.IDE = CAN_ID_STD;
-      uint32_t mailBoxNum = CAN_MAILBOX_NUM;
-      
-      for (uint8_t i = 0; i < can_tx_data.msgLen; i++)
-      {
-        msgData[i] = can_tx_data.msgData[i];
-      }
-
-      switch (can_tx_data.canNum)
-      {
-      case CAN_1:
-        if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan1) != 0)
-        {
-          HAL_CAN_AddTxMessage(&hcan1, &msgHeader, msgData, &mailBoxNum);
-        }
-        break;
-
-      case CAN_2:
-        if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan2) != 0)
-        {
-          HAL_CAN_AddTxMessage(&hcan2, &msgHeader, msgData, &mailBoxNum);
-        }
-        break;
-
-      default:
-        break;
-      }
+      break;
     }
-    osDelay(10);
-  }
-  /* USER CODE END */
+
+    is_deinit = true;
+    vQueueDelete(canTxQueueHandle);
+    vQueueDelete(can1RxQueueHandle);
+    vQueueDelete(can2RxQueueHandle);
+    vQueueDelete(canSpeedQueueHandle);
+
+  } while (0);
+  
 }
 
-
-void canRxTaskHndlr(void *argument)
+RV_t can_data_xmtr_init(void)
 {
-  can_data_t can_rx_data;
-  osStatus_t status;
+  RV_t status = RV_FAILURE;
+  static bool is_init = false;
 
-  for(;;)
+  do
   {
-	status = osMessageQueueGet(get_can1RxQueueHandler(), &can_rx_data, NULL, CAN_1_RX_QUEUE_MSG_TIMEOUT);
-    if (status == osOK)
+    if (is_init)
     {
-      // TODO: CAN 1 receiving logick
-      /* for testing */
-      HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
-      /* end test */
+      break;
     }
+    
+    is_init = true;
+    status = can_queue_init();
+    MX_CAN1_Init();
+    MX_CAN2_Init();
 
-    status = osMessageQueueGet(get_can2RxQueueHandler(), &can_rx_data, NULL, CAN_2_RX_QUEUE_MSG_TIMEOUT);
-    if (status == osOK)
-    {
-      // TODO: CAN 2 receiving logick
-      /* for testing */
-      HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
-      /* end test */
-    }
-  osDelay(10);
-  }
+  } while (0);
+  
+  return status;
 }
 
-void CAN_init_queue(void)
+RV_t can_data_xmtr_deinit(void)
 {
-  canTxQueueHandle = osMessageQueueNew (CAN_TX_QUEUE_LENGHT, sizeof(can_data_t), &canTxQueue_attributes);
-  can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
-  can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
+  RV_t status = RV_FAILURE;
+  static bool is_deinit = false;
+
+  do
+  {
+    if (is_deinit)
+    {
+      break;
+    }
+
+    is_deinit = true;
+    status |= HAL_CAN_DeInit(&hcan1);
+    status |= HAL_CAN_DeInit(&hcan2);
+    can_queue_deinit();
+    
+  } while (0);
+  
+  return status;
 }
+
+RV_t can_data_xmtr_send(can_data_t tx_data)
+{
+  RV_t status;
+  status = set_msg_to_queue(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
+  return status;
+}
+
+RV_t get_msg_from_queue(osMessageQueueId_t mq_id, void *msg_ptr, uint8_t *msg_prio, uint32_t timeout)
+{
+  RV_t status;
+  assert_param(msg_ptr);
+
+	status = osMessageQueueGet(mq_id, msg_ptr, msg_prio, timeout);
+  return status;
+}
+
+RV_t set_msg_to_queue(osMessageQueueId_t mq_id, const void *msg_ptr, uint8_t msg_prio, uint32_t timeout)
+{
+  RV_t status;
+  assert_param(msg_ptr);
+
+	status = osMessageQueuePut(mq_id, msg_ptr, msg_prio, timeout);
+  return status;
+}
+
+RV_t can_transmite_message(CAN_HandleTypeDef *hcan, const CAN_TxHeaderTypeDef *pHeader,const uint8_t aData[], uint32_t *pTxMailbox)
+{
+  RV_t status;
+  assert_param(aData);
+  assert_param(pHeader);
+  assert_param(hcan);
+
+  status = HAL_CAN_AddTxMessage(hcan, pHeader, aData, pTxMailbox);
+  return status;
+}
+
+uint32_t get_tx_mailboxes_level(const CAN_HandleTypeDef *hcan)
+{
+  uint32_t level = 0;
+  assert_param(hcan);
+
+  level = HAL_CAN_GetTxMailboxesFreeLevel(hcan);
+  return level;
+}
+
+static void can_1_init_with_speed(can_speed_settings_t speed_setting)
+{
+  hcan1.Instance = CAN1;
+  hcan1.Init.Prescaler = speed_setting.prescaler;
+  hcan1.Init.Mode = CAN_MODE_NORMAL;
+  hcan1.Init.SyncJumpWidth = CAN_SJW_1TQ;
+  hcan1.Init.TimeSeg1 = speed_setting.time_seg_1;
+  hcan1.Init.TimeSeg2 = speed_setting.time_seg_2;
+  hcan1.Init.TimeTriggeredMode = DISABLE;
+  hcan1.Init.AutoBusOff = DISABLE;
+  hcan1.Init.AutoWakeUp = DISABLE;
+  hcan1.Init.AutoRetransmission = DISABLE;
+  hcan1.Init.ReceiveFifoLocked = DISABLE;
+  hcan1.Init.TransmitFifoPriority = DISABLE;
+  if (HAL_CAN_Init(&hcan1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+	/* Start the CAN peripheral */
+	if (HAL_CAN_Start(&hcan1) != HAL_OK)
+	{
+	  Error_Handler();
+	}
+  
+  /* Activated CAN RX notification */
+	if (HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING) != HAL_OK)
+	{
+		Error_Handler();
+	}
+
+}
+/* CAN2 init function */
+static void can_2_init_with_speed(can_speed_settings_t speed_setting)
+{
+  hcan2.Instance = CAN2;
+  hcan2.Init.Prescaler = speed_setting.prescaler;
+  hcan2.Init.Mode = CAN_MODE_NORMAL;
+  hcan2.Init.SyncJumpWidth = CAN_SJW_1TQ;
+  hcan2.Init.TimeSeg1 = speed_setting.time_seg_1;
+  hcan2.Init.TimeSeg2 = speed_setting.time_seg_2;
+  hcan2.Init.TimeTriggeredMode = DISABLE;
+  hcan2.Init.AutoBusOff = DISABLE;
+  hcan2.Init.AutoWakeUp = DISABLE;
+  hcan2.Init.AutoRetransmission = DISABLE;
+  hcan2.Init.ReceiveFifoLocked = DISABLE;
+  hcan2.Init.TransmitFifoPriority = DISABLE;
+  if (HAL_CAN_Init(&hcan2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+	/* Start the CAN peripheral */
+	if (HAL_CAN_Start(&hcan2) != HAL_OK)
+	{
+	  Error_Handler();
+	}
+  
+  /* Activated CAN RX notification */
+	if (HAL_CAN_ActivateNotification(&hcan2, CAN_IT_RX_FIFO1_MSG_PENDING) != HAL_OK)
+	{
+		Error_Handler();
+	}
+
+}
+
+
+RV_t can_set_speed(can_settings_t can_setting)
+{
+  RV_t status = RV_FAILURE;
+
+  switch (can_setting.can_id)
+  {
+  case CAN_1:
+    status = HAL_CAN_DeInit(&hcan1);
+    can_1_init_with_speed(can_speed_settings[can_setting.speed_seting]);
+    break;
+
+  case CAN_2:
+    status = HAL_CAN_DeInit(&hcan2);
+    can_2_init_with_speed(can_speed_settings[can_setting.speed_seting]);
+    break;
+
+  default:
+    status = RV_FAILURE;
+    break;
+  }
+  
+  return status;
+}
+
 /* USER CODE END 1 */
