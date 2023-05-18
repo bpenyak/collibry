@@ -110,6 +110,8 @@ void canRxTaskHndlr(void *argument)
 {
   can_data_t can_rx_data = {0};
   RV_t status;
+  uint8_t test_breakpoint;
+
 
   for(;;)
   {
@@ -124,6 +126,11 @@ void canRxTaskHndlr(void *argument)
       }
       /* end test */
     }
+    else
+    {
+      test_breakpoint = 1;
+      //HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+    }
 
     status = get_msg_from_queue(get_can2RxQueueHandler(), &can_rx_data, NULL, CAN_CTRL_2_RX_QUEUE_MSG_TIMEOUT);
     if (RV_SUCCESS == status)
@@ -132,9 +139,14 @@ void canRxTaskHndlr(void *argument)
       status = can_processing_data(can_rx_data);
       if (RV_SUCCESS == status)
       {
-         //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+        //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
       }
       /* end test */
+    }
+    else
+    {
+      test_breakpoint = 1;
+      //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
     }
     osDelay(CAN_CTRL_RX_TASK_DELAY_MS);
   }
@@ -146,25 +158,125 @@ static RV_t can_setting_init(void)
 
    can_slot_settings_t can_slot_settings_0 = {
   .can_id = CAN_1,
-  .msg_id = 0x650,
+  .msg_id = 0x621,
   .start_bit = 0,
   .stop_bit = 8,
   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 5000,
+  .frequency_ms = 1000,
   };
 
   can_slot_settings_t can_slot_settings_1 = {
   .can_id = CAN_1,
-  .msg_id = 0x650,
+  .msg_id = 0x622,
   .start_bit = 0,
-  .stop_bit = 1,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
+  
+  can_slot_settings_t can_slot_settings_2 = {
+  .can_id = CAN_1,
+  .msg_id = 0x623,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
+
+  can_slot_settings_t can_slot_settings_3 = {
+  .can_id = CAN_1,
+  .msg_id = 0x624,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
+
+  can_slot_settings_t can_slot_settings_4 = {
+  .can_id = CAN_1,
+  .msg_id = 0x625,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
+
+  can_slot_settings_t can_slot_settings_5 = {
+  .can_id = CAN_1,
+  .msg_id = 0x626,
+  .start_bit = 0,
+  .stop_bit = 10,
   .collection_type = CAN_CTRL_COLLECT_BY_CHANGE,
+  .frequency_ms = 1000,
+  };
+
+  can_slot_settings_t can_slot_settings_6 = {
+  .can_id = CAN_1,
+  .msg_id = 0x627,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
+
+  can_slot_settings_t can_slot_settings_7 = {
+  .can_id = CAN_1,
+  .msg_id = 0x628,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
+
+  can_slot_settings_t can_slot_settings_8 = {
+  .can_id = CAN_1,
+  .msg_id = 0x629,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
+
+  can_slot_settings_t can_slot_settings_9 = {
+  .can_id = CAN_1,
+  .msg_id = 0x680,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
+
+  can_slot_settings_t can_slot_settings_10 = {
+  .can_id = CAN_1,
+  .msg_id = 0x681,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
+
+   can_slot_settings_t can_slot_settings_11 = {
+  .can_id = CAN_1,
+  .msg_id = 0x620,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
   .frequency_ms = 1000,
   };
 
   // TODO: add init settings from FLASH memory
   status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
   status |= can_ctrl_set_settings_to_slot(can_slot_settings_1);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_2);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_3);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_4);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_5);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_6);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_7);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_8);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_9);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_10);
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_11);
 
   return status;
 }
@@ -206,24 +318,29 @@ static RV_t can_processing_data(can_data_t can_rx_data)
           status = set_can_hndl_data_to_slot(i, data_hndl);
 
           //test
-          switch (can_slot_setting[i].collection_type)
-          {
-          case CAN_CTRL_COLLECT_BY_TIME:
-              HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
-            break;
+          // switch (can_slot_setting[i].collection_type)
+          // {
+          // case CAN_CTRL_COLLECT_BY_TIME:
+          //     HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+          //   break;
           
-          case CAN_CTRL_COLLECT_BY_CHANGE:
-              HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
-            break;
+          // case CAN_CTRL_COLLECT_BY_CHANGE:
+          //     HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+          //   break;
           
-          default:
-            break;
-          }
+          // default:
+          //   break;
+          // }
           //test end
 
         }
         else  // Processing data if data record exist
         {
+          if (can_rx_data.msg_id == 0x626)
+          {
+            uint8_t test = 1;
+          }
+          uint16_t free_space = uxQueueSpacesAvailable( get_can1RxQueueHandler());
           switch (can_slot_setting[i].collection_type)
           {
           case CAN_CTRL_COLLECT_BY_CHANGE:
@@ -235,7 +352,7 @@ static RV_t can_processing_data(can_data_t can_rx_data)
               create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
               status = set_can_hndl_data_to_slot(i, data_hndl);
               //test
-              HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+              //HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
               //end test
             }else
             {
@@ -251,7 +368,7 @@ static RV_t can_processing_data(can_data_t can_rx_data)
               create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
               status = set_can_hndl_data_to_slot(i, data_hndl); 
               //test
-              HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+              //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
               //end test
             }else
             {
@@ -527,6 +644,7 @@ RV_t can_ctrl_init(void)
       status = RV_FAILURE;
     }
   } while (0);
+
   DBG_LOG("","can_ctrl_init");
   return status;
 }
