@@ -31,7 +31,7 @@ extern "C" {
 #include "logs.h"
 
 #define CAN_CTRL_QUEUE_MSG_PRIOR      0
-#define CAN_CTRL_QUEUE_MSG_TIMEOUT    100
+#define CAN_CTRL_QUEUE_MSG_TIMEOUT    0
 
 #define CAN_CTRL_1_RX_QUEUE_MSG_TIMEOUT   0
 #define CAN_CTRL_2_RX_QUEUE_MSG_TIMEOUT   0
@@ -42,7 +42,7 @@ extern "C" {
 #define CAN_CTRL_TX_TASK_DELAY_MS    10
 
 #define CAN_CTRL_RX_TASK_STACK_SIZE  1024 * 4
-#define CAN_CTRL_RX_TASK_PRIORITY    (osPriority_t) osPriorityNormal
+#define CAN_CTRL_RX_TASK_PRIORITY    (osPriority_t) osPriorityHigh
 #define CAN_CTRL_RX_TASK_NAME        "canRxTask"
 #define CAN_CTRL_RX_TASK_DELAY_MS    1
 
