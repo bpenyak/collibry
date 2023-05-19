@@ -118,9 +118,6 @@ void MX_FREERTOS_Init(void) {
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
-  bool is_speed_change = false;
-  can_settings_t can_settings = {0};
-  RV_t status;
   /* Infinite loop */
   can_data_t  tx_2_data = 
   {
@@ -141,7 +138,7 @@ void StartDefaultTask(void *argument)
   for(;;)
   {
     //can_data_xmtr_send(tx_1_data);
-    can_data_xmtr_send(tx_2_data);
+    can_data_xmtr_send(tx_1_data);
 	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
 	  osDelay(500);
 	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
