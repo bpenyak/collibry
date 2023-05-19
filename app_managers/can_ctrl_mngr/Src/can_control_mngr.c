@@ -117,13 +117,13 @@ void canRxTaskHndlr(void *argument)
 	  status = get_msg_from_queue(get_can1RxQueueHandler(), &can_rx_data, NULL, CAN_CTRL_1_RX_QUEUE_MSG_TIMEOUT);
     if (RV_SUCCESS == status)
     {
-      /* for testing */
       status = can_processing_data(can_rx_data);
       if (RV_SUCCESS == status)
       {
+        /* for testing */
         //HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+        /* end test */
       }
-      /* end test */
     }
     else
     {
@@ -133,13 +133,13 @@ void canRxTaskHndlr(void *argument)
     status = get_msg_from_queue(get_can2RxQueueHandler(), &can_rx_data, NULL, CAN_CTRL_2_RX_QUEUE_MSG_TIMEOUT);
     if (RV_SUCCESS == status)
     {
-      /* for testing */
       status = can_processing_data(can_rx_data);
       if (RV_SUCCESS == status)
       {
+        /* for testing */
         //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+        /* end test */
       }
-      /* end test */
     }
     else
     {
@@ -201,8 +201,8 @@ static RV_t can_setting_init(void)
   can_slot_settings_t can_slot_settings_5 = {
   .can_id = CAN_1,
   .msg_id = 0x626,
-  .start_bit = 7,
-  .stop_bit = 14,
+  .start_bit = 6,
+  .stop_bit = 13,
   .collection_type = CAN_CTRL_COLLECT_BY_CHANGE,
   .frequency_ms = 1000,
   };
@@ -299,7 +299,7 @@ static RV_t can_processing_data(can_data_t can_rx_data)
 
   for (size_t i = 0; i < CAN_CTRL_SLOT_LENGH; i++)
   {
-    // Finding settings fof this can frame
+    // Finding settings for this can frame
     if ((can_slot_setting[i].msg_id == can_rx_data.msg_id) 
         && (can_slot_setting[i].can_id == can_rx_data.can_id))
     {
@@ -423,7 +423,6 @@ static RV_t get_can_hndl_data_from_slot(uint16_t slot_number, can_data_hndl_t *h
   return status;
 }
 
-// static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint8_t bit_offset, uint8_t bit_count) 
 static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint8_t start_bit, uint8_t bit_length) 
 {
   assert_param(source);
@@ -457,28 +456,10 @@ static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint
             destination[i] = 0;
         }
     }
-
-    // cleare all byte after end byte
+    // clear all byte after end byte
     for (uint8_t i = end_byte + 1; i < 8; i++) {
         destination[i] = 0;
     }
-
-    // uint8_t start_byte = bit_offset / 8;
-    // uint8_t start_bit = bit_offset % 8;
-    // uint8_t byte_count = (bit_offset + bit_count + 7) / 8 - start_byte;
-
-    // for (uint8_t i = 0; i < byte_count; i++) {
-    //     uint8_t source_byte = source[start_byte + i];
-    //     uint8_t dest_byte = destination[i];
-
-    //     for (uint8_t j = start_bit; j < 8 && bit_count > 0; j++, bit_count--) {
-    //         uint8_t bit_value = (source_byte >> j) & 0x01;
-    //         dest_byte |= (bit_value << (j - start_bit));
-    //     }
-
-    //     destination[i] = dest_byte;
-    //     start_bit = 0; 
-    // }
 }
 
 static void create_hndl_data(can_data_t can_data, can_slot_settings_t can_slot_setting, can_data_hndl_t *hndl_data)
