@@ -120,10 +120,6 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
       memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
       can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
-      if (can_rx_data.msg_id == 0x626)
-      {
-        uint8_t test = 1;
-      }
       xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
     }

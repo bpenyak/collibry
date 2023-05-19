@@ -110,7 +110,6 @@ void canRxTaskHndlr(void *argument)
 {
   can_data_t can_rx_data = {0};
   RV_t status;
-  uint8_t test_breakpoint;
 
 
   for(;;)
@@ -128,7 +127,6 @@ void canRxTaskHndlr(void *argument)
     }
     else
     {
-      test_breakpoint = 1;
       //HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
     }
 
@@ -145,7 +143,6 @@ void canRxTaskHndlr(void *argument)
     }
     else
     {
-      test_breakpoint = 1;
       //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
     }
     osDelay(CAN_CTRL_RX_TASK_DELAY_MS);
@@ -336,7 +333,6 @@ static RV_t can_processing_data(can_data_t can_rx_data)
         }
         else  // Processing data if data record exist
         {
-          uint16_t free_space = uxQueueSpacesAvailable( get_can1RxQueueHandler());
           switch (can_slot_setting[i].collection_type)
           {
           case CAN_CTRL_COLLECT_BY_CHANGE:
@@ -428,50 +424,45 @@ static RV_t get_can_hndl_data_from_slot(uint16_t slot_number, can_data_hndl_t *h
 }
 
 // static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint8_t bit_offset, uint8_t bit_count) 
-static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint8_t startBit, uint8_t bitLength) 
+static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint8_t start_bit, uint8_t bit_length) 
 {
   assert_param(source);
   assert_param(destination);
-  uint8_t data[CAN_MAX_DATA_LEN] = {0};
+  
+  memcpy(destination, source, CAN_MAX_DATA_LEN);
 
-  memcpy(data, source, CAN_MAX_DATA_LEN);
-    uint8_t startByte = startBit / 8;
-    uint8_t startOffset = startBit % 8;
-    uint8_t endBit = startBit + bitLength - 1;
-    uint8_t endByte = endBit / 8;
-    uint8_t endOffset = endBit % 8;
+    uint8_t start_byte = start_bit / 8;
+    uint8_t start_offset = start_bit % 8;
+    uint8_t end_bit = start_bit + bit_length - 1;
+    uint8_t end_byte = end_bit / 8;
+    uint8_t end_offset = end_bit % 8;
 
-    // Занулюємо всі байти до початкового байта
-    for (uint8_t i = 0; i < startByte; i++) {
-        data[i] = 0;
+    // Clear all byte before start byte 
+    for (uint8_t i = 0; i < start_byte; i++) {
+        destination[i] = 0;
     }
 
-    // Обнулюємо біти в межах початкового та кінцевого байтів
-    for (uint8_t i = startByte; i <= endByte; i++) {
-        if (i == startByte && i == endByte) {
-            // Вказаний діапазон в одному байті
-            uint8_t mask = ((1 << bitLength) - 1) << startOffset;
-            data[i] &= ~mask;
-        } else if (i == startByte) {
-            // Перший байт діапазону
-            uint8_t mask = (1 << startOffset) - 1;
-            data[i] &= ~mask;
-        } else if (i == endByte) {
-            // Останній байт діапазону
-            uint8_t mask = (1 << (endOffset + 1)) - 1;
-            data[i] &= mask;
+    // cleare byte inside start - end bytes
+    for (uint8_t i = start_byte; i <= end_byte; i++) {
+        if (i == start_byte && i == end_byte) {
+            uint8_t mask = ((1 << bit_length) - 1) << start_offset;
+            destination[i] &= ~mask;
+        } else if (i == start_byte) {
+            uint8_t mask = (1 << start_offset) - 1;
+            destination[i] &= ~mask;
+        } else if (i == end_byte) {
+            uint8_t mask = (1 << (end_offset + 1)) - 1;
+            destination[i] &= mask;
         } else {
-            // Байт всередині діапазону
-            data[i] = 0;
+            destination[i] = 0;
         }
     }
 
-    // Занулюємо всі байти після кінцевого байта
-    for (uint8_t i = endByte + 1; i < 8; i++) {
-        data[i] = 0;
+    // cleare all byte after end byte
+    for (uint8_t i = end_byte + 1; i < 8; i++) {
+        destination[i] = 0;
     }
 
-    memcpy(destination, data, CAN_MAX_DATA_LEN);
     // uint8_t start_byte = bit_offset / 8;
     // uint8_t start_bit = bit_offset % 8;
     // uint8_t byte_count = (bit_offset + bit_count + 7) / 8 - start_byte;
