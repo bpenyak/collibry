@@ -2,6 +2,7 @@
   "files.associations": {
     "main.h": "c",
     "freertos.h": "c",
-    "drs.h": "c"
+    "drs.h": "c",
+    "can.h": "c"
   }
 }

@@ -23,7 +23,6 @@
 /* USER CODE BEGIN 0 */
 
 #include "string.h"
-
 /* define functions prototypes*/
 
 static RV_t can_queue_init(void);
@@ -94,6 +93,18 @@ osMessageQueueId_t get_can2RxQueueHandler(void)
   return can2RxQueueHandle;
 }
 
+/* Definitions for CAN_1_OTW RX queue*/
+const osMessageQueueAttr_t canOTWRxQueue_attributes = {
+  .name = "canOTWRxQueue"
+};
+
+static osMessageQueueId_t canOTWRxQueueHandle;
+
+osMessageQueueId_t get_canOTWRxQueueHandler(void)
+{
+  return canOTWRxQueueHandle;
+}
+
 /* CAN 1, CAN 2 RX callback functions */
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
@@ -122,8 +133,27 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
       can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
       xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
+    }  
+    if (OTW_RESPONCE_ID == RxHeader.StdId)
+    {
+      can_rx_data.can_id = CAN_1;
+      can_rx_data.msg_id = RxHeader.StdId;
+      can_rx_data.msg_len = RxHeader.DLC;
+
+      for (size_t i = 0; i < RxHeader.DLC; i++)
+      {
+        can_rx_data.msg_data[i] = RxData[i];
+      }
+
+      get_datetime(&datetime);
+      memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
+
+      can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
+      xQueueSendToFrontFromISR(get_canOTWRxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
+      portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);    
     }
-  }else
+  }
+  else
   {
     Error_Handler();
   }
@@ -162,7 +192,7 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
     }
   }else
   {
-    Error_Handler();
+    
   }
 }
 
@@ -427,11 +457,13 @@ static RV_t can_queue_init(void)
     can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
     can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
     canSpeedQueueHandle = osMessageQueueNew (CAN_SPEED_QUEUE_LENGHT, sizeof(can_settings_t), &can2RxQueue_attributes);
+    canOTWRxQueueHandle = osMessageQueueNew (CAN_OTW_RX_QUEUE_LENGHT, sizeof(can_data_t), &canOTWRxQueue_attributes);
   
     if ((NULL == canTxQueueHandle) 
-          || (NULL ==can1RxQueueHandle) 
+          || (NULL == can1RxQueueHandle) 
           || (NULL == can2RxQueueHandle)
-          || (NULL == canSpeedQueueHandle))
+          || (NULL == canSpeedQueueHandle)
+          || (NULL == canOTWRxQueueHandle))
     {
       status = RV_FAILURE;
     }else
@@ -460,6 +492,7 @@ static void can_queue_deinit(void)
     vQueueDelete(can1RxQueueHandle);
     vQueueDelete(can2RxQueueHandle);
     vQueueDelete(canSpeedQueueHandle);
+    vQueueDelete(canOTWRxQueueHandle);
 
   } while (0);
   
@@ -619,7 +652,6 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
 	}
 
 }
-
 
 RV_t can_set_speed(can_settings_t can_setting)
 {

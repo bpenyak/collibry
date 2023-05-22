@@ -489,7 +489,7 @@ static bool can_slot_setting_validator(can_slot_settings_t settings)
   switch (settings.can_id)
   {
   case CAN_1:
-    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START))
+    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START) || (settings.msg_id == OTW_REQUEST_ID))
     {
       status |= RV_FAILURE;
     }

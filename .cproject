@@ -58,6 +58,7 @@
 									<listOptionValue builtIn="false" value="../app_managers/drs_mngr/Inc"/>
 									<listOptionValue builtIn="false" value="../app_managers/lte_gps_mngr/Inc"/>
 									<listOptionValue builtIn="false" value="../app_managers/print_logs/Inc"/>
+									<listOptionValue builtIn="false" value="../app_managers/can_comm_otw/Inc"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1741070924" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
