@@ -1,4 +1,5 @@
 #include "can_control_mngr.h"
+#include "can_comm_otw.h"
 
 #include "string.h"
 
@@ -124,6 +125,11 @@ void canRxTaskHndlr(void *argument)
         //HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
         /* end test */
       }
+
+      if (otw_get_can_bus() == can_rx_data.can_id)
+      {
+        otw_comm_handler(can_rx_data);
+      }
     }
     else
     {
@@ -139,6 +145,11 @@ void canRxTaskHndlr(void *argument)
         /* for testing */
         //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
         /* end test */
+      }
+
+      if (otw_get_can_bus() == can_rx_data.can_id)
+      {
+        otw_comm_handler(can_rx_data);
       }
     }
     else
@@ -489,14 +500,16 @@ static bool can_slot_setting_validator(can_slot_settings_t settings)
   switch (settings.can_id)
   {
   case CAN_1:
-    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START) || (settings.msg_id == OTW_REQUEST_ID))
+    // TODO: add fiter to OTW adress
+    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START) || (RV_SUCCESS == otw_check_responce_id(settings.msg_id)))
     {
       status |= RV_FAILURE;
     }
     break;
 
   case CAN_2:
-    if ((settings.msg_id > CAN_2_ID_END) || (settings.msg_id < CAN_2_ID_START))
+    // TODO: add fiter to OTW adress
+    if ((settings.msg_id > CAN_2_ID_END) || (settings.msg_id < CAN_2_ID_START) || (RV_SUCCESS == otw_check_responce_id(settings.msg_id)))
     {
       status |= RV_FAILURE;
     }

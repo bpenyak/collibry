@@ -116,8 +116,8 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
   {
-    if ((CAN_1_ID_START <= RxHeader.StdId) && (CAN_1_ID_END >= RxHeader.StdId))
-    {
+    //if ((CAN_1_ID_START <= RxHeader.StdId) && (CAN_1_ID_END >= RxHeader.StdId))
+    //{
       can_rx_data.can_id = CAN_1;
       can_rx_data.msg_id = RxHeader.StdId;
       can_rx_data.msg_len = RxHeader.DLC;
@@ -133,29 +133,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
       can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
       xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-    }  
-    if (OTW_RESPONCE_ID == RxHeader.StdId)
-    {
-      can_rx_data.can_id = CAN_1;
-      can_rx_data.msg_id = RxHeader.StdId;
-      can_rx_data.msg_len = RxHeader.DLC;
-
-      for (size_t i = 0; i < RxHeader.DLC; i++)
-      {
-        can_rx_data.msg_data[i] = RxData[i];
-      }
-
-      get_datetime(&datetime);
-      memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
-
-      can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
-      xQueueSendToFrontFromISR(get_canOTWRxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
-      portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);    
-    }
-  }
-  else
-  {
-    Error_Handler();
+    //}
   }
 }
 
@@ -171,8 +149,8 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO1, &RxHeader, RxData) == HAL_OK)
   {
-    if ((CAN_2_ID_START <= RxHeader.StdId) && (CAN_2_ID_END >= RxHeader.StdId))
-    {
+    //if ((CAN_2_ID_START <= RxHeader.StdId) && (CAN_2_ID_END >= RxHeader.StdId))
+    //{
       can_rx_data.can_id = CAN_2;
       can_rx_data.msg_id = RxHeader.StdId;
       can_rx_data.msg_len = RxHeader.DLC;
@@ -189,10 +167,7 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
       xQueueSendToFrontFromISR(get_can2RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-    }
-  }else
-  {
-    
+    //}
   }
 }
 
