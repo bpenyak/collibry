@@ -29,6 +29,7 @@
 #include "rtc.h"
 
 #include "can_control_mngr.h"
+#include "can_comm_otwc.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -148,7 +149,7 @@ void StartDefaultTask(void *argument)
     if (!is_send)
     {
       is_send = true;
-      otw_requested_data(0);
+      otwc_requested_data(0);
     }
   }
   /* USER CODE END StartDefaultTask */

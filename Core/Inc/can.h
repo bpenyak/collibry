@@ -45,9 +45,9 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_1_TX_TEST_ID	  0x620
 #define CAN_2_TX_TEST_ID	  0x333
 
-#define OTW_REQUEST_ID  0x7E0
-#define OTW_RESPONCE_ID 0x7E8
-#define OTW_CAN_ID      CAN_1
+#define OTWC_REQUEST_ID  0x7E0
+#define OTWC_RESPONCE_ID 0x7E8
+#define OTWC_CAN_ID      CAN_1
 
 #define CAN_1_ID_START	  0x620
 #define CAN_1_ID_END	    0x681
@@ -60,7 +60,6 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_TX_QUEUE_LENGHT        32
 #define CAN_1_RX_QUEUE_LENGHT      100
 #define CAN_2_RX_QUEUE_LENGHT      100
-#define CAN_OTW_RX_QUEUE_LENGHT    10
 #define CAN_SPEED_QUEUE_LENGHT      2
 #define CAN_SPEED_QUEUE_MSG_TIMEOUT 0
 #define CAN_QUEUE_MSG_PRIOR         0

@@ -1,7 +1,7 @@
 #include "can_control_mngr.h"
-#include "can_comm_otw.h"
-
 #include "string.h"
+
+#include "can_comm_otwc.h"
 
 
 static RV_t can_setting_init(void);
@@ -146,7 +146,7 @@ void canRxTaskHndlr(void *argument)
     {
       //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
     }
-    otw_comm_handler(can_rx_data);
+    otwc_comm_handler(can_rx_data);
     osDelay(CAN_CTRL_RX_TASK_DELAY_MS);
   }
 }
@@ -502,7 +502,7 @@ static bool can_slot_setting_validator(can_slot_settings_t settings)
   {
   case CAN_1:
     // TODO: add fiter to OTW adress
-    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START) || (RV_SUCCESS == otw_check_responce_id(settings.msg_id)))
+    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START) || (RV_SUCCESS == otwc_check_responce_id(settings.msg_id)))
     {
       status |= RV_FAILURE;
     }
@@ -510,7 +510,7 @@ static bool can_slot_setting_validator(can_slot_settings_t settings)
 
   case CAN_2:
     // TODO: add fiter to OTW adress
-    if ((settings.msg_id > CAN_2_ID_END) || (settings.msg_id < CAN_2_ID_START) || (RV_SUCCESS == otw_check_responce_id(settings.msg_id)))
+    if ((settings.msg_id > CAN_2_ID_END) || (settings.msg_id < CAN_2_ID_START) || (RV_SUCCESS == otwc_check_responce_id(settings.msg_id)))
     {
       status |= RV_FAILURE;
     }
