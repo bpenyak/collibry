@@ -138,7 +138,6 @@ osMessageQueueId_t get_canTxQueueHandler(void);
 osMessageQueueId_t get_can1RxQueueHandler(void);
 osMessageQueueId_t get_can2RxQueueHandler(void);
 osMessageQueueId_t get_canSpeedQueueHandler(void);
-osMessageQueueId_t get_canOTWRxQueueHandler(void);
 
 RV_t get_msg_from_queue(osMessageQueueId_t mq_id, void *msg_ptr, uint8_t *msg_prio, uint32_t timeout);
 RV_t set_msg_to_queue(osMessageQueueId_t mq_id, const void *msg_ptr, uint8_t msg_prio, uint32_t timeout);

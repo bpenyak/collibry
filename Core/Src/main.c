@@ -111,7 +111,7 @@ int main(void)
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
-  otw_init(NULL);
+  otw_init(cann_comm_otw_cb);
   /* USER CODE END 2 */
 
   /* Init scheduler */

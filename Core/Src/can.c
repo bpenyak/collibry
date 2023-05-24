@@ -93,18 +93,6 @@ osMessageQueueId_t get_can2RxQueueHandler(void)
   return can2RxQueueHandle;
 }
 
-/* Definitions for CAN_1_OTW RX queue*/
-const osMessageQueueAttr_t canOTWRxQueue_attributes = {
-  .name = "canOTWRxQueue"
-};
-
-static osMessageQueueId_t canOTWRxQueueHandle;
-
-osMessageQueueId_t get_canOTWRxQueueHandler(void)
-{
-  return canOTWRxQueueHandle;
-}
-
 /* CAN 1, CAN 2 RX callback functions */
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
@@ -432,13 +420,11 @@ static RV_t can_queue_init(void)
     can1RxQueueHandle = osMessageQueueNew (CAN_1_RX_QUEUE_LENGHT, sizeof(can_data_t), &can1RxQueue_attributes);
     can2RxQueueHandle = osMessageQueueNew (CAN_2_RX_QUEUE_LENGHT, sizeof(can_data_t), &can2RxQueue_attributes);
     canSpeedQueueHandle = osMessageQueueNew (CAN_SPEED_QUEUE_LENGHT, sizeof(can_settings_t), &can2RxQueue_attributes);
-    canOTWRxQueueHandle = osMessageQueueNew (CAN_OTW_RX_QUEUE_LENGHT, sizeof(can_data_t), &canOTWRxQueue_attributes);
   
     if ((NULL == canTxQueueHandle) 
           || (NULL == can1RxQueueHandle) 
           || (NULL == can2RxQueueHandle)
-          || (NULL == canSpeedQueueHandle)
-          || (NULL == canOTWRxQueueHandle))
+          || (NULL == canSpeedQueueHandle))
     {
       status = RV_FAILURE;
     }else
@@ -467,7 +453,6 @@ static void can_queue_deinit(void)
     vQueueDelete(can1RxQueueHandle);
     vQueueDelete(can2RxQueueHandle);
     vQueueDelete(canSpeedQueueHandle);
-    vQueueDelete(canOTWRxQueueHandle);
 
   } while (0);
   

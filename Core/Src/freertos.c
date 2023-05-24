@@ -119,6 +119,7 @@ void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
   /* Infinite loop */
+  static bool is_send = false;
   can_data_t  tx_2_data = 
   {
     .can_id = CAN_2,
@@ -143,6 +144,12 @@ void StartDefaultTask(void *argument)
 	  osDelay(500);
 	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
     osDelay(500);
+
+    if (!is_send)
+    {
+      is_send = true;
+      otw_requested_data(0);
+    }
   }
   /* USER CODE END StartDefaultTask */
 }

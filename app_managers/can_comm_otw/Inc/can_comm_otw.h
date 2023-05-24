@@ -75,7 +75,7 @@ typedef enum
 typedef struct 
 {
   can_data_t    request_descr;
-  uint8_t       responce_id;
+  uint32_t      responce_id;
   bool          check_responce;
   bool          is_init;
 }otw_record_cfg_descr_t;
@@ -99,6 +99,8 @@ RV_t otw_delete_settings_from_slot(uint16_t slot_number);
 RV_t otw_delete_all_settings_from_slots(void);
 can_number_t otw_get_can_bus(void);
 RV_t otw_check_responce_id(uint32_t msg_id);
+
+void cann_comm_otw_cb(void *p_context);
 
 RV_t otw_requested_data(uint8_t config_idx);
 

@@ -125,11 +125,6 @@ void canRxTaskHndlr(void *argument)
         //HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
         /* end test */
       }
-
-      if (otw_get_can_bus() == can_rx_data.can_id)
-      {
-        otw_comm_handler(can_rx_data);
-      }
     }
     else
     {
@@ -146,16 +141,12 @@ void canRxTaskHndlr(void *argument)
         //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
         /* end test */
       }
-
-      if (otw_get_can_bus() == can_rx_data.can_id)
-      {
-        otw_comm_handler(can_rx_data);
-      }
     }
     else
     {
       //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
     }
+    otw_comm_handler(can_rx_data);
     osDelay(CAN_CTRL_RX_TASK_DELAY_MS);
   }
 }
@@ -163,8 +154,17 @@ void canRxTaskHndlr(void *argument)
 static RV_t can_setting_init(void)
 {
   RV_t status = RV_SUCCESS;
+  
+  can_slot_settings_t can_slot_settings_otw = {
+  .can_id = CAN_1,
+  .msg_id = 0x7E0,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-   can_slot_settings_t can_slot_settings_0 = {
+  can_slot_settings_t can_slot_settings_0 = {
   .can_id = CAN_1,
   .msg_id = 0x621,
   .start_bit = 0,
@@ -273,6 +273,7 @@ static RV_t can_setting_init(void)
   };
 
   // TODO: add init settings from FLASH memory
+  status |= can_ctrl_set_settings_to_slot(can_slot_settings_otw);
   status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
   status |= can_ctrl_set_settings_to_slot(can_slot_settings_1);
   status |= can_ctrl_set_settings_to_slot(can_slot_settings_2);

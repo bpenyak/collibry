@@ -12,6 +12,7 @@ can_comm_otw_cb externall_calback;
 void cann_comm_otw_cb(void *p_context)
 {
    otw_handle_t *state = p_context;
+   //:TODO handling otw data
 
 }
 
@@ -60,11 +61,11 @@ static RV_t otw_request_hndlr(void)
   {
     otw_handle.otw_status = OTW_RESPONCE_ALLOW;
     get_datetime(&datetime);
-    otw_handle.responce_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
+    otw_handle.responce_data.epoch_time = (RTC_ToEpoch(&datetime.time, &datetime.date) * 1000);
     status = RV_SUCCESS;
     if (!otw_handle.config_data->check_responce)
     {
-      cann_comm_otw_cb(&otw_handle);
+      externall_calback(&otw_handle);
     }
   }
  }
@@ -83,7 +84,7 @@ static RV_t otw_responce_hndlr(can_data_t responce_data)
       if (responce_data.msg_id == otw_handle.config_data->responce_id)
       {
         memcpy(&otw_handle.responce_data, &responce_data, sizeof(can_data_t));
-        cann_comm_otw_cb(&otw_handle);
+        externall_calback(&otw_handle);
         otw_handle.otw_status = OTW_NO_OPERATIONS;
       }
     }
@@ -102,12 +103,14 @@ static void otw_wait_data_hndlr(void)
   uint32_t epoch_time = 0;  
 
   get_datetime(&datetime);
-  epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date); 
+  epoch_time = (RTC_ToEpoch(&datetime.time, &datetime.date) * 1000);
 
+  uint32_t test_time = epoch_time - otw_handle.responce_data.epoch_time;
   if ((OTW_RESPONCE_ALLOW == otw_handle.otw_status)
-      && (OTW_WAIT_TIME_MS < ((epoch_time - otw_handle.responce_data.epoch_time) * 1000)))
+      && (OTW_WAIT_TIME_MS < ((epoch_time - otw_handle.responce_data.epoch_time))))
   {
     otw_handle.otw_status = OTW_NO_OPERATIONS;
+    externall_calback(&otw_handle);
   }
 
 }
@@ -140,7 +143,43 @@ RV_t otw_init(can_comm_otw_cb callback)
 
     is_init = true;
     externall_calback = callback;
+    status = RV_SUCCESS;
 
+    // for test
+
+    otw_record_cfg_descr_t settings_get = OTW_CFG_INIT;
+    settings_get.request_descr.can_id = CAN_1;
+    settings_get.request_descr.msg_id = 0x7E0;
+    settings_get.request_descr.msg_data[0] = 0x03;
+    settings_get.request_descr.msg_data[1] = 0x14;
+    settings_get.request_descr.msg_data[2] = 0x71;
+    settings_get.request_descr.msg_data[3] = 0xAA;
+    settings_get.request_descr.msg_data[4] = 0x00;
+    settings_get.request_descr.msg_data[5] = 0x00;
+    settings_get.request_descr.msg_data[6] = 0x00;
+    settings_get.request_descr.msg_data[7] = 0x00;
+    settings_get.request_descr.msg_len = 8;
+    settings_get.responce_id = 0x7E8;
+    settings_get.check_responce = true;
+
+    otw_record_cfg_descr_t settings_set = OTW_CFG_INIT;
+    settings_set.request_descr.can_id = CAN_1;
+    settings_set.request_descr.msg_id = 0x7E0;
+    settings_set.request_descr.msg_data[0] = 0x07;
+    settings_set.request_descr.msg_data[1] = 0x14;
+    settings_set.request_descr.msg_data[2] = 0x71;
+    settings_set.request_descr.msg_data[3] = 0xAA;
+    settings_set.request_descr.msg_data[4] = 0xBB;
+    settings_set.request_descr.msg_data[5] = 0x12;
+    settings_set.request_descr.msg_data[6] = 0x34;
+    settings_set.request_descr.msg_data[7] = 0x56;
+    settings_set.request_descr.msg_len = 8;
+    settings_set.responce_id = 0x7E8;
+    settings_set.check_responce = false;
+
+    otw_set_settings_to_slot(settings_get);
+    otw_set_settings_to_slot(settings_set);
+    // test end
   } while (0);
 
   DBG_LOG("","can_OTW_init");
@@ -161,6 +200,7 @@ RV_t otw_deinit(void)
     
     is_deinit = true;
     externall_calback = NULL;
+    status = RV_SUCCESS;
 
   } while (0);
 
@@ -263,6 +303,18 @@ RV_t otw_delete_all_settings_from_slots(void)
   return status;
 }
 
+can_number_t otw_get_can_bus(void)
+{
+  can_number_t can_id = CAN_UNDEF;
+
+  if (CAN_UNDEF != otw_handle.config_data->request_descr.can_id)
+  {
+    can_id = otw_handle.config_data->request_descr.can_id;
+  }
+  
+  return can_id;
+}
+
 RV_t otw_requested_data(uint8_t config_idx)
 {
   RV_t status = RV_FAILURE;
@@ -282,8 +334,9 @@ RV_t otw_requested_data(uint8_t config_idx)
       
     if (OTW_NO_OPERATIONS == otw_handle.otw_status)
     {
-      memcpy(&otw_handle.config_data, &otw_settings, sizeof(otw_record_cfg_descr_t));
-      OTW_RESP_DATA_CLEAR(otw_handle.responce_data);
+      memcpy(otw_handle.config_data, &otw_settings, sizeof(otw_record_cfg_descr_t));
+      //OTW_RESP_DATA_CLEAR(otw_handle.responce_data);
+      memset(&otw_handle.responce_data, 0, sizeof(can_data_t));
       otw_handle.otw_record_idx = config_idx;
       otw_handle.otw_status = OTW_REQUEST_ALLOW;
       status = RV_SUCCESS;
@@ -296,16 +349,4 @@ RV_t otw_requested_data(uint8_t config_idx)
   } while (0);
     
   return status;
-}
-
-can_number_t otw_get_can_bus(void)
-{
-  can_number_t can_id = CAN_UNDEF;
-
-  if (CAN_UNDEF != otw_handle.config_data->request_descr.can_id)
-  {
-    can_id = otw_handle.config_data->request_descr.can_id;
-  }
-  
-  return can_id;
 }
