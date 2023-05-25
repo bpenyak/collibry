@@ -13,6 +13,8 @@ void cann_comm_otwc_cb(void *p_context)
    otwc_handle_t *state = p_context;
    //:TODO handling otwc data
 
+   DBG_LOG("","OTWC Responce ID: %d, Responce data: %s", state->responce_data.msg_id, state->responce_data.msg_data);
+
 }
 
 static RV_t otwc_slot_setting_validator(otwc_record_cfg_descr_t settings)
