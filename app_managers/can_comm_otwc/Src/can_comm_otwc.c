@@ -13,7 +13,16 @@ void cann_comm_otwc_cb(void *p_context)
    otwc_handle_t *state = p_context;
    //:TODO handling otwc data
 
-   DBG_LOG("","OTWC Responce ID: %d, Responce data: %s", state->responce_data.msg_id, state->responce_data.msg_data);
+   DBG_LOG("","OTWC Responce ID: %x, Responce data: %x %x %x %x %x %x %x %x", state->responce_data.msg_id, 
+            state->responce_data.msg_data[0], 
+            state->responce_data.msg_data[1],
+            state->responce_data.msg_data[2],
+            state->responce_data.msg_data[3],
+            state->responce_data.msg_data[4],
+            state->responce_data.msg_data[5],
+            state->responce_data.msg_data[6],
+            state->responce_data.msg_data[7]
+            );
 
 }
 
