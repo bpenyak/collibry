@@ -667,7 +667,10 @@ RV_t can_ctrl_init(void)
     }
   } while (0);
 
+  #ifdef CAN_CTRL_LOG_ENABLE
   DBG_LOG("","can_ctrl_init");
+  #endif
+
   return status;
 }
 

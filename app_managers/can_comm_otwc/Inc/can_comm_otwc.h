@@ -30,6 +30,8 @@ extern "C" {
 #include "drs.h"
 #include "logs.h"
 
+#define OTWC_LOGS_ENABLE       1
+
 #define OTWC_MSG_TIMEOUT       0
 
 #define OTWC_WAIT_TIME_MS      5000

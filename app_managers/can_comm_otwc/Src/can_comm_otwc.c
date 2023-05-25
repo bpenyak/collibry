@@ -13,6 +13,7 @@ void cann_comm_otwc_cb(void *p_context)
    otwc_handle_t *state = p_context;
    //:TODO handling otwc data
 
+  #ifdef OTWC_LOGS_ENABLE
    DBG_LOG("","OTWC Responce ID: %x, Responce data: %x %x %x %x %x %x %x %x", state->responce_data.msg_id, 
             state->responce_data.msg_data[0], 
             state->responce_data.msg_data[1],
@@ -23,6 +24,7 @@ void cann_comm_otwc_cb(void *p_context)
             state->responce_data.msg_data[6],
             state->responce_data.msg_data[7]
             );
+  #endif
 
 }
 
@@ -73,7 +75,8 @@ static RV_t otwc_request_hndlr(void)
     get_datetime(&datetime);
     otwc_handle.responce_data.epoch_time = (RTC_ToEpoch(&datetime.time, &datetime.date) * 1000);
     status = RV_SUCCESS;
-    
+
+    #ifdef OTWC_LOGS_ENABLE
     DBG_LOG("","OTWC Request ID: %x, Request data: %x %x %x %x %x %x %x %x", otwc_handle.config_data->request_descr.msg_id, 
     otwc_handle.config_data->request_descr.msg_data[0], 
     otwc_handle.config_data->request_descr.msg_data[1],
@@ -83,6 +86,7 @@ static RV_t otwc_request_hndlr(void)
     otwc_handle.config_data->request_descr.msg_data[5],
     otwc_handle.config_data->request_descr.msg_data[6],
     otwc_handle.config_data->request_descr.msg_data[7]);
+    #endif
 
     if (!otwc_handle.config_data->check_responce)
     {
@@ -203,7 +207,10 @@ RV_t otwc_init(can_comm_otwc_cb callback)
     // test end
   } while (0);
 
+  #ifdef OTWC_LOGS_ENABLE
   DBG_LOG("","can_OTWC_init");
+  #endif
+
   return status;
 }
 
@@ -225,7 +232,10 @@ RV_t otwc_deinit(void)
 
   } while (0);
 
+  #ifdef OTWC_LOGS_ENABLE
   DBG_LOG("","can_OTWC_deinit");
+  #endif
+
   return status;
 }
 
