@@ -73,6 +73,17 @@ static RV_t otwc_request_hndlr(void)
     get_datetime(&datetime);
     otwc_handle.responce_data.epoch_time = (RTC_ToEpoch(&datetime.time, &datetime.date) * 1000);
     status = RV_SUCCESS;
+    
+    DBG_LOG("","OTWC Request ID: %x, Request data: %x %x %x %x %x %x %x %x", otwc_handle.config_data->request_descr.msg_id, 
+    otwc_handle.config_data->request_descr.msg_data[0], 
+    otwc_handle.config_data->request_descr.msg_data[1],
+    otwc_handle.config_data->request_descr.msg_data[2],
+    otwc_handle.config_data->request_descr.msg_data[3],
+    otwc_handle.config_data->request_descr.msg_data[4],
+    otwc_handle.config_data->request_descr.msg_data[5],
+    otwc_handle.config_data->request_descr.msg_data[6],
+    otwc_handle.config_data->request_descr.msg_data[7]);
+
     if (!otwc_handle.config_data->check_responce)
     {
       externall_calback(&otwc_handle);
