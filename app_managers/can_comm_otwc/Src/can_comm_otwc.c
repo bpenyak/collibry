@@ -14,16 +14,11 @@ void cann_comm_otwc_cb(void *p_context)
    //:TODO handling otwc data
 
   #ifdef OTWC_LOGS_ENABLE
-   DBG_LOG("","OTWC Responce ID: %x, Responce data: %x %x %x %x %x %x %x %x", state->responce_data.msg_id, 
-            state->responce_data.msg_data[0], 
-            state->responce_data.msg_data[1],
-            state->responce_data.msg_data[2],
-            state->responce_data.msg_data[3],
-            state->responce_data.msg_data[4],
-            state->responce_data.msg_data[5],
-            state->responce_data.msg_data[6],
-            state->responce_data.msg_data[7]
-            );
+      DBG_LOG("","OTWC Responce ID: %x, Responce data:", state->responce_data.msg_id);
+      for (size_t i = 0; i <state->responce_data.msg_len; i++)
+      {
+        DBG_LOG("","[%d]: %x", i, state->responce_data.msg_data[i])
+      }
   #endif
 
 }
@@ -77,15 +72,11 @@ static RV_t otwc_request_hndlr(void)
     status = RV_SUCCESS;
 
     #ifdef OTWC_LOGS_ENABLE
-    DBG_LOG("","OTWC Request ID: %x, Request data: %x %x %x %x %x %x %x %x", otwc_handle.config_data->request_descr.msg_id, 
-    otwc_handle.config_data->request_descr.msg_data[0], 
-    otwc_handle.config_data->request_descr.msg_data[1],
-    otwc_handle.config_data->request_descr.msg_data[2],
-    otwc_handle.config_data->request_descr.msg_data[3],
-    otwc_handle.config_data->request_descr.msg_data[4],
-    otwc_handle.config_data->request_descr.msg_data[5],
-    otwc_handle.config_data->request_descr.msg_data[6],
-    otwc_handle.config_data->request_descr.msg_data[7]);
+      DBG_LOG("","OTWC Request ID: %x, Request data:", otwc_handle.config_data->request_descr.msg_id);
+      for (size_t i = 0; i < otwc_handle.config_data->request_descr.msg_len; i++)
+      {
+        DBG_LOG("","[%d]: %x", i, otwc_handle.config_data->request_descr.msg_data[i])
+      }
     #endif
 
     if (!otwc_handle.config_data->check_responce)
