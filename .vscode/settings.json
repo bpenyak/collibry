@@ -4,6 +4,10 @@
     "freertos.h": "c",
     "drs.h": "c",
     "can.h": "c",
-    "can_comm_otw.h": "c"
+    "can_comm_otw.h": "c",
+    "cli_communication.h": "c",
+    "stream_buffer.h": "c",
+    "cli_mngr.h": "c",
+    "cli.h": "c"
   }
 }
