@@ -8,6 +8,9 @@
     "cli_communication.h": "c",
     "stream_buffer.h": "c",
     "cli_mngr.h": "c",
-    "cli.h": "c"
+    "cli.h": "c",
+    "cli_cmd_private.h": "c",
+    "stm32f7xx_hal.h": "c",
+    "usart.h": "c"
   }
 }

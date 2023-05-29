@@ -5,8 +5,8 @@
 #include "stream_buffer.h" 
 
 
-
 static uint8_t recv = 0;
+uint8_t tx_data[CLI_BUFF_SIZE] = {0};
 
  StreamBufferHandle_t stream_buffer_ex = NULL;
 
@@ -40,7 +40,8 @@ static const cli_cmd_t * cli_find_by_name(const char *name);
 /******************************************************************************/
 void usb_cdc_write_str(const char *str)
 {
-
+  HAL_UART_Transmit_IT(&huart3, str, strlen (str));
+  osDelay (1);
 }
 
 void cli_init(const cli_cmd_t *cmd, size_t count)
@@ -144,6 +145,14 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 
   HAL_UART_Receive_IT(&huart3, &recv, 1);
 }
+
+//void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
+//{
+//  if (huart->Instance == USART3)
+//  {
+//    HAL_UART_Transmit_IT(&huart3, tx_data, strlen(tx_data));
+//  }
+//}
 
 RV_t cli_mngr_init(void)
 {

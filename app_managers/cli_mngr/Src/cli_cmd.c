@@ -10,7 +10,7 @@
 /******************************************************************************/
 static const cli_cmd_t cmd[] = 
 {
-  // system commands
+// system commands
 //  CLI_CMD_SET("sys", cli_sys, "[ver - fw version | list - task list | reboot - reboot | sn - get serial num | uid - get own uid | reset - factory reset]"),
 //  // memory commands
 //  CLI_CMD_SET("meminit", cli_mem_init, "memory init"),
@@ -18,9 +18,9 @@ static const cli_cmd_t cmd[] =
 //  CLI_CMD_SET("memwrite", cli_mem_write, "memory write"),
 //  CLI_CMD_SET("memerase", cli_mem_erase, "memory erase"),
 //  CLI_CMD_SET("memdeinit", cli_mem_deinit, "memory deinit"),
-  // BSP LED
+// BSP LED
   CLI_CMD_SET("led", cli_led, "led [set <number, state> | toggle <number> | pat <0, 1, 2>] (number 0, 1) (state 0, 1)"),
-  // BSP PWM
+// BSP PWM
 //  CLI_CMD_SET("pwm", cli_pwm, "pwm [init <ch, freq> | deinit <ch> | duty <ch, time>] [ch 9,10,11,12,13,14,15,16,17,18,19,20,21] [freq - Hz number] [time - usec]"),
 //  // BSP UART
 //  CLI_CMD_SET("uart", cli_uart, "uart [init | deinit | p <str>]"),
