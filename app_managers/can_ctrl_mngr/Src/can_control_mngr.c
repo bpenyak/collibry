@@ -1,12 +1,13 @@
 #include "can_control_mngr.h"
-
 #include "string.h"
+
+#include "can_comm_otwc.h"
 
 
 static RV_t can_setting_init(void);
 static RV_t can_processing_data(can_data_t can_rx_data);
 static void create_hndl_data(can_data_t can_data, can_slot_settings_t can_slot_setting, can_data_hndl_t *hndl_data);
-static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint8_t bit_offset, uint8_t bit_count);
+void create_msg_for_hndl_data(uint8_t *input_array, uint8_t *output_array, int start_bit, int bit_range);
 static bool can_slot_setting_validator(can_slot_settings_t settings);
 static RV_t get_can_hndl_data_from_slot(uint16_t slot_number, can_data_hndl_t *hndl_data);
 static RV_t set_can_hndl_data_to_slot(uint16_t slot_number, can_data_hndl_t hndl_data);
@@ -145,6 +146,7 @@ void canRxTaskHndlr(void *argument)
     {
       //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
     }
+    otwc_comm_handler(can_rx_data);
     osDelay(CAN_CTRL_RX_TASK_DELAY_MS);
   }
 }
@@ -152,60 +154,69 @@ void canRxTaskHndlr(void *argument)
 static RV_t can_setting_init(void)
 {
   RV_t status = RV_SUCCESS;
+  
+  // can_slot_settings_t can_slot_settings_otw = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x7E0,
+  // .start_bit = 0,
+  // .stop_bit = 8,
+  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  // .frequency_ms = 1000,
+  // };
 
-   can_slot_settings_t can_slot_settings_0 = {
-  .can_id = CAN_1,
-  .msg_id = 0x621,
-  .start_bit = 0,
-  .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 1000,
-  };
+  // can_slot_settings_t can_slot_settings_0 = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x621,
+  // .start_bit = 0,
+  // .stop_bit = 8,
+  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  // .frequency_ms = 1000,
+  // };
 
   can_slot_settings_t can_slot_settings_1 = {
   .can_id = CAN_1,
   .msg_id = 0x622,
-  .start_bit = 0,
-  .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 1000,
-  };
-  
-  can_slot_settings_t can_slot_settings_2 = {
-  .can_id = CAN_1,
-  .msg_id = 0x623,
-  .start_bit = 0,
-  .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 1000,
-  };
-
-  can_slot_settings_t can_slot_settings_3 = {
-  .can_id = CAN_1,
-  .msg_id = 0x624,
-  .start_bit = 0,
-  .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 1000,
-  };
-
-  can_slot_settings_t can_slot_settings_4 = {
-  .can_id = CAN_1,
-  .msg_id = 0x625,
-  .start_bit = 0,
-  .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 1000,
-  };
-
-  can_slot_settings_t can_slot_settings_5 = {
-  .can_id = CAN_1,
-  .msg_id = 0x626,
-  .start_bit = 6,
-  .stop_bit = 13,
+  .start_bit = 9,
+  .stop_bit = 55,
   .collection_type = CAN_CTRL_COLLECT_BY_CHANGE,
   .frequency_ms = 1000,
   };
+  
+  // can_slot_settings_t can_slot_settings_2 = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x623,
+  // .start_bit = 0,
+  // .stop_bit = 8,
+  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  // .frequency_ms = 1000,
+  // };
+
+  // can_slot_settings_t can_slot_settings_3 = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x624,
+  // .start_bit = 0,
+  // .stop_bit = 8,
+  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  // .frequency_ms = 1000,
+  // };
+
+  // can_slot_settings_t can_slot_settings_4 = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x625,
+  // .start_bit = 0,
+  // .stop_bit = 8,
+  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  // .frequency_ms = 1000,
+  // };
+
+  // can_slot_settings_t can_slot_settings_5 = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x626,
+  // .start_bit = 6,
+  // .stop_bit = 13,
+  // .collection_type = CAN_CTRL_COLLECT_BY_CHANGE,
+  // .frequency_ms = 1000,
+  // };
 
   can_slot_settings_t can_slot_settings_6 = {
   .can_id = CAN_1,
@@ -216,64 +227,76 @@ static RV_t can_setting_init(void)
   .frequency_ms = 1000,
   };
 
-  can_slot_settings_t can_slot_settings_7 = {
-  .can_id = CAN_1,
-  .msg_id = 0x628,
+  // can_slot_settings_t can_slot_settings_7 = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x628,
+  // .start_bit = 0,
+  // .stop_bit = 8,
+  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  // .frequency_ms = 1000,
+  // };
+
+  // can_slot_settings_t can_slot_settings_8 = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x629,
+  // .start_bit = 0,
+  // .stop_bit = 8,
+  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  // .frequency_ms = 1000,
+  // };
+
+  // can_slot_settings_t can_slot_settings_9 = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x680,
+  // .start_bit = 0,
+  // .stop_bit = 8,
+  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  // .frequency_ms = 1000,
+  // };
+
+  // can_slot_settings_t can_slot_settings_10 = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x681,
+  // .start_bit = 0,
+  // .stop_bit = 8,
+  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  // .frequency_ms = 1000,
+  // };
+
+  //  can_slot_settings_t can_slot_settings_11 = {
+  // .can_id = CAN_1,
+  // .msg_id = 0x620,
+  // .start_bit = 0,
+  // .stop_bit = 8,
+  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  // .frequency_ms = 1000,
+  // };
+
+   can_slot_settings_t can_slot_settings_12 = {
+  .can_id = CAN_2,
+  .msg_id = 0x228,
   .start_bit = 0,
   .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .collection_type = CAN_CTRL_COLLECT_BY_CHANGE,
   .frequency_ms = 1000,
   };
 
-  can_slot_settings_t can_slot_settings_8 = {
-  .can_id = CAN_1,
-  .msg_id = 0x629,
-  .start_bit = 0,
-  .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 1000,
-  };
-
-  can_slot_settings_t can_slot_settings_9 = {
-  .can_id = CAN_1,
-  .msg_id = 0x680,
-  .start_bit = 0,
-  .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 1000,
-  };
-
-  can_slot_settings_t can_slot_settings_10 = {
-  .can_id = CAN_1,
-  .msg_id = 0x681,
-  .start_bit = 0,
-  .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 1000,
-  };
-
-   can_slot_settings_t can_slot_settings_11 = {
-  .can_id = CAN_1,
-  .msg_id = 0x620,
-  .start_bit = 0,
-  .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 1000,
-  };
 
   // TODO: add init settings from FLASH memory
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_1);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_2);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_3);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_4);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_5);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_6);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_7);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_8);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_9);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_10);
-  status |= can_ctrl_set_settings_to_slot(can_slot_settings_11);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_otw);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_1);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_2);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_3);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_4);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_5);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_6);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_7);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_8);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_9);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_10);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_11);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_12);
 
   return status;
 }
@@ -313,21 +336,19 @@ static RV_t can_processing_data(can_data_t can_rx_data)
           create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
           data_hndl.is_init = true;
           status = set_can_hndl_data_to_slot(i, data_hndl);
-
-          //test
-          // switch (can_slot_setting[i].collection_type)
-          // {
-          // case CAN_CTRL_COLLECT_BY_TIME:
-          //     HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
-          //   break;
+          #ifdef CAN_CTRL_LOG_ENABLE
+          DBG_LOG("","Receive init data: ID: %x", can_rx_data.msg_id);
+          for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
+          {
+            DBG_LOG("","[%d]: %x", i, can_rx_data.msg_data[i])
+          }
+          DBG_LOG("","Set init data to slot: ID: %x", data_hndl.msg_id);
+          for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
+          {
+            DBG_LOG("","[%d]: %x", i, data_hndl.msg_data[i])
+          }
           
-          // case CAN_CTRL_COLLECT_BY_CHANGE:
-          //     HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
-          //   break;
-          
-          // default:
-          //   break;
-          // }
+          #endif
           //test end
 
         }
@@ -344,7 +365,19 @@ static RV_t can_processing_data(can_data_t can_rx_data)
               create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
               status = set_can_hndl_data_to_slot(i, data_hndl);
               //test
-              //HAL_GPIO_TogglePin(LED0_GPIO_Port, LED0_Pin);
+              #ifdef CAN_CTRL_LOG_ENABLE
+              DBG_LOG("","Receive data by change: ID: %x", can_rx_data.msg_id);
+                for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
+                {
+                  DBG_LOG("","[%d]: %x", i, can_rx_data.msg_data[i])
+                }
+                
+              DBG_LOG("","Set data to slot by change: ID: %x", data_hndl.msg_id);
+                for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
+                {
+                  DBG_LOG("","[%d]: %x", i, data_hndl.msg_data[i])
+                }
+              #endif
               //end test
             }else
             {
@@ -360,7 +393,18 @@ static RV_t can_processing_data(can_data_t can_rx_data)
               create_hndl_data(can_rx_data, can_slot_setting[i], &data_hndl);
               status = set_can_hndl_data_to_slot(i, data_hndl); 
               //test
-              //HAL_GPIO_TogglePin(LED2_GPIO_Port, LED2_Pin);
+              #ifdef CAN_CTRL_LOG_ENABLE
+              DBG_LOG("","Receive data by time: ID: %x", can_rx_data.msg_id);
+                for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
+                {
+                  DBG_LOG("","[%d]: %x", i, can_rx_data.msg_data[i])
+                }
+              DBG_LOG("","Set data to slot by time: ID: %x", data_hndl.msg_id);
+                for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
+                {
+                  DBG_LOG("","[%d]: %x", i, data_hndl.msg_data[i])
+                }
+              #endif
               //end test
             }else
             {
@@ -423,43 +467,30 @@ static RV_t get_can_hndl_data_from_slot(uint16_t slot_number, can_data_hndl_t *h
   return status;
 }
 
-static void create_msg_for_hndl_data(uint8_t* source, uint8_t* destination, uint8_t start_bit, uint8_t bit_length) 
+void create_msg_for_hndl_data(uint8_t *input_array, uint8_t *output_array, int start_bit, int bit_range) 
 {
-  assert_param(source);
-  assert_param(destination);
-  
-  memcpy(destination, source, CAN_MAX_DATA_LEN);
-
-    uint8_t start_byte = start_bit / 8;
-    uint8_t start_offset = start_bit % 8;
-    uint8_t end_bit = start_bit + bit_length - 1;
-    uint8_t end_byte = end_bit / 8;
-    uint8_t end_offset = end_bit % 8;
-
-    // Clear all byte before start byte 
-    for (uint8_t i = 0; i < start_byte; i++) {
-        destination[i] = 0;
+  for (int i = 0; i < 64; i++) 
+  {
+    int input_index = i / 8;
+    int input_bit = i % 8;
+    int output_index = i / 8;
+    int output_bit = i % 8;
+    if ((input_array[input_index] >> input_bit) & 1) 
+    {
+      if (i >= start_bit && i < start_bit + bit_range) 
+      {
+          output_array[output_index] |= (1 << output_bit);
+      } 
+      else 
+      {
+          output_array[output_index] &= ~(1 << output_bit);
+      }
+    } 
+    else 
+    {
+      output_array[output_index] &= ~(1 << output_bit);
     }
-
-    // cleare byte inside start - end bytes
-    for (uint8_t i = start_byte; i <= end_byte; i++) {
-        if (i == start_byte && i == end_byte) {
-            uint8_t mask = ((1 << bit_length) - 1) << start_offset;
-            destination[i] &= ~mask;
-        } else if (i == start_byte) {
-            uint8_t mask = (1 << start_offset) - 1;
-            destination[i] &= ~mask;
-        } else if (i == end_byte) {
-            uint8_t mask = (1 << (end_offset + 1)) - 1;
-            destination[i] &= mask;
-        } else {
-            destination[i] = 0;
-        }
-    }
-    // clear all byte after end byte
-    for (uint8_t i = end_byte + 1; i < 8; i++) {
-        destination[i] = 0;
-    }
+  }
 }
 
 static void create_hndl_data(can_data_t can_data, can_slot_settings_t can_slot_setting, can_data_hndl_t *hndl_data)
@@ -477,6 +508,7 @@ static void create_hndl_data(can_data_t can_data, can_slot_settings_t can_slot_s
 
 }
 
+
 static bool can_slot_setting_validator(can_slot_settings_t settings)
 { 
   RV_t status = RV_SUCCESS;
@@ -489,14 +521,16 @@ static bool can_slot_setting_validator(can_slot_settings_t settings)
   switch (settings.can_id)
   {
   case CAN_1:
-    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START))
+    // TODO: add fiter to OTW adress
+    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START) || (RV_SUCCESS == otwc_check_responce_id(settings.msg_id)))
     {
       status |= RV_FAILURE;
     }
     break;
 
   case CAN_2:
-    if ((settings.msg_id > CAN_2_ID_END) || (settings.msg_id < CAN_2_ID_START))
+    // TODO: add fiter to OTW adress
+    if ((settings.msg_id > CAN_2_ID_END) || (settings.msg_id < CAN_2_ID_START) || (RV_SUCCESS == otwc_check_responce_id(settings.msg_id)))
     {
       status |= RV_FAILURE;
     }
@@ -653,7 +687,10 @@ RV_t can_ctrl_init(void)
     }
   } while (0);
 
+  #ifdef CAN_CTRL_LOG_ENABLE
   DBG_LOG("","can_ctrl_init");
+  #endif
+
   return status;
 }
 

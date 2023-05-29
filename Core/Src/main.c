@@ -33,6 +33,10 @@
 #include "can_control_mngr.h"
 #include "logs.h"
 #include "lte_gps_control.h"
+
+#include "can_comm_otwc.h"
+
+#include "cli_mngr.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -110,7 +114,8 @@ int main(void)
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
-
+  otwc_init(cann_comm_otwc_cb);
+  cli_mngr_init();
   /* USER CODE END 2 */
 
   /* Init scheduler */

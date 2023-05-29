@@ -23,7 +23,6 @@
 /* USER CODE BEGIN 0 */
 
 #include "string.h"
-
 /* define functions prototypes*/
 
 static RV_t can_queue_init(void);
@@ -105,8 +104,8 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
   {
-    if ((CAN_1_ID_START <= RxHeader.StdId) && (CAN_1_ID_END >= RxHeader.StdId))
-    {
+    //if ((CAN_1_ID_START <= RxHeader.StdId) && (CAN_1_ID_END >= RxHeader.StdId))
+    //{
       can_rx_data.can_id = CAN_1;
       can_rx_data.msg_id = RxHeader.StdId;
       can_rx_data.msg_len = RxHeader.DLC;
@@ -122,10 +121,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
       can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
       xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-    }
-  }else
-  {
-    Error_Handler();
+    //}
   }
 }
 
@@ -141,8 +137,8 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO1, &RxHeader, RxData) == HAL_OK)
   {
-    if ((CAN_2_ID_START <= RxHeader.StdId) && (CAN_2_ID_END >= RxHeader.StdId))
-    {
+    //if ((CAN_2_ID_START <= RxHeader.StdId) && (CAN_2_ID_END >= RxHeader.StdId))
+    //{
       can_rx_data.can_id = CAN_2;
       can_rx_data.msg_id = RxHeader.StdId;
       can_rx_data.msg_len = RxHeader.DLC;
@@ -159,10 +155,7 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
       xQueueSendToFrontFromISR(get_can2RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
       portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-    }
-  }else
-  {
-    Error_Handler();
+    //}
   }
 }
 
@@ -429,7 +422,7 @@ static RV_t can_queue_init(void)
     canSpeedQueueHandle = osMessageQueueNew (CAN_SPEED_QUEUE_LENGHT, sizeof(can_settings_t), &can2RxQueue_attributes);
   
     if ((NULL == canTxQueueHandle) 
-          || (NULL ==can1RxQueueHandle) 
+          || (NULL == can1RxQueueHandle) 
           || (NULL == can2RxQueueHandle)
           || (NULL == canSpeedQueueHandle))
     {
@@ -619,7 +612,6 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
 	}
 
 }
-
 
 RV_t can_set_speed(can_settings_t can_setting)
 {
