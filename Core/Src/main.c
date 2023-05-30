@@ -111,6 +111,10 @@ int main(void)
   can_data_xmtr_init();
   can_ctrl_init();
 
+  if (lte_gps_drv_init()){
+    DBG_LOG("lte_gps_drv_init - is true ", "");
+  }
+
   /* USER CODE END 2 */
 
   /* Init scheduler */

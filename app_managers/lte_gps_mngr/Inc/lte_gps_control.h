@@ -3,43 +3,54 @@
 
 #include "stdbool.h"
 
-#define MODEM_TASK_STACK_SIZE  (1024 * 2)
+#define DBG_AT_CMD 			0 //0 - disable, 1 - enable.
+#define CONNECT_TO_INTERNET 0 //0 - disable, 1 - enable.
+
+#define MODEM_TASK_STACK_SIZE  (1024 * 4)
 #define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityLow
 #define MODEM_TASK_NAME        "modemTask"
 
 #define MAX_MESSAGE_LENGTH 100
 #define NUMBER_OF_ATTEMPTS_WAIT_RESPONCE 10
+#define MODULE_HW_RESET_DELAY_MS 100
 
-#define MODULE_SPLIT_BETWEEN_RESP "\r\r\n"
-#define MODULE_SIGN_AFTER_CMD     "\r\n"
-#define MODULE_TOKEN_BETWEEN_VALUE ":,"
-
+#define MODULE_SPLIT_BETWEEN_RESP      "\r\r\n"
+#define MODULE_SIGN_AFTER_CMD          "\r\n"
+#define MODULE_TOKEN_BETWEEN_VALUE     ":,"
 
 /******** TEST CMD ************/
-#define MODULE_TEST_AT_CMD_PIN "AT+CPIN=?"
-#define MODULE_TEST_AT_CMD_CSQ "AT+CSQ=?"
-#define MODULE_TEST_AT_CMD_CREG "AT+CREG=?"
-#define MODULE_TEST_AT_CMD_CGREG "AT+CGREG=?"
-#define MODULE_TEST_AT_CMD_CGPS "AT+CGPS=?"
-#define MODULE_TEST_AT_CMD_CGPSINFO "AT+CGPSINFO=?"
-#define MODULE_TEST_AT_CMD_CGPSAUTO "AT+CGPSAUTO=?"
-
+#define MODULE_TEST_AT                 "AT"
+#define MODULE_TEST_AT_CMD_PIN         "AT+CPIN=?"
+#define MODULE_TEST_AT_CMD_CSQ         "AT+CSQ=?"
+#define MODULE_TEST_AT_CMD_CREG        "AT+CREG=?"
+#define MODULE_TEST_AT_CMD_CGREG       "AT+CGREG=?"
+#define MODULE_TEST_AT_CMD_CGPS        "AT+CGPS=?"
+#define MODULE_TEST_AT_CMD_CGPSINFO    "AT+CGPSINFO=?"
+#define MODULE_TEST_AT_CMD_CGPSAUTO    "AT+CGPSAUTO=?"
 
 /******** READ CMD ************/
-#define MODULE_READ_AT_CMD_PIN "AT+CPIN?"
-#define MODULE_READ_AT_CMD_CREG "AT+CREG?"
-#define MODULE_READ_AT_CMD_CGREG "AT+CGREG?"
-#define MODULE_READ_AT_CMD_CGPS "AT+CGPS?"
-#define MODULE_READ_AT_CMD_CGPSINFO "AT+CGPSINFO?"
-#define MODULE_READ_AT_CMD_CGPSAUTO "AT+CGPSAUTO?"
+#define MODULE_READ_AT_CMD_PIN         "AT+CPIN?"
+#define MODULE_READ_AT_CMD_CREG        "AT+CREG?"
+#define MODULE_READ_AT_CMD_CGREG       "AT+CGREG?"
+#define MODULE_READ_AT_CMD_CGPS        "AT+CGPS?"
+#define MODULE_READ_AT_CMD_CGPSINFO    "AT+CGPSINFO?"
+#define MODULE_READ_AT_CMD_CGPSAUTO    "AT+CGPSAUTO?"
 
 /******** WRITE CMD ************/
-#define MODULE_WRITE_AT_CMD_PIN "AT+CPIN="
-#define MODULE_WRITE_AT_CMD_CREG "AT+CREG="
-#define MODULE_WRITE_AT_CMD_CGREG "AT+CGREG="
-#define MODULE_WRITE_AT_CMD_CGPS "AT+CGPS="
-#define MODULE_WRITE_AT_CMD_CGPSINFO "AT+CGPSINFO="
-#define MODULE_WRITE_AT_CMD_CGPSAUTO "AT+CGPSAUTO="
+#define MODULE_WRITE_DISABLE_ECHO      "ATE0" // Disable echo mode
+#define MODULE_WRITE_ENABLE_ECHO       "ATE1" // Enable echo mode
+#define MODULE_WRITE_AT_CMD_PIN        "AT+CPIN="
+#define MODULE_WRITE_AT_CMD_CREG       "AT+CREG="
+#define MODULE_WRITE_AT_CMD_CGREG      "AT+CGREG="
+#define MODULE_WRITE_AT_CMD_CGPS       "AT+CGPS="
+#define MODULE_WRITE_AT_CMD_CGPSINFO   "AT+CGPSINFO="
+#define MODULE_WRITE_AT_CMD_CGPSAUTO   "AT+CGPSAUTO="
+
+#define MODULE_WRITE_AT_CMD_CGTCONT        "AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
+#define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD*99***1#"					  //APN call
+
+#define MODULE_WRITE_SWITCH_AT_MODE        "+++"
+#define MODULE_WRITE_SWITCH_DATA_MODE      "ATO"
 
 /******** EXECUTION CMD ************/
 #define MODULE_RESPONSE_READY_TO_WORK  "RDY"
@@ -49,13 +60,10 @@
 #define MODULE_EXECUTION_AT_CMD_CGREG   "AT+CGREG"
 #define MODULE_EXECUTION_AT_CMD_CGPSINFO   "AT+CGPSINFO"
 
-
-
 /******** RESPONSE CMD ************/
 #define MODULE_RESPONSE_OK             "OK"
 #define MODULE_RESPONSE_ERROR          "ERROR"
-
-
+#define MODULE_RESPONSE_CONNECT        "CONNECT"
 
 /******** PIN CODE STATE ************/
 #define MODULE_RESPONSE_STATE_READY       "READY" 	//ME is not pending for any password
@@ -65,10 +73,8 @@
 #define MODULE_RESPONSE_STATE_WAIT_PIN2   "SIM PIN2" //ME is waiting SIM PIN2 to be given
 #define MODULE_RESPONSE_STATE_WAIT_PUK2    "SIM PUK2" //ME is waiting SIM PUK2 to be givenPH-NET PIN – ME is waiting network personalization
 
-
 /********* Default value ************/
 #define MODULE_DEFAULT_VALUE_CMD_CSQ      "+CSQ: 20,0"
-
 
 void lte_modem_enable(void);
 void modemTask(void *argument);

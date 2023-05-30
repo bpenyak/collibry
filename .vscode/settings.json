@@ -2,6 +2,9 @@
   "files.associations": {
     "main.h": "c",
     "freertos.h": "c",
-    "drs.h": "c"
+    "drs.h": "c",
+    "semphr.h": "c",
+    "print_logs.h": "c",
+    "lte_gps_communication.h": "c"
   }
 }
