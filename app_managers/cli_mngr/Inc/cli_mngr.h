@@ -31,7 +31,7 @@ extern "C" {
 #include "usart.h"
 #include "cli.h"
 
-#define CLI_LOGS_ENABLE 1
+#define CLI_DBG_LOG_ENABLE 1
 
 #define CLI_BUFF_SIZE 128
 

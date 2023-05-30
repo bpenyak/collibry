@@ -25,8 +25,8 @@
 /******************************************************************************/ 
 /*                          FUNCTION PROTOTYPES                               */ 
 /******************************************************************************/
-// BSP LED
-int cli_led(int argc, char **argv);
 
+int cli_led(int argc, char **argv);
+int cli_rst(int argc, char **argv);
 
 #endif //CLI_CMD_PRIVATE_H

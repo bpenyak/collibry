@@ -19,7 +19,8 @@ static const cli_cmd_t cmd[] =
 //  CLI_CMD_SET("memerase", cli_mem_erase, "memory erase"),
 //  CLI_CMD_SET("memdeinit", cli_mem_deinit, "memory deinit"),
 // BSP LED
-  CLI_CMD_SET("led", cli_led, "led [set <number, state> | toggle <number> | pat <0, 1, 2>] (number 0, 1) (state 0, 1)"),
+  CLI_CMD_SET("led", cli_led, "led [set <number, state> (number 0, 1, 2) (state 0, 1)"),
+  CLI_CMD_SET("reset", cli_rst, "System reset"),
 // BSP PWM
 //  CLI_CMD_SET("pwm", cli_pwm, "pwm [init <ch, freq> | deinit <ch> | duty <ch, time>] [ch 9,10,11,12,13,14,15,16,17,18,19,20,21] [freq - Hz number] [time - usec]"),
 //  // BSP UART

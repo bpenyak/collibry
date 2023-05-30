@@ -1,14 +1,15 @@
 #include "cli_mngr.h"
 #include <stdarg.h>
 #include "microrl.h"
+#include "cli_cmd.h"
 
 #include "stream_buffer.h" 
-
+#include "string.h"
 
 static uint8_t recv = 0;
 uint8_t tx_data[CLI_BUFF_SIZE] = {0};
 
- StreamBufferHandle_t stream_buffer_ex = NULL;
+StreamBufferHandle_t stream_buffer_ex = NULL;
 
 osThreadId_t cli_TaskHandle;
 /* Definitions for Task */
@@ -40,7 +41,7 @@ static const cli_cmd_t * cli_find_by_name(const char *name);
 /******************************************************************************/
 void usb_cdc_write_str(const char *str)
 {
-  HAL_UART_Transmit_IT(&huart3, str, strlen (str));
+  HAL_UART_Transmit_IT(&huart3, (const uint8_t*)str, strlen (str));
   osDelay (1);
 }
 
@@ -51,11 +52,6 @@ void cli_init(const cli_cmd_t *cmd, size_t count)
   microrl_init (&rl, usb_cdc_write_str);
   microrl_set_execute_callback (&rl, cli_execute_cb);
 
-}
-
-void cli_process(void)
-{
-  microrl_insert_char(&rl, (int)usb_cdc_read_char());
 }
 
 void cli_printf(char *str, ...)
@@ -146,14 +142,6 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
   HAL_UART_Receive_IT(&huart3, &recv, 1);
 }
 
-//void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
-//{
-//  if (huart->Instance == USART3)
-//  {
-//    HAL_UART_Transmit_IT(&huart3, tx_data, strlen(tx_data));
-//  }
-//}
-
 RV_t cli_mngr_init(void)
 {
   RV_t status = RV_FAILURE;
@@ -184,7 +172,10 @@ RV_t cli_mngr_init(void)
     
     status = RV_SUCCESS;
     is_init = true;
-    DBG_LOG("","cli_init");
+
+    #ifdef CLI_DBG_LOG_ENABLE
+      DBG_LOG("","cli_init");
+    #endif
 
   } while (0);
   
@@ -205,7 +196,10 @@ RV_t cli_deinit(void)
 
     status = true;
     is_deinit = true;
-    DBG_LOG("","cli_deinit");
+
+    #ifdef CLI_DBG_LOG_ENABLE
+      DBG_LOG("","cli_deinit");
+    #endif
 
   } while (0);
   
@@ -218,7 +212,10 @@ void cli_Task(void *argument)
   
   uint8_t rx_data = 0;
 
-  DBG_LOG("","cli_task_init");
+  #ifdef CLI_DBG_LOG_ENABLE
+    DBG_LOG("","cli_task_init");
+  #endif
+
   HAL_UART_Receive_IT(&huart3, &recv, 1);
 
   for(;;)
@@ -227,10 +224,13 @@ void cli_Task(void *argument)
     {
       xStreamBufferReceive(stream_buffer_ex, (void *)&rx_data, 1, 0);
       microrl_insert_char(&rl, rx_data);
-      DBG_LOG("","cli_receive %c" , rx_data);
+
+      #ifdef CLI_DBG_LOG_ENABLE
+        DBG_LOG("","cli_receive %c" , rx_data);
+      #endif
+
     }
     osDelay(5);
   }
-  /* USER CODE END StartDefaultTask */
 }
 
