@@ -3,6 +3,8 @@
 
 #include <string.h>
 #include "cli_cmd.h"
+#include "sdram_mngr.h"
+
 /******************************************************************************/ 
 /*                              DEFINES                                       */ 
 /******************************************************************************/
@@ -27,6 +29,8 @@
 /******************************************************************************/
 
 int cli_led(int argc, char **argv);
+int cli_sdram(int argc, char **argv);
 int cli_rst(int argc, char **argv);
+
 
 #endif //CLI_CMD_PRIVATE_H

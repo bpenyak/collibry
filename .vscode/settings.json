@@ -11,6 +11,9 @@
     "cli.h": "c",
     "cli_cmd_private.h": "c",
     "stm32f7xx_hal.h": "c",
-    "usart.h": "c"
+    "usart.h": "c",
+    "stm32f769i_sdram.h": "c",
+    "sdram_mngr.h": "c",
+    "common_types.h": "c"
   }
 }

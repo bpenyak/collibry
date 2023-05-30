@@ -25,7 +25,6 @@
 #include "rtc.h"
 #include "usart.h"
 #include "gpio.h"
-#include "fmc.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -37,6 +36,8 @@
 #include "can_comm_otwc.h"
 
 #include "cli_mngr.h"
+#include "sdram_mngr.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -104,8 +105,6 @@ int main(void)
   MX_UART4_Init();
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
-  MX_USART6_UART_Init();
-  MX_FMC_Init();
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
@@ -115,6 +114,8 @@ int main(void)
   can_data_xmtr_init();
   can_ctrl_init();
   otwc_init(cann_comm_otwc_cb);
+  sdram_mngr_init();
+
   cli_mngr_init();
   /* USER CODE END 2 */
 

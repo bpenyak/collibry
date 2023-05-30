@@ -1,5 +1,6 @@
 #include "cli_cmd_private.h"
 #include "usart.h"
+#include "stdlib.h"
 
 /******************************************************************************/ 
 /*                          PUBLIC FUNCTIONS                                  */ 
@@ -23,6 +24,15 @@ static void led_set(uint8_t led, GPIO_PinState PinState)
   default:
     break;
   }
+}
+
+static void convert_str_to_uint32(char *str, uint32_t *arr) {
+    char *token = strtok(str, ",");
+    int i = 0;
+    while (token != NULL) {
+        arr[i++] = atoi(token);
+        token = strtok(NULL, ",");
+    }
 }
 
 int cli_led(int argc, char **argv)
@@ -53,5 +63,43 @@ int cli_led(int argc, char **argv)
 int cli_rst(int argc, char **argv)
 {
   NVIC_SystemReset();
+	return 0;
+}
+
+int cli_sdram(int argc, char **argv)
+{
+  int16_t led = 0;
+  GPIO_PinState state = GPIO_PIN_RESET;
+  uint32_t data = 0;
+
+  if(!strcmp(argv[0], "set")) 
+  {
+    if(3 == argc) 
+    {
+      data = atoi(argv[2]);
+      sdram_mngr_write_data_32((uint32_t)atoi(argv[1]), &data, strlen(argv[2]));
+
+      DBG_LOG("","Address set: %d", (uint32_t)atoi(argv[1]));
+      DBG_LOG("","Data set: %d", data);
+    }
+  } 
+
+  else if(!strcmp(argv[0], "get")) 
+  {
+    if(3 == argc) 
+    { 
+      sdram_mngr_read_data_32((uint32_t)atoi(argv[1]), &data, atoi(argv[2]));
+
+      DBG_LOG("","Address get: %d", (uint32_t)atoi(argv[1]));
+      DBG_LOG("","Data get: %d", data);
+    }
+  }
+
+  else
+  {
+    return -1;
+  }
+
+
 	return 0;
 }
