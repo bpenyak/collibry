@@ -26,13 +26,20 @@ static void led_set(uint8_t led, GPIO_PinState PinState)
   }
 }
 
-static void convert_str_to_uint32(char *str, uint32_t *arr) {
-    char *token = strtok(str, ",");
-    int i = 0;
-    while (token != NULL) {
-        arr[i++] = atoi(token);
-        token = strtok(NULL, ",");
-    }
+static uint32_t convert_str_to_uint32(char *str, uint32_t *arr) 
+{
+  char buf[strlen(str)];
+  uint16_t i = 0;
+
+  memcpy(buf, str, strlen(str));
+  char *token = strtok(buf, ".");
+    
+  while (token != NULL) {
+      arr[i++] = atoi(token);
+      token = strtok(NULL, ".");
+  }
+
+  return i;
 }
 
 int cli_led(int argc, char **argv)
@@ -66,21 +73,26 @@ int cli_rst(int argc, char **argv)
 	return 0;
 }
 
+
 int cli_sdram(int argc, char **argv)
 {
   int16_t led = 0;
   GPIO_PinState state = GPIO_PIN_RESET;
-  uint32_t data = 0;
+  uint32_t data[128] = {0};
+  uint16_t len = 0;
 
   if(!strcmp(argv[0], "set")) 
   {
     if(3 == argc) 
     {
-      data = atoi(argv[2]);
-      sdram_mngr_write_data_32((uint32_t)atoi(argv[1]), &data, strlen(argv[2]));
+      len = convert_str_to_uint32(argv[2], data);
+      sdram_mngr_write_data_32_dma((uint32_t)atoi(argv[1]), data, len);
 
       DBG_LOG("","Address set: %d", (uint32_t)atoi(argv[1]));
-      DBG_LOG("","Data set: %d", data);
+      for (size_t i = 0; i < len; i++)
+      {
+        DBG_LOG("","Data set: %d", data[i]);
+      }
     }
   } 
 
@@ -88,10 +100,13 @@ int cli_sdram(int argc, char **argv)
   {
     if(3 == argc) 
     { 
-      sdram_mngr_read_data_32((uint32_t)atoi(argv[1]), &data, atoi(argv[2]));
+      sdram_mngr_read_data_32_dma((uint32_t)atoi(argv[1]), data, atoi(argv[2]));
 
       DBG_LOG("","Address get: %d", (uint32_t)atoi(argv[1]));
-      DBG_LOG("","Data get: %d", data);
+      for (size_t i = 0; i < atoi(argv[2]); i++)
+      {
+        DBG_LOG("","Data get: %d", data[i]);
+      }
     }
   }
 

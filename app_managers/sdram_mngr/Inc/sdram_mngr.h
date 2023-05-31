@@ -30,6 +30,8 @@ RV_t sdram_mngr_deinit(void);
 
 RV_t sdram_mngr_read_data_32(uint32_t uwStartAddress, uint32_t *pData, uint32_t uwDataSize);
 RV_t sdram_mngr_write_data_32(uint32_t uwStartAddress, uint32_t *pData, uint32_t uwDataSize);
+RV_t sdram_mngr_read_data_32_dma(uint32_t uwStartAddress, uint32_t *pData, uint32_t uwDataSize);
+RV_t sdram_mngr_write_data_32_dma(uint32_t uwStartAddress, uint32_t *pData, uint32_t uwDataSize);
 
 #ifdef __cplusplus
 }

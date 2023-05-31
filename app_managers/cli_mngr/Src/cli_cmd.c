@@ -21,7 +21,7 @@ static const cli_cmd_t cmd[] =
 // BSP LED
   CLI_CMD_SET("led", cli_led, "led [set <number, state> (number 0, 1, 2) (state 0, 1)"),
   CLI_CMD_SET("reset", cli_rst, "System reset"),
-  CLI_CMD_SET("sdram", cli_sdram, "sdram [set <address, string> | sdram [get <address, lenght>"),
+  CLI_CMD_SET("sdram", cli_sdram, "sdram [set <address, data> | sdram [get <address, lenght>..NOTE: data separator for set commamd is - \".\""),
 // BSP PWM
 //  CLI_CMD_SET("pwm", cli_pwm, "pwm [init <ch, freq> | deinit <ch> | duty <ch, time>] [ch 9,10,11,12,13,14,15,16,17,18,19,20,21] [freq - Hz number] [time - usec]"),
 //  // BSP UART
