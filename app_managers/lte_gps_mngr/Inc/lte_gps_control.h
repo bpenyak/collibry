@@ -39,14 +39,14 @@
 /******** WRITE CMD ************/
 #define MODULE_WRITE_DISABLE_ECHO      "ATE0" // Disable echo mode
 #define MODULE_WRITE_ENABLE_ECHO       "ATE1" // Enable echo mode
-#define MODULE_WRITE_AT_CMD_PIN        "AT+CPIN="
+#define MODULE_WRITE_AT_CMD_PIN        "AT+CPIN=%d"
 #define MODULE_WRITE_AT_CMD_CREG       "AT+CREG="
 #define MODULE_WRITE_AT_CMD_CGREG      "AT+CGREG="
 #define MODULE_WRITE_AT_CMD_CGPS       "AT+CGPS="
 #define MODULE_WRITE_AT_CMD_CGPSINFO   "AT+CGPSINFO="
 #define MODULE_WRITE_AT_CMD_CGPSAUTO   "AT+CGPSAUTO="
 
-#define MODULE_WRITE_AT_CMD_CGTCONT        "AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
+#define MODULE_WRITE_AT_CMD_CGTCONT        "AT+CGDCONT=1,\"IP\",\"internet\""//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
 #define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD*99***1#"					  //APN call
 
 #define MODULE_WRITE_SWITCH_AT_MODE        "+++"
@@ -72,6 +72,14 @@
 #define MODULE_RESPONSE_STATE_WAIT_PHSIM_PIN  "PH-SIM PIN" //ME is waiting phone-to-SIMcard password to be given
 #define MODULE_RESPONSE_STATE_WAIT_PIN2   "SIM PIN2" //ME is waiting SIM PIN2 to be given
 #define MODULE_RESPONSE_STATE_WAIT_PUK2    "SIM PUK2" //ME is waiting SIM PUK2 to be givenPH-NET PIN – ME is waiting network personalization
+
+#define MODULE_WRITE_UNLOCK_PIN_CODE   "AT+CLCK=\"SC\",0,\"%d\""
+
+#define MODULE_WRITE_PIN    			8845 //for "+380938666365 pin-8845"
+#define MODULE_WRITE_PUK 	  			1234
+#define MODULE_WRITE_PHSIM_PIN  		1234
+#define MODULE_WRITE_PIN2   			1234
+#define MODULE_WRITE_PUK2  				1234
 
 /********* Default value ************/
 #define MODULE_DEFAULT_VALUE_CMD_CSQ      "+CSQ: 20,0"

@@ -261,12 +261,77 @@ static bool lte_module_switch_to_DATA_mode(void){
     if( strstr(result, MODULE_RESPONSE_CONNECT) != NULL ){
       ret_val	= true;
     }else{
-      //send PIN code
       ret_val	= false;
     }
   }
   return ret_val;
 }
+
+
+
+static bool lte_module_enter_PIN_code(void){
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  char write_cmd[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+
+  memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
+  if (send_response_at_cmd(MODULE_TEST_AT_CMD_PIN, result, &result_size)){
+    if( strstr(result, MODULE_RESPONSE_STATE_READY) != NULL ){
+      ret_val	= true;
+    }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN) != NULL ){
+      //send PIN code
+    	sprintf(write_cmd, MODULE_WRITE_AT_CMD_PIN, MODULE_WRITE_PIN);
+
+    	if (send_response_at_cmd(write_cmd, result, &result_size)){
+    	    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+    	      printf("PIN CODE IS OK - %d", MODULE_WRITE_PIN);
+
+    	      memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
+    	      sprintf(write_cmd, MODULE_WRITE_UNLOCK_PIN_CODE, MODULE_WRITE_PIN);
+    	      if (send_response_at_cmd(write_cmd, result, &result_size)){
+    	        if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+    	        	printf("PIN CODE UNLOK !!!");
+    	        }else{
+    	        	printf("PIN CODE UNLOK ERROR !!!");
+    	        	for(;;);
+    	        }
+    	      }
+    	      ret_val	= true;
+    	    }else{
+    	      printf("PIN CODE IS ERROR - %d", MODULE_WRITE_PIN);
+    	      for(;;);
+    	      ret_val	= false;
+    	    }
+    	}
+    }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PUK) != NULL ){
+      //send PIN code
+    	printf("PLEASE UNLOK PUK !!!");
+    	for(;;);
+
+    }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PHSIM_PIN) != NULL ){
+      //send PIN code
+      printf("PLEASE UNLOK PHSIM PIN !!!");
+      for(;;);
+
+    }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN2) != NULL ){
+      //send PIN code
+      printf("PLEASE UNLOK PHSIM PIN2 !!!");
+      for(;;);
+
+    }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PUK2) != NULL ){
+      //send PIN code
+      printf("PLEASE UNLOK PHSIM PUK2 !!!");
+      for(;;);
+    }else{
+
+      ret_val	= false;
+    }
+  }
+  return ret_val;
+}
+
+
 
 static bool lte_module_respond(void){
   bool ret_val = false;
@@ -356,31 +421,38 @@ static bool lte_module_call_internet(void){
 
 static bool lte_gsm_connect_to_internet(void){
   
-  bool ret_value = false;
-  
+  bool modem_is_work = false;
+  uint8_t check_times = 0;
+
+  while( (modem_is_work == false) && (check_times < 10)){
+	  check_times ++;
   //Set the Context Identifier = 1
   //Enable internet protocol = IP or PPP
   printf("LTE module enable context identifier - ");
   if(lte_module_set_identefair() == true){
     printf("OK \r\n");
-    ret_value = true;
+    check_times = 0;
     //switch state
   }else{
     printf("ERROR \r\n");
-    return false;
+    osDelay(10000);
+    continue;
   }
   
   //Call Access Point Name
   printf("LTE module call internet - ");
   if(lte_module_call_internet() == true){
     printf("OK \r\n");
+    check_times = 0;
     //switch state
   }else{
     printf("ERROR \r\n");
-    return false;
+    osDelay(10000);
+    continue;
   }
-  
-  return ret_value;
+  modem_is_work = true;
+  }
+  return modem_is_work;
 }
 
 static bool lte_gsm_is_work(void){
@@ -425,6 +497,11 @@ static bool lte_gsm_is_work(void){
   printf("LTE module received signal indication ");
   if(lte_module_check_signal(&rssi, &ber) == true){
     printf(" <rssi> = %d, <ber> = %d \r\n", rssi, ber);
+
+    if(rssi < 1){
+    	continue;
+    }
+
     check_times = 0;
     //switch state
     //continue;
@@ -450,6 +527,9 @@ static bool lte_gsm_is_work(void){
   }
   modem_is_work = true;
   }
+
+  modem_is_work = lte_module_enter_PIN_code();
+
   return modem_is_work;
 }
 
@@ -515,8 +595,6 @@ void modemTask(void *argument)
 	 suspend_lwip_task();
 
 	  MX_USART2_UART_Init();
-
-	  //osDelay(10);
 
 	  TickType_t start = xTaskGetTickCount();
 

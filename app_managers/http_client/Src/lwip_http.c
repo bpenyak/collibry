@@ -14,6 +14,7 @@
 #include "api.h"
 
 #define SEND_DATA_TEST 4000
+#define DELAY_TEST 1000
 
 httpc_connection_t http_settings;
 httpc_state_t *connection;
@@ -220,12 +221,27 @@ void http_post_recv(void){
   
   printf("%s \r\n", request_buffer);
   
+
+  TickType_t start = xTaskGetTickCount();
+
+
   err = netconn_write(conn, request_buffer, strlen(request_buffer), NETCONN_COPY);
   if (err != ERR_OK) {
     netconn_delete(conn);
     return;
   }
   
+
+  TickType_t end = xTaskGetTickCount();
+
+  TickType_t executionTime = end - start;
+
+  int executionTimeMs = executionTime * portTICK_PERIOD_MS;
+
+  printf("Time in ms - %d\r\n", executionTimeMs);
+
+
+
   struct netbuf *response;
   err = netconn_recv(conn, &response);
   if (err != ERR_OK) {
@@ -257,10 +273,10 @@ static void httpc_task(void *param) {
 
 	 if( xSemaphoreTake( http_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE ) {
 
-		osDelay(5000);// * 30);
+		osDelay(DELAY_TEST);// * 30);
 		http_post_recv();
 
-		osDelay(5000);// * 30);
+		osDelay(DELAY_TEST);// * 30);
 		http_get_recv();
     
         xSemaphoreGive( http_lte_sem );
