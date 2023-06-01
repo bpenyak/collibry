@@ -46,7 +46,7 @@ MEMORY
 {
   RAM    (xrw)    : ORIGIN = 0x20000000,   LENGTH = 512K
   FLASH    (rx)    : ORIGIN = 0x8000000,   LENGTH = 2048K
-  SDRAM    (xrw)    : ORIGIN = 0xC0000000,   LENGTH = 32M
+  SDRAM 	(rwxa)  : ORIGIN = 0xC0000000,  LENGTH = 16384K
 }
 
 /* Sections */
@@ -174,6 +174,16 @@ SECTIONS
     . = ALIGN(8);
   } >RAM
 
+  .sdram_section :
+  {
+    . = ALIGN(4);
+    __SDARAM_START__ = .;
+    *(.sdram)
+    *(.sdram*)
+    . = ALIGN(4);
+    __SDRAM_END__ = .;
+  } >SDRAM
+  
   /* Remove information from the compiler libraries */
   /DISCARD/ :
   {
@@ -183,10 +193,4 @@ SECTIONS
   }
 
   .ARM.attributes 0 : { *(.ARM.attributes) }
-  
-  .sdranBlock :
-  {
-    KEEP(*(sdramSection))
-    KEEP(*(sdramSection*))
-  } >SDRAM
 }

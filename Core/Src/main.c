@@ -43,6 +43,9 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+__attribute__((section(".sdram"))) unsigned char myMemoryTest_1[10240];
+
+__attribute__((section(".sdram"))) unsigned char myMemoryTest_2[10240];
 
 /* USER CODE END PTD */
 
@@ -113,13 +116,19 @@ int main(void)
 
   DBG_LOG("Init interfaces ","");
 
-  const volatile static uint32_t test_1 __attribute__ ((section ("sdramSection"))) = {0XBB};
-  const volatile static uint32_t test_2 __attribute__ ((section ("sdramSection"))) = {0XBB};
 
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
   otwc_init(cann_comm_otwc_cb);
+
+  memset(myMemoryTest_1, 0xAB, sizeof(myMemoryTest_1));
+  memset(myMemoryTest_2, 0xAB, sizeof(myMemoryTest_2));
+
+  if(!memcmp(myMemoryTest_1, myMemoryTest_2, sizeof(myMemoryTest_2)))
+  {
+	  DBG_LOG("","SDRAM compare ok! ");
+  }
 
   cli_mngr_init();
   /* USER CODE END 2 */
