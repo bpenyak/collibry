@@ -75,7 +75,7 @@
 
 #define MODULE_WRITE_UNLOCK_PIN_CODE   "AT+CLCK=\"SC\",0,\"%d\""
 
-#define MODULE_WRITE_PIN    			8845 //for "+380938666365 pin-8845"
+#define MODULE_WRITE_PIN    			5924 //for "+380938666365 pin-8845"
 #define MODULE_WRITE_PUK 	  			1234
 #define MODULE_WRITE_PHSIM_PIN  		1234
 #define MODULE_WRITE_PIN2   			1234

@@ -13,7 +13,7 @@
 #include "dns.h"
 #include "api.h"
 
-#define SEND_DATA_TEST 4000
+#define SEND_DATA_TEST 3000
 #define DELAY_TEST 1000
 
 httpc_connection_t http_settings;

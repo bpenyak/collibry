@@ -276,7 +276,7 @@ static bool lte_module_enter_PIN_code(void){
   uint16_t result_size = 0;
 
   memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
-  if (send_response_at_cmd(MODULE_TEST_AT_CMD_PIN, result, &result_size)){
+  if (send_response_at_cmd(MODULE_READ_AT_CMD_PIN, result, &result_size)){
     if( strstr(result, MODULE_RESPONSE_STATE_READY) != NULL ){
       ret_val	= true;
     }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN) != NULL ){
