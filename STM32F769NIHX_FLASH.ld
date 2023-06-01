@@ -46,7 +46,7 @@ MEMORY
 {
   RAM    (xrw)    : ORIGIN = 0x20000000,   LENGTH = 512K
   FLASH    (rx)    : ORIGIN = 0x8000000,   LENGTH = 2048K
-  SDRAM 	(rwxa)  : ORIGIN = 0xC0000000,  LENGTH = 16384K
+  SDRAM 	(rwxa)  : ORIGIN = 0xC0000000,  LENGTH = 32M
 }
 
 /* Sections */
@@ -178,8 +178,8 @@ SECTIONS
   {
     . = ALIGN(4);
     __SDARAM_START__ = .;
-    *(.sdram)
-    *(.sdram*)
+    *(sdram_block)
+    *(sdram_block)
     . = ALIGN(4);
     __SDRAM_END__ = .;
   } >SDRAM

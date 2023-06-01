@@ -43,9 +43,9 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-__attribute__((section(".sdram"))) unsigned char myMemoryTest_1[10240];
+__attribute__((section("sdram_block"))) unsigned char myMemoryTest_1[1048576];
 
-__attribute__((section(".sdram"))) unsigned char myMemoryTest_2[10240];
+__attribute__((section("sdram_block"))) unsigned char myMemoryTest_2[1048576];
 
 /* USER CODE END PTD */
 
