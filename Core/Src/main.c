@@ -25,6 +25,7 @@
 #include "rtc.h"
 #include "usart.h"
 #include "gpio.h"
+#include "fmc.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -93,7 +94,7 @@ int main(void)
   SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
-
+  sdram_mngr_init();
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -105,16 +106,20 @@ int main(void)
   MX_UART4_Init();
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
+  //MX_FMC_Init();
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
 
   DBG_LOG("Init interfaces ","");
+
+  const volatile static uint32_t test_1 __attribute__ ((section ("sdramSection"))) = {0XBB};
+  const volatile static uint32_t test_2 __attribute__ ((section ("sdramSection"))) = {0XBB};
+
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
   otwc_init(cann_comm_otwc_cb);
-  sdram_mngr_init();
 
   cli_mngr_init();
   /* USER CODE END 2 */

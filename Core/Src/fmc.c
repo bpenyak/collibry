@@ -55,13 +55,13 @@ void MX_FMC_Init(void)
   hsdram1.Init.ReadBurst = FMC_SDRAM_RBURST_DISABLE;
   hsdram1.Init.ReadPipeDelay = FMC_SDRAM_RPIPE_DELAY_0;
   /* SdramTiming */
-  SdramTiming.LoadToActiveDelay = 2;
-  SdramTiming.ExitSelfRefreshDelay = 7;
-  SdramTiming.SelfRefreshTime = 4;
-  SdramTiming.RowCycleDelay = 7;
-  SdramTiming.WriteRecoveryTime = 3;
-  SdramTiming.RPDelay = 2;
-  SdramTiming.RCDDelay = 2;
+  SdramTiming.LoadToActiveDelay = 16;
+  SdramTiming.ExitSelfRefreshDelay = 16;
+  SdramTiming.SelfRefreshTime = 16;
+  SdramTiming.RowCycleDelay = 16;
+  SdramTiming.WriteRecoveryTime = 16;
+  SdramTiming.RPDelay = 16;
+  SdramTiming.RCDDelay = 16;
 
   if (HAL_SDRAM_Init(&hsdram1, &SdramTiming) != HAL_OK)
   {
@@ -163,10 +163,10 @@ static void HAL_FMC_MspInit(void){
   PE13   ------> FMC_D10
   */
   /* GPIO_InitStruct */
-  GPIO_InitStruct.Pin = A20_Pin|A19_Pin|FMC_NBL1_Pin|FMC_NBL0_Pin
-                          |A21_Pin|D5_Pin|D6_Pin|D8_Pin
-                          |D11_Pin|D4_Pin|D7_Pin|D9_Pin
-                          |D12_Pin|D10_Pin;
+  GPIO_InitStruct.Pin = A20_Pin|A19_Pin|GPIO_PIN_1|GPIO_PIN_0
+                          |A21_Pin|GPIO_PIN_8|GPIO_PIN_9|GPIO_PIN_11
+                          |GPIO_PIN_14|GPIO_PIN_7|GPIO_PIN_10|GPIO_PIN_12
+                          |GPIO_PIN_15|GPIO_PIN_13;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
@@ -175,9 +175,9 @@ static void HAL_FMC_MspInit(void){
   HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
   /* GPIO_InitStruct */
-  GPIO_InitStruct.Pin = SDNCAS_Pin|SDCLK_Pin|NAND_INT_Pin|FMC_NE3_Pin
-                          |A11_Pin|A13_Pin|A12_Pin|A10_Pin
-                          |A15_Pin|A14_Pin;
+  GPIO_InitStruct.Pin = GPIO_PIN_15|GPIO_PIN_8|NAND_INT_Pin|FMC_NE3_Pin
+                          |GPIO_PIN_1|A13_Pin|GPIO_PIN_2|GPIO_PIN_0
+                          |GPIO_PIN_5|GPIO_PIN_4;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
@@ -186,9 +186,9 @@ static void HAL_FMC_MspInit(void){
   HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
 
   /* GPIO_InitStruct */
-  GPIO_InitStruct.Pin = D2_Pin|FMC_NWE_Pin|D3_Pin|FMC_NOE_Pin
-                          |D1_Pin|D15_Pin|D0_Pin|D14_Pin
-                          |D13_Pin|A17_Pin|A18_Pin|A16_Pin;
+  GPIO_InitStruct.Pin = GPIO_PIN_0|FMC_NWE_Pin|GPIO_PIN_1|FMC_NOE_Pin
+                          |GPIO_PIN_15|GPIO_PIN_10|GPIO_PIN_14|GPIO_PIN_9
+                          |GPIO_PIN_8|A17_Pin|A18_Pin|A16_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
@@ -197,9 +197,9 @@ static void HAL_FMC_MspInit(void){
   HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
 
   /* GPIO_InitStruct */
-  GPIO_InitStruct.Pin = FMC_NBL2_Pin|D27_Pin|D26_Pin|FMC_NBL3_Pin
-                          |D29_Pin|D31_Pin|D28_Pin|D25_Pin
-                          |D30_Pin|D24_Pin;
+  GPIO_InitStruct.Pin = GPIO_PIN_4|GPIO_PIN_3|GPIO_PIN_2|GPIO_PIN_5
+                          |GPIO_PIN_7|GPIO_PIN_10|GPIO_PIN_6|GPIO_PIN_1
+                          |GPIO_PIN_9|GPIO_PIN_0;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
@@ -208,9 +208,9 @@ static void HAL_FMC_MspInit(void){
   HAL_GPIO_Init(GPIOI, &GPIO_InitStruct);
 
   /* GPIO_InitStruct */
-  GPIO_InitStruct.Pin = A0_Pin|A1_Pin|A2_Pin|A3_Pin
-                          |A4_Pin|A5_Pin|A6_Pin|A9_Pin
-                          |A7_Pin|A8_Pin|SDNRAS_Pin;
+  GPIO_InitStruct.Pin = GPIO_PIN_0|GPIO_PIN_1|GPIO_PIN_2|GPIO_PIN_3
+                          |GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_12|GPIO_PIN_15
+                          |GPIO_PIN_13|GPIO_PIN_14|GPIO_PIN_11;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
@@ -219,9 +219,9 @@ static void HAL_FMC_MspInit(void){
   HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
 
   /* GPIO_InitStruct */
-  GPIO_InitStruct.Pin = D23_Pin|D21_Pin|D22_Pin|SDNWE_Pin
-                          |SDNE0_Pin|SDCKE0_Pin|D20_Pin|D17_Pin
-                          |D19_Pin|D16_Pin|D18_Pin;
+  GPIO_InitStruct.Pin = GPIO_PIN_15|GPIO_PIN_13|GPIO_PIN_14|GPIO_PIN_5
+                          |GPIO_PIN_3|GPIO_PIN_2|GPIO_PIN_12|GPIO_PIN_9
+                          |GPIO_PIN_11|GPIO_PIN_8|GPIO_PIN_10;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
@@ -341,30 +341,30 @@ static void HAL_FMC_MspDeInit(void){
   PE13   ------> FMC_D10
   */
 
-  HAL_GPIO_DeInit(GPIOE, A20_Pin|A19_Pin|FMC_NBL1_Pin|FMC_NBL0_Pin
-                          |A21_Pin|D5_Pin|D6_Pin|D8_Pin
-                          |D11_Pin|D4_Pin|D7_Pin|D9_Pin
-                          |D12_Pin|D10_Pin);
+  HAL_GPIO_DeInit(GPIOE, A20_Pin|A19_Pin|GPIO_PIN_1|GPIO_PIN_0
+                          |A21_Pin|GPIO_PIN_8|GPIO_PIN_9|GPIO_PIN_11
+                          |GPIO_PIN_14|GPIO_PIN_7|GPIO_PIN_10|GPIO_PIN_12
+                          |GPIO_PIN_15|GPIO_PIN_13);
 
-  HAL_GPIO_DeInit(GPIOG, SDNCAS_Pin|SDCLK_Pin|NAND_INT_Pin|FMC_NE3_Pin
-                          |A11_Pin|A13_Pin|A12_Pin|A10_Pin
-                          |A15_Pin|A14_Pin);
+  HAL_GPIO_DeInit(GPIOG, GPIO_PIN_15|GPIO_PIN_8|NAND_INT_Pin|FMC_NE3_Pin
+                          |GPIO_PIN_1|A13_Pin|GPIO_PIN_2|GPIO_PIN_0
+                          |GPIO_PIN_5|GPIO_PIN_4);
 
-  HAL_GPIO_DeInit(GPIOD, D2_Pin|FMC_NWE_Pin|D3_Pin|FMC_NOE_Pin
-                          |D1_Pin|D15_Pin|D0_Pin|D14_Pin
-                          |D13_Pin|A17_Pin|A18_Pin|A16_Pin);
+  HAL_GPIO_DeInit(GPIOD, GPIO_PIN_0|FMC_NWE_Pin|GPIO_PIN_1|FMC_NOE_Pin
+                          |GPIO_PIN_15|GPIO_PIN_10|GPIO_PIN_14|GPIO_PIN_9
+                          |GPIO_PIN_8|A17_Pin|A18_Pin|A16_Pin);
 
-  HAL_GPIO_DeInit(GPIOI, FMC_NBL2_Pin|D27_Pin|D26_Pin|FMC_NBL3_Pin
-                          |D29_Pin|D31_Pin|D28_Pin|D25_Pin
-                          |D30_Pin|D24_Pin);
+  HAL_GPIO_DeInit(GPIOI, GPIO_PIN_4|GPIO_PIN_3|GPIO_PIN_2|GPIO_PIN_5
+                          |GPIO_PIN_7|GPIO_PIN_10|GPIO_PIN_6|GPIO_PIN_1
+                          |GPIO_PIN_9|GPIO_PIN_0);
 
-  HAL_GPIO_DeInit(GPIOF, A0_Pin|A1_Pin|A2_Pin|A3_Pin
-                          |A4_Pin|A5_Pin|A6_Pin|A9_Pin
-                          |A7_Pin|A8_Pin|SDNRAS_Pin);
+  HAL_GPIO_DeInit(GPIOF, GPIO_PIN_0|GPIO_PIN_1|GPIO_PIN_2|GPIO_PIN_3
+                          |GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_12|GPIO_PIN_15
+                          |GPIO_PIN_13|GPIO_PIN_14|GPIO_PIN_11);
 
-  HAL_GPIO_DeInit(GPIOH, D23_Pin|D21_Pin|D22_Pin|SDNWE_Pin
-                          |SDNE0_Pin|SDCKE0_Pin|D20_Pin|D17_Pin
-                          |D19_Pin|D16_Pin|D18_Pin);
+  HAL_GPIO_DeInit(GPIOH, GPIO_PIN_15|GPIO_PIN_13|GPIO_PIN_14|GPIO_PIN_5
+                          |GPIO_PIN_3|GPIO_PIN_2|GPIO_PIN_12|GPIO_PIN_9
+                          |GPIO_PIN_11|GPIO_PIN_8|GPIO_PIN_10);
 
   HAL_GPIO_DeInit(GPIOC, FMC_NE1_Pin|FMC_NWAIT_Pin);
 
