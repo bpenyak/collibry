@@ -89,7 +89,7 @@ RV_t sdram_mngr_read_data_32_dma(uint32_t uwStartAddress, uint32_t *pData, uint3
   RV_t status = RV_FAILURE;
   uint8_t read_status = SDRAM_ERROR;
   //read for 32 bytes pieces from sdram
-  read_status = BSP_SDRAM_ReadData( uwStartAddress, pData, uwDataSize);
+  read_status = BSP_SDRAM_ReadData_DMA( uwStartAddress, pData, uwDataSize);
   if (SDRAM_OK == read_status)
   {
     status = RV_SUCCESS;
@@ -103,7 +103,7 @@ RV_t sdram_mngr_write_data_32_dma(uint32_t uwStartAddress, uint32_t *pData, uint
   RV_t status = RV_FAILURE;
   uint8_t write_status = SDRAM_ERROR;
   //write for 32 bytes pieces to sdram
-  write_status = BSP_SDRAM_WriteData( uwStartAddress, pData, uwDataSize);
+  write_status = BSP_SDRAM_WriteData_DMA( uwStartAddress, pData, uwDataSize);
   if (SDRAM_OK == write_status)
   {
     status = RV_SUCCESS;

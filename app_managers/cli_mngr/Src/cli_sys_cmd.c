@@ -86,7 +86,7 @@ int cli_sdram(int argc, char **argv)
     if(3 == argc) 
     {
       len = convert_str_to_uint32(argv[2], data);
-      sdram_mngr_write_data_32_dma((uint32_t)atoi(argv[1]), data, len);
+      sdram_mngr_write_data_32((uint32_t)atoi(argv[1]), data, len);
 
       DBG_LOG("","Address set: %d", (uint32_t)atoi(argv[1]));
       for (size_t i = 0; i < len; i++)
@@ -100,7 +100,7 @@ int cli_sdram(int argc, char **argv)
   {
     if(3 == argc) 
     { 
-      sdram_mngr_read_data_32_dma((uint32_t)atoi(argv[1]), data, atoi(argv[2]));
+      sdram_mngr_read_data_32((uint32_t)atoi(argv[1]), data, atoi(argv[2]));
 
       DBG_LOG("","Address get: %d", (uint32_t)atoi(argv[1]));
       for (size_t i = 0; i < atoi(argv[2]); i++)
