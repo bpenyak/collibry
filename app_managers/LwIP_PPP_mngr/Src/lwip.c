@@ -28,6 +28,7 @@
 #include "semphr.h"
 #include "dns.h"
 #include "ip4_addr.h"
+#include "lwip_http.h"
 
 static ppp_pcb *ppp;
 struct netif pppos_netif;
@@ -43,15 +44,24 @@ ip4_addr_t gw;
 
 bool state_data_mode = 0;
 static TaskHandle_t xHandle = NULL;
+static TaskHandle_t tcp_task_Handle = NULL;
 
 void suspend_lwip_task(void){
-  vTaskSuspend(xHandle);
+  //http_suspend();
   usart_suspend();
+  vTaskSuspend(tcp_task_Handle);
+  vTaskSuspend(xHandle);
 }
 
 void resume_lwip_task(void){
-  usart_resume();
   vTaskResume(xHandle);
+  vTaskResume(tcp_task_Handle);
+  usart_resume();
+  //http_resume();
+}
+
+void send_sys_thread_handle(osThreadId_t sys_thread_id){
+  tcp_task_Handle = (TaskHandle_t)sys_thread_id;
 }
 
 void PppGetTask(void * argument)
@@ -173,7 +183,7 @@ void pppConnect(void)
   ppp = pppos_create(&pppos_netif, ppp_output_cb, ppp_link_status_cb, NULL);
   ppp_set_default(ppp);
 
-  xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", 1024*4, NULL, osPriorityNormal, &xHandle ); //128*20
+  xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", 1024*2, NULL, osPriorityLow, &xHandle ); //128*20
 
   printf("Create PPP_GET_TASK_NAME\r\n");
 
@@ -185,7 +195,7 @@ void pppConnect(void)
 
   for(int i=0;i<40;i++)
   {
-    osDelay(500);
+    osDelay(500); //500
     if (ppp->phase >= PPP_PHASE_RUNNING){
       break;
     }  

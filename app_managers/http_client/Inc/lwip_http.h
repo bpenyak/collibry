@@ -5,6 +5,7 @@
 
 void http_client_init(void);
 void try_http_conn(void);
-
+void http_suspend(void);
+void http_resume(void);
 
 #endif /* LWIP_HTTP_H_ */

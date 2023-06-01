@@ -1383,6 +1383,7 @@ tcp_output(struct tcp_pcb *pcb)
         useg = seg;
         /* unacked list is not empty? */
       } else {
+#if 0
         /* In the case of fast retransmit, the packet should not go to the tail
          * of the unacked queue, but rather somewhere before it. We need to check for
          * this case. -STJ Jul 27, 2004 */
@@ -1393,6 +1394,7 @@ tcp_output(struct tcp_pcb *pcb)
                  TCP_SEQ_LT(lwip_ntohl((*cur_seg)->tcphdr->seqno), lwip_ntohl(seg->tcphdr->seqno))) {
             cur_seg = &((*cur_seg)->next );
           }
+
           seg->next = (*cur_seg);
           (*cur_seg) = seg;
         } else {
@@ -1400,6 +1402,9 @@ tcp_output(struct tcp_pcb *pcb)
           useg->next = seg;
           useg = useg->next;
         }
+#endif
+        useg->next = seg;
+        useg = useg->next;
       }
       /* do not queue empty segments on the unacked list */
     } else {

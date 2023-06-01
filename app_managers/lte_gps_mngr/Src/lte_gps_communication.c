@@ -25,12 +25,17 @@ const osThreadAttr_t usartTask_attributes = {
 uint8_t bGet[BUFF_GET_SIZE] = {0};
 uint16_t g_tail = 0;
 
+void start_uart_dma(void)
+{
+  HAL_UART_Receive_DMA(&huart2, bGet, BUFF_GET_SIZE);
+}
+
 void usart_open(UART_HandleTypeDef * Huart)
 {
   g_Huart = Huart;
   g_qUsart = xQueueCreate( BUFF_GET_SIZE, sizeof( unsigned char ) );
   g_usart_rxTaskHandle = osThreadNew(usart_rxTask, NULL, &usartTask_attributes);
-  HAL_UART_Receive_DMA(&huart2, bGet, BUFF_GET_SIZE);
+  start_uart_dma();
 }
 
 void usart_suspend(void){
@@ -41,6 +46,7 @@ void usart_suspend(void){
 void usart_resume(void){
   vTaskResume(g_usart_rxTaskHandle);
   HAL_UART_DMAResume(&huart2);
+  start_uart_dma();
 }
 
 void usart_close(UART_HandleTypeDef * Huart)
@@ -54,13 +60,13 @@ void usart_rxTask(void * argument)
 {
   for(;;)
   {
-    osDelay(100);
+    osDelay(2); //100
     uint16_t length = BUFF_GET_SIZE - huart2.hdmarx->Instance->NDTR;
     
     while(length - g_tail)
     {
       uint8_t tmp = bGet[g_tail];
-      xQueueSendToBack( g_qUsart, &tmp, 100 );
+      xQueueSendToBack( g_qUsart, &tmp, 50 ); //100
       g_tail++;
       if (g_tail == BUFF_GET_SIZE){
         g_tail = 0;
@@ -93,7 +99,7 @@ uint16_t usart_recv(uint8_t* bArray, uint16_t maxLength)
   uint16_t length = 0;
   while(uxQueueMessagesWaiting(g_qUsart))
   {
-    xQueueReceive( g_qUsart, &tmp, 100 );
+    xQueueReceive( g_qUsart, &tmp, 50 );
     bArray[length] = tmp;
     length++;
     if (length >= maxLength){

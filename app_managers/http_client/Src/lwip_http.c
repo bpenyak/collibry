@@ -8,16 +8,40 @@
 #include "print_logs.h"
 #include "string.h"
 #include "cmsis_os2.h"
+#include "semphr.h"
 #include "http_client.h"
 #include "dns.h"
 #include "api.h"
 
+#define SEND_DATA_TEST 4000
+
 httpc_connection_t http_settings;
 httpc_state_t *connection;
 static const ip_addr_t * dns_addr;
+extern SemaphoreHandle_t http_lte_sem;
+
+#define HTTP_TASK_STACK_SIZE  (1024 * 5)
+#define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
+#define HTTP_TASK_NAME        "httpTask"
+osThreadId_t httpTaskHandle;
+/* Definitions for Task */
+const osThreadAttr_t httpTask_attributes = {
+  .name = HTTP_TASK_NAME,
+  .stack_size = HTTP_TASK_STACK_SIZE,
+  .priority = HTTP_TASK_PRIORITY,
+};
+
 
 void http_post_recv(void);
 void http_get_recv(void);
+
+void http_suspend(void){
+  vTaskSuspend(httpTaskHandle);
+}
+
+void http_resume(void){
+  vTaskSuspend(httpTaskHandle);
+}
 
 static err_t my_http_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err)
 {
@@ -100,6 +124,10 @@ void get_ip_to_connect(const char *site){
 //
 //}
 
+//static int counter = 0;
+
+
+
 void http_get_recv(void){
   
   struct netconn *conn = netconn_new(NETCONN_TCP);
@@ -136,11 +164,16 @@ void http_get_recv(void){
   u16_t length;
   
   netbuf_data(response, (void**)&buffer, &length);
+  buffer[length] = '\0';
   printf("%s", buffer);
   
   netbuf_delete(response);
   netconn_delete(conn);
 }
+
+char request_buffer[SEND_DATA_TEST + 150];
+char data[SEND_DATA_TEST + 150] = {'1'};
+
 
 void http_post_recv(void){
 
@@ -159,18 +192,30 @@ void http_post_recv(void){
     netconn_delete(conn);
     return;
   }
-  const char *data = "{"
-  						"\"userId\": 1,\""
-  						"\"id\": 3,"
-  						"\"title\": \"HI\","
-  						"\"completed\": false"
-  					"}";
+//  char *data = "{"
+//		  	  	  	  	"\"userId\": 1,\""
+//  						"\"id\": 3,"
+//  						"\"title\": \"HI\","
+//  						"\"completed\": false"
+//  				"}";
+
+
+
+  memset(data, '1', SEND_DATA_TEST);
+
+  data[0] = '{';
+  data[1] = '\"';
+
+  data[SEND_DATA_TEST - 2] = '\"';
+  data[SEND_DATA_TEST - 1] = '}';
   
+  //counter ++;
+
   const char *request = "POST /data_dump HTTP/1.1\r\nHost: colibri1.uat.link\r\n"
   						"Content-Type: text/html; charset=utf-8\r\n"
   						"Content-Length: %d\r\n\r\n%s";
   
-  char request_buffer[256];
+
   snprintf(request_buffer, sizeof(request_buffer), request, strlen(data), data);
   
   printf("%s \r\n", request_buffer);
@@ -192,6 +237,8 @@ void http_post_recv(void){
   u16_t length;
   netbuf_data(response, (void**)&buffer, &length);
   
+  buffer[length] = '\0';
+
   printf("%s \r\n", buffer);
   
   netbuf_delete(response);
@@ -203,13 +250,23 @@ static void httpc_task(void *param) {
   printf("\r\n Start __httpc_task__\r\n");
 
   for(;;){
+    //if(counter < 100){
+
+    if (http_lte_sem != NULL ) {
+			//semaphore enable
+
+	 if( xSemaphoreTake( http_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE ) {
+
+		osDelay(5000);// * 30);
+		http_post_recv();
+
+		osDelay(5000);// * 30);
+		http_get_recv();
     
-    osDelay(1000 * 30);
-    http_post_recv();
-    
-    osDelay(1000 * 30);
-    http_get_recv();
-    
+        xSemaphoreGive( http_lte_sem );
+	  }
+    }
+    //}
     printf(" \r\n smtp_serverFound ip - %s  \r\n ", ip4addr_ntoa(dns_addr));
     
     osDelay(60);
@@ -218,8 +275,10 @@ static void httpc_task(void *param) {
 
 void http_client_init(void){
 
-  if (xTaskCreate(httpc_task, "httpc_task", 1024 * 4, NULL, tskIDLE_PRIORITY+1, NULL) != pdPASS) {
-    for(;;){} /* error */
+  //create LTE task
+  httpTaskHandle = osThreadNew(httpc_task, NULL, &httpTask_attributes);
+  if (httpTaskHandle == NULL){
+	  for(;;){} /* error */
   }
 
   init_dns();

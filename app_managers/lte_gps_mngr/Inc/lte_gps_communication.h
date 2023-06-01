@@ -27,5 +27,6 @@ void usart_rxTask(void * argument);
 HAL_StatusTypeDef send_at_command(const char* at_cmd, uint16_t len_cmd);
 void usart_suspend(void);
 void usart_resume(void);
+void start_uart_dma(void);
 
 #endif /* _LTE_GPS_COMMUNICATION_ */

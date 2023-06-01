@@ -41,6 +41,7 @@ void pppCreate(void);
 void pppDisconnect(void);
 void suspend_lwip_task(void);
 void resume_lwip_task(void);
+void send_sys_thread_handle(osThreadId_t sys_thread_id);
 #if !WITH_RTOS
 /* USER CODE BEGIN 1 */
 /* Function defined in lwip.c to:
