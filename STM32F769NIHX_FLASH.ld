@@ -174,7 +174,7 @@ SECTIONS
     . = ALIGN(8);
   } >RAM
 
-  .sdram_section :
+  .sdram_section (NOLOAD) :
   {
     . = ALIGN(4);
     __SDARAM_START__ = .;
