@@ -38,12 +38,12 @@ void usart_open(UART_HandleTypeDef * Huart)
   start_uart_dma();
 }
 
-void suspend_usart_task(void){
+void usart_suspend(void){
   HAL_UART_DMAPause(&huart2);
   vTaskSuspend(g_usart_rxTaskHandle);
 }
 
-void resume_usart_task(void){
+void usart_resume(void){
   vTaskResume(g_usart_rxTaskHandle);
   HAL_UART_DMAResume(&huart2);
   start_uart_dma();
