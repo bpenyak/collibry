@@ -539,7 +539,7 @@ void modemTask(void *argument)
 {
   printf("Start Task MODEM LTE \r\n");
 
-  uint8_t at_recv[MAX_NMEA_MESSAGE_LENGTH * 2] = {0};
+  uint8_t at_recv[MAX_NMEA_MESSAGE_LENGTH] = {0};
   
   uint16_t at_recv_length = 0;
 

@@ -13,7 +13,7 @@
 #include "dns.h"
 #include "api.h"
 
-#define SEND_DATA_TEST 3000
+#define SEND_DATA_TEST 2000
 #define DELAY_TEST 2000
 
 httpc_connection_t http_settings;
@@ -21,7 +21,7 @@ httpc_state_t *connection;
 static const ip_addr_t * dns_addr;
 extern SemaphoreHandle_t http_lte_sem;
 
-#define HTTP_TASK_STACK_SIZE  (1024 * 5)
+#define HTTP_TASK_STACK_SIZE  (1024 * 6)
 #define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
 #define HTTP_TASK_NAME        "httpTask"
 osThreadId_t httpTaskHandle;

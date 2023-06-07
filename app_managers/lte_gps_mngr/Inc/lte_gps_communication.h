@@ -6,7 +6,7 @@
 #include "stdbool.h"
 #include "stdint.h"
 
-#define USART_TASK_STACK_SIZE  (1024 * 2)
+#define USART_TASK_STACK_SIZE  (1024 * 3)
 #define USART_TASK_PRIORITY    (osPriority_t) osPriorityLow
 #define USART_TASK_NAME        "usart_rxTask"
 #define RX_BUFFER_SIZE	       100 * 2
@@ -25,6 +25,7 @@ bool usart_send(uint8_t* bArray, int size_bArray);
 uint16_t usart_recv(uint8_t* bArray, uint16_t maxLength);
 void usart_rxTask(void * argument);
 HAL_StatusTypeDef send_at_command(const char* at_cmd, uint16_t len_cmd);
+
 void usart_suspend(void);
 void usart_resume(void);
 void start_uart_dma(void);
