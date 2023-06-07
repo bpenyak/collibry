@@ -11,11 +11,16 @@
 #include "string.h"
 #include "lwip.h"
 #include "lwip_http.h"
+#include "minmea.h"
+
 
 /* Start/Stop GPS session for cmd CGPS */
 
 #define SWITCH_POINT_LONG 1000000
 #define SWITCH_POINT_SHORT 1000000
+
+static gps_data_t frame = {0};
+static gps_pars_data_t gps_data = {0};
 
 typedef enum {
   GPS_SESSION_OFF = 0,
@@ -50,6 +55,8 @@ const osThreadAttr_t modemTask_attributes = {
 
 static bool send_response_at_raw (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size);
 static bool send_response_at_cmd (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size);
+static bool get_gps_raw_data_nmea(uint8_t* raw_data, lte_gps_info_t gps_data_type);
+static bool stop_gps_raw_data_nmea(void);
 
 static int isDigit(char ch) {
   return ch >= '0' && ch <= '9';
@@ -602,8 +609,12 @@ void modemTask(void *argument)
 	  //if(send_at_command(MODULE_WRITE_SWITCH_AT_MODE, 3) == HAL_OK){
 	  //if(HAL_UART_Transmit(&huart2, (uint8_t*)MODULE_WRITE_SWITCH_AT_MODE, 3, 1000) == HAL_OK){
 
-		get_gps_raw_data(at_recv, &at_recv_length);
-		printf("GPS raw data - %s", at_recv);
+		//get_gps_raw_data(at_recv, &at_recv_length);
+
+    get_gps_raw_data_nmea(at_recv, LTE_GPS_ALL);
+    DBG_ERR(" ", "GPS raw data - %s", at_recv);
+    gps_data_parser(at_recv, &frame, &gps_data);
+		
 
 	  lte_module_switch_to_DATA_mode();
 	  // send_at_command(MODULE_WRITE_SWITCH_DATA_MODE"\r\n", 6);
@@ -752,3 +763,344 @@ bool lte_gps_drv_get_state(void){
   return ret_val;
 }
 
+#define INDENT_SPACES "gps_pars_dt"
+
+
+static bool get_gps_raw_data_nmea(uint8_t* raw_data, lte_gps_info_t gps_data_type)
+{
+  bool send_status = false;
+
+  if(raw_data == NULL){
+    return false;
+  }
+
+  bool ret_val = false;
+  char result[MAX_NMEA_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+
+  memset(raw_data, 0, strlen(raw_data));
+
+  switch (gps_data_type)
+  {
+  case LTE_GPS_GPGGA:
+    send_status = send_response_at_cmd(MODULE_GPS_CONFIG_GPGGA, result, &result_size);
+    break;
+
+  case LTE_GPS_GPRMC:
+    send_status = send_response_at_cmd(MODULE_GPS_CONFIG_GPRMC, result, &result_size);
+    break;
+
+  case LTE_GPS_ALL:
+    send_status = send_response_at_cmd(MODULE_GPS_CONFIG_ALL, result, &result_size);
+    break;
+
+
+  default:
+    break;
+  }
+
+    if (send_status){
+      if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+        memcpy(raw_data, result, result_size);
+        ret_val = true;
+      }
+    }
+
+  stop_gps_raw_data_nmea();
+  return ret_val;
+}
+
+static bool stop_gps_raw_data_nmea(void){
+
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  
+  if (send_response_at_cmd(MODULE_GPS_NMEA_STOP, result, &result_size)){
+    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+      ret_val = true;
+    }
+  }
+  return ret_val;
+}
+
+
+int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
+{
+        //printf("%s", line);
+        switch (minmea_sentence_id(line, false)) 
+        {
+            case MINMEA_SENTENCE_RMC: {
+                struct minmea_sentence_rmc frame;
+                if (minmea_parse_rmc(&frame, line)) 
+                {
+                  #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxRMC: raw coordinates and speed: (%d/%d,%d/%d) %d/%d\n",
+                            frame.latitude.value, frame.latitude.scale,
+                            frame.longitude.value, frame.longitude.scale,
+                            frame.speed.value, frame.speed.scale);
+                    printf(INDENT_SPACES "$xxRMC fixed-point coordinates and speed scaled to three decimal places: (%d,%d) %d\n",
+                            minmea_rescale(&frame.latitude, 1000),
+                            minmea_rescale(&frame.longitude, 1000),
+                            minmea_rescale(&frame.speed, 1000));
+                    printf(INDENT_SPACES "$xxRMC floating point degree coordinates and speed: (%f,%f) %f\n",
+                            minmea_tocoord(&frame.latitude),
+                            minmea_tocoord(&frame.longitude),
+                            minmea_tofloat(&frame.speed));
+                  #endif
+                    memcpy(&gps_data->rmc_data, &frame, sizeof(struct minmea_sentence_rmc));
+                    gps_data->rmc_data.valid = true;
+                }
+                else {
+                  #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxRMC sentence is not parsed\n");
+                  #endif
+                    gps_data->rmc_data.valid = false;
+                }
+            } break;
+
+            case MINMEA_SENTENCE_GGA: {
+                struct minmea_sentence_gga frame;
+                if (minmea_parse_gga(&frame, line)) {
+                  #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxGGA: fix quality: %d\n", frame.fix_quality);
+                  #endif
+                    memcpy(&gps_data->gga_data, &frame, sizeof(struct minmea_sentence_gga));
+                    gps_data->gga_data.valid = true;
+                }
+                else {
+                  #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxGGA sentence is not parsed\n");
+                  #endif
+                    gps_data->gga_data.valid = false;
+                }
+            } break;
+
+            case MINMEA_SENTENCE_GST: {
+                struct minmea_sentence_gst frame;
+                if (minmea_parse_gst(&frame, line)) {
+                  #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxGST: raw latitude,longitude and altitude error deviation: (%d/%d,%d/%d,%d/%d)\n",
+                            frame.latitude_error_deviation.value, frame.latitude_error_deviation.scale,
+                            frame.longitude_error_deviation.value, frame.longitude_error_deviation.scale,
+                            frame.altitude_error_deviation.value, frame.altitude_error_deviation.scale);
+                    printf(INDENT_SPACES "$xxGST fixed point latitude,longitude and altitude error deviation"
+                           " scaled to one decimal place: (%d,%d,%d)\n",
+                            minmea_rescale(&frame.latitude_error_deviation, 10),
+                            minmea_rescale(&frame.longitude_error_deviation, 10),
+                            minmea_rescale(&frame.altitude_error_deviation, 10));
+                    printf(INDENT_SPACES "$xxGST floating point degree latitude, longitude and altitude error deviation: (%f,%f,%f)",
+                            minmea_tofloat(&frame.latitude_error_deviation),
+                            minmea_tofloat(&frame.longitude_error_deviation),
+                            minmea_tofloat(&frame.altitude_error_deviation));
+                  #endif
+                  memcpy(&gps_data->gst_data, &frame, sizeof(struct minmea_sentence_gst));
+                  gps_data->gst_data.valid = true;
+                }
+                else {
+                  #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxGST sentence is not parsed\n");
+                  #endif
+                    gps_data->gst_data.valid = false;
+                }
+            } break;
+
+            case MINMEA_SENTENCE_GSV: {
+                struct minmea_sentence_gsv frame;
+                if (minmea_parse_gsv(&frame, line)) {
+                  #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxGSV: message %d of %d\n", frame.msg_nr, frame.total_msgs);
+                    printf(INDENT_SPACES "$xxGSV: satellites in view: %d\n", frame.total_sats);
+                    for (int i = 0; i < 4; i++)
+                        printf(INDENT_SPACES "$xxGSV: sat nr %d, elevation: %d, azimuth: %d, snr: %d dbm\n",
+                            frame.sats[i].nr,
+                            frame.sats[i].elevation,
+                            frame.sats[i].azimuth,
+                            frame.sats[i].snr);
+                  #endif
+                    memcpy(&gps_data->gsv_data, &frame, sizeof(struct minmea_sentence_gsv));
+                    gps_data->gsv_data.valid = true;
+                }
+                else {
+                  #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxGSV sentence is not parsed\n");
+                  #endif
+                    gps_data->gsv_data.valid = false;
+                }
+            } break;
+
+            case MINMEA_SENTENCE_VTG: {
+               struct minmea_sentence_vtg frame;
+               if (minmea_parse_vtg(&frame, line)) {
+                #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxVTG: true track degrees = %f\n",
+                           minmea_tofloat(&frame.true_track_degrees));
+                    printf(INDENT_SPACES "        magnetic track degrees = %f\n",
+                           minmea_tofloat(&frame.magnetic_track_degrees));
+                    printf(INDENT_SPACES "        speed knots = %f\n",
+                            minmea_tofloat(&frame.speed_knots));
+                    printf(INDENT_SPACES "        speed kph = %f\n",
+                            minmea_tofloat(&frame.speed_kph));
+                #endif
+                    memcpy(&gps_data->vtg_data, &frame, sizeof(struct minmea_sentence_vtg));
+                    gps_data->vtg_data.valid = true;
+
+               }
+               else {
+                #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxVTG sentence is not parsed\n");
+                #endif
+                    gps_data->vtg_data.valid = false;
+               }
+            } break;
+
+            case MINMEA_SENTENCE_ZDA: {
+                struct minmea_sentence_zda frame;
+                if (minmea_parse_zda(&frame, line)) {
+                  #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxZDA: %d:%d:%d %02d.%02d.%d UTC%+03d:%02d\n",
+                           frame.time.hours,
+                           frame.time.minutes,
+                           frame.time.seconds,
+                           frame.date.day,
+                           frame.date.month,
+                           frame.date.year,
+                           frame.hour_offset,
+                           frame.minute_offset);
+                  #endif
+                    memcpy(&gps_data->zda_data, &frame, sizeof(struct minmea_sentence_zda));
+                    gps_data->zda_data.valid = true;
+                }
+                else {
+                  #ifdef LTE_LOG_ENABLE
+                    printf(INDENT_SPACES "$xxZDA sentence is not parsed\n");
+                  #endif
+                    gps_data->zda_data.valid = false;
+                }
+            } break;
+
+            case MINMEA_INVALID: {
+              #ifdef LTE_LOG_ENABLE
+                printf(INDENT_SPACES "$xxxxx sentence is not valid\n");
+              #endif
+            } break;
+
+            default: {
+              #ifdef LTE_LOG_ENABLE
+                printf(INDENT_SPACES "$xxxxx sentence is not parsed\n");
+              #endif
+            } break;
+        }
+
+    return 0;
+}
+
+RV_t fill_dir_indicatros(uint8_t *inp, gps_pars_data_t *gps_data_parse)
+{
+  RV_t status = RV_FAILURE;
+
+  do
+  {
+    if(NULL == gps_data_parse)
+    {
+      break;
+    }
+    
+
+    if (NULL != strstr(inp, IND_NORD))
+    {
+      gps_data_parse->ns_type = INDICATOR_N;
+      status = RV_FAILURE;
+    }
+    else if (NULL != strstr(inp, IND_SOUTH))
+    {
+      gps_data_parse->ns_type = INDICATOR_S;
+      status = RV_FAILURE;
+    }
+
+    if (NULL != strstr(inp, IND_WEST))
+    {
+      gps_data_parse->ew_type = INDICATOR_W;
+      status = RV_FAILURE;
+    }
+    else if (NULL != strstr(inp, IND_EAST))
+    {
+      gps_data_parse->ew_type = INDICATOR_E;
+      status = RV_FAILURE;
+    }
+
+  } while (0);
+  
+  return 0;
+}
+
+RV_t fill_gps_data(uint8_t *inp, gps_data_t *gps_data, gps_pars_data_t *gps_data_parse)
+{
+  RV_t status = RV_FAILURE;
+  do
+  {
+    if ((NULL == gps_data) || (NULL == gps_data_parse))
+    {
+      break;
+    }
+    
+    if (true == gps_data->gga_data.valid)
+    {
+      gps_data_parse->latitude = minmea_tocoord(&gps_data->gga_data.latitude);
+      gps_data_parse->longitude = minmea_tocoord(&gps_data->gga_data.longitude);
+      gps_data_parse->altitude = minmea_tofloat(&gps_data->gga_data.altitude);
+      fill_dir_indicatros(inp, gps_data_parse);
+      status = RV_SUCCESS;
+     }
+
+    if (true == gps_data->rmc_data.valid)
+    {
+      gps_data_parse->latitude = minmea_tocoord(&gps_data->rmc_data.latitude);
+      gps_data_parse->longitude = minmea_tocoord(&gps_data->rmc_data.longitude);
+      fill_dir_indicatros(inp, gps_data_parse);
+
+    	gps_data_parse->speed = minmea_tofloat(&gps_data->rmc_data.speed);
+      gps_data_parse->course = minmea_tofloat(&gps_data->rmc_data.course);
+      minmea_gettime(&gps_data_parse->ts, &gps_data->rmc_data.date, &gps_data->rmc_data.time);
+      status = RV_SUCCESS;
+    }
+    
+  } while (0);
+
+  return 0;
+}
+
+RV_t gps_data_parser(uint8_t *inp, gps_data_t *gps_data, gps_pars_data_t *gps_data_parse)
+{  
+  RV_t status = RV_FAILURE;
+
+  uint8_t temp_data[MAX_MESSAGE_LENGTH] = {0};
+  char *cpy_data = NULL;
+
+  cpy_data = strstr(inp, GPS_GPGGA_HEAD);
+  if (NULL != cpy_data)
+  {
+    for (size_t i = 0; *cpy_data != '\r'; i++)
+    {
+      temp_data[i] = *cpy_data;
+      cpy_data++;
+    }
+    fill_gps_frame(temp_data, gps_data);
+  }
+  
+  cpy_data = strstr(inp, GPS_GPRMC_HEAD);
+  if (NULL != cpy_data)
+  {
+    memset(temp_data, 0, sizeof(temp_data));
+    for (size_t i = 0; *cpy_data != '\r'; i++)
+    {
+      temp_data[i] = *cpy_data;
+      cpy_data++;
+    }
+    fill_gps_frame(temp_data, gps_data);
+  }
+
+  fill_gps_data(inp, gps_data, gps_data_parse);
+
+  return status;
+}

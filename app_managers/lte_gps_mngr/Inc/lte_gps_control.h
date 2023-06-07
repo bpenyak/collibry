@@ -2,7 +2,15 @@
 #define __LTE_GPS_CONROL_H__
 
 #include "stdbool.h"
+#include "logs.h"
+#include "minmea.h"
+#include <time.h>
+#include <ctype.h>
+#include <stdint.h>
+#include <math.h>
+#include "common_types.h"
 
+//#define LTE_LOG_ENABLE  1
 #define DBG_AT_CMD 			1 //0 - disable, 1 - enable.
 #define CONNECT_TO_INTERNET 1 //0 - disable, 1 - enable.
 
@@ -10,7 +18,10 @@
 #define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
 #define MODEM_TASK_NAME        "modemTask"
 
-#define MAX_MESSAGE_LENGTH 100
+//#define MAX_MESSAGE_LENGTH 100 * 2
+#define MAX_MESSAGE_LENGTH 160
+//#define MAX_NMEA_MESSAGE_LENGTH 100 * 2
+#define MAX_NMEA_MESSAGE_LENGTH 160
 #define NUMBER_OF_ATTEMPTS_WAIT_RESPONCE 10
 #define MODULE_HW_RESET_DELAY_MS 100
 
@@ -83,6 +94,65 @@
 
 /********* Default value ************/
 #define MODULE_DEFAULT_VALUE_CMD_CSQ      "+CSQ: 20,0"
+#define MODULE_GPS_CONFIG_GPGGA           "AT+CGPSINFOCFG=20,1"
+#define MODULE_GPS_CONFIG_GPRMC           "AT+CGPSINFOCFG=30,2"
+#define MODULE_GPS_CONFIG_ALL             "AT+CGPSINFOCFG=10,3"
+#define MODULE_GPS_NMEA_STOP              "AT+CGPSINFOCFG=0,0"
+
+typedef enum 
+{
+  LTE_GPS_GPGGA = 0,
+  LTE_GPS_GPRMC,
+  LTE_GPS_ALL,
+}lte_gps_info_t;
+
+typedef struct 
+{
+  struct minmea_sentence_rmc  rmc_data;
+  struct minmea_sentence_gbs  gbs_data;
+  struct minmea_sentence_gga  gga_data;
+  struct minmea_sentence_gll  gll_data;
+  struct minmea_sentence_gst  gst_data;
+  struct minmea_sentence_gsa  gsa_data;
+  struct minmea_sentence_gsv  gsv_data;
+  struct minmea_sentence_vtg  vtg_data;
+  struct minmea_sentence_zda  zda_data;
+}gps_data_t;
+
+
+
+#define IND_NORD    "N"
+#define IND_SOUTH   "S"
+#define IND_EAST    "E"
+#define IND_WEST    "W"
+#define IND_UNDEF   " "
+
+#define GPS_GPGGA_HEAD  "$GPGGA"
+#define GPS_GPRMC_HEAD  "$GPRMC"  
+
+
+typedef enum
+{
+  INDICATOR_UNDEF = 0,
+  INDICATOR_N,
+  INDICATOR_S,
+  INDICATOR_E,
+  INDICATOR_W,
+}gps_indicator_type_t;
+
+typedef struct
+{
+  float latitude;
+  gps_indicator_type_t ns_type;
+  float longitude;
+  gps_indicator_type_t ew_type;
+  struct timespec ts;
+  float altitude;
+  float speed;
+  float course;
+
+}gps_pars_data_t;
+
 
 void lte_modem_enable(void);
 void modemTask(void *argument);
@@ -98,6 +168,7 @@ bool lte_gps_drv_disconnect(void);
 bool lte_gps_drv_send(void);
 bool lte_gps_drv_get_state(void);
 
+RV_t gps_data_parser(uint8_t *inp, gps_data_t *gps_data, gps_pars_data_t *gps_data_parse);
 
 #endif /* __LTE_GPS_CONROL_H__ */
 

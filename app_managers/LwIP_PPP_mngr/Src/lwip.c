@@ -183,7 +183,7 @@ void pppConnect(void)
   ppp = pppos_create(&pppos_netif, ppp_output_cb, ppp_link_status_cb, NULL);
   ppp_set_default(ppp);
 
-  xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", 1024*2, NULL, osPriorityLow, &xHandle ); //128*20
+  xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", 1024*3, NULL, osPriorityLow, &xHandle ); //128*20
 
   printf("Create PPP_GET_TASK_NAME\r\n");
 

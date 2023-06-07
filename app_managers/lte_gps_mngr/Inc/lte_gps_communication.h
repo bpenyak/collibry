@@ -6,10 +6,11 @@
 #include "stdbool.h"
 #include "stdint.h"
 
-#define USART_TASK_STACK_SIZE  (1024 * 2)
+#define USART_TASK_STACK_SIZE  (1024 * 3)
 #define USART_TASK_PRIORITY    (osPriority_t) osPriorityLow
 #define USART_TASK_NAME        "usart_rxTask"
-#define RX_BUFFER_SIZE	       100
+//#define RX_BUFFER_SIZE	       100 * 2
+#define RX_BUFFER_SIZE	       160
 
 typedef struct recv_buff_cmd
 {
