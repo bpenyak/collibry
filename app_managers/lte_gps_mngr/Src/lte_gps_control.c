@@ -806,7 +806,7 @@ static bool get_gps_raw_data_nmea(uint8_t* raw_data, lte_gps_info_t gps_data_typ
       }
     }
 
-  stop_gps_raw_data_nmea();
+  //stop_gps_raw_data_nmea();
   return ret_val;
 }
 
