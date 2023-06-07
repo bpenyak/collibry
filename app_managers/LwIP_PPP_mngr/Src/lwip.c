@@ -10,8 +10,8 @@
   ******************************************************************************
   */
   
-/* Includes ------------------------------------------------------------------*/
 #include "lwip.h"
+/* Includes ------------------------------------------------------------------*/
 #include "lwip/init.h"
 #include "lwip/netif.h"
 #if defined ( __CC_ARM )  /* MDK ARM Compiler */
@@ -181,7 +181,7 @@ void pppConnect(void)
   ppp = pppos_create(&pppos_netif, ppp_output_cb, ppp_link_status_cb, NULL);
   ppp_set_default(ppp);
 
-  xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", 1024*3, NULL, osPriorityLow, &xHandle ); //128*20
+  xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", 1024*3, NULL, osPriorityLow, &ppp_task_handle ); //128*20
 
   printf("Create PPP_GET_TASK_NAME\r\n");
 
