@@ -895,8 +895,10 @@ void modemTask(void *argument)
 {
   printf("Start Task MODEM LTE \r\n");
 
-  uint8_t at_recv[MAX_NMEA_MESSAGE_LENGTH] = {0};
-  
+  //modem_state_machine();
+
+
+  uint8_t at_recv[MAX_MESSAGE_LENGTH] = {0};
   uint16_t at_recv_length = 0;
 
   http_lte_sem = xSemaphoreCreateMutex();
@@ -942,59 +944,51 @@ void modemTask(void *argument)
   {
 
   if (http_lte_sem != NULL ) {
-	        //semaphore enable
+            //semaphore enable
 
-	 if( xSemaphoreTake( http_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE ) {
+    if( xSemaphoreTake( http_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE ) {
 
-	 HAL_UART_AbortReceive(&huart2);
-	 HAL_UART_DMAPause(&huart2);
-	 HAL_UART_DMAStop(&huart2);
-	 HAL_UART_DeInit(&huart2);
+    HAL_UART_AbortReceive(&huart2);
+    HAL_UART_DMAPause(&huart2);
+    HAL_UART_DMAStop(&huart2);
+    HAL_UART_DeInit(&huart2);
 
-	 suspend_lwip_task();
+    suspend_lwip();
 
-	  MX_USART2_UART_Init();
+      MX_USART2_UART_Init();
 
-	  TickType_t start = xTaskGetTickCount();
+      TickType_t start = xTaskGetTickCount();
 
-	  if(lte_module_switch_to_AT_mode()){
-	  //if(send_at_command(MODULE_WRITE_SWITCH_AT_MODE, 3) == HAL_OK){
-	  //if(HAL_UART_Transmit(&huart2, (uint8_t*)MODULE_WRITE_SWITCH_AT_MODE, 3, 1000) == HAL_OK){
+      if(lte_module_switch_to_AT_mode()){
+      //if(send_at_command(MODULE_WRITE_SWITCH_AT_MODE, 3) == HAL_OK){
+      //if(HAL_UART_Transmit(&huart2, (uint8_t*)MODULE_WRITE_SWITCH_AT_MODE, 3, 1000) == HAL_OK){
 
-    // get_gps_raw_data_nmea(at_recv, LTE_GPS_GPRMC);
-    // DBG_ERR("","GPS raw data - %s", at_recv);
-    // stop_gps_raw_data_nmea();
-    // gps_data_parser(at_recv, &frame, &gps_data);
+      // get_gps_raw_data(at_recv, &at_recv_length);
+      // printf("GPS raw data - %s", at_recv);
+      get_gps_raw_data_nmea(at_recv, LTE_GPS_ALL);
+      DBG_ERR("","GPS raw data - %s", at_recv);
+      gps_data_parser(at_recv, &frame, &gps_data);
+      
+      lte_module_switch_to_DATA_mode();
+      // send_at_command(MODULE_WRITE_SWITCH_DATA_MODE"\r\n", 6);
+      //HAL_UART_Transmit(&huart2, (uint8_t*)MODULE_WRITE_SWITCH_DATA_MODE, 6, 1000);
+      }
 
-    // get_gps_raw_data_nmea(at_recv, LTE_GPS_GPGGA);
-    // DBG_ERR("","GPS raw data - %s", at_recv);
-    // stop_gps_raw_data_nmea();
-    // gps_data_parser(at_recv, &frame, &gps_data);
+      osDelay(10);
 
-    get_gps_raw_data_nmea(at_recv, LTE_GPS_ALL);
-    DBG_ERR("","GPS raw data - %s", at_recv);
-    gps_data_parser(at_recv, &frame, &gps_data);
+      TickType_t end = xTaskGetTickCount();
 
-	  lte_module_switch_to_DATA_mode();
-	  // send_at_command(MODULE_WRITE_SWITCH_DATA_MODE"\r\n", 6);
-	  //HAL_UART_Transmit(&huart2, (uint8_t*)MODULE_WRITE_SWITCH_DATA_MODE, 6, 1000);
-	  }
-
-	  osDelay(10);
-
-	  TickType_t end = xTaskGetTickCount();
-
-	  resume_lwip_task();
+      resume_lwip();
 
 
-	  TickType_t executionTime = end - start;
+      TickType_t executionTime = end - start;
 
-	  int executionTimeMs = executionTime * portTICK_PERIOD_MS;
+      int executionTimeMs = executionTime * portTICK_PERIOD_MS;
 
-	  printf("Time in ms - %d\r\n", executionTimeMs);
-  
-       xSemaphoreGive( http_lte_sem );
-	 }
+      printf("Time in ms - %d\r\n", executionTimeMs);
+
+        xSemaphoreGive( http_lte_sem );
+    }
   }
 
   printf(" Wait 5sec. \r\n");
@@ -1165,7 +1159,7 @@ static bool get_gps_raw_data_nmea(uint8_t* raw_data, lte_gps_info_t gps_data_typ
       }
     }
 
-  //stop_gps_raw_data_nmea();
+  stop_gps_raw_data_nmea();
   return ret_val;
 }
 
