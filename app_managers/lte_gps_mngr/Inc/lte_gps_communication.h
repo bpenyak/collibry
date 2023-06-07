@@ -26,8 +26,8 @@ bool usart_send(uint8_t* bArray, int size_bArray);
 uint16_t usart_recv(uint8_t* bArray, uint16_t maxLength);
 void usart_rxTask(void * argument);
 HAL_StatusTypeDef send_at_command(const char* at_cmd, uint16_t len_cmd);
-void usart_suspend(void);
-void usart_resume(void);
+void suspend_usart_task(void);
+void resume_usart_task(void);
 void start_uart_dma(void);
 
 #endif /* _LTE_GPS_COMMUNICATION_ */

@@ -11,35 +11,348 @@
 #include "string.h"
 #include "lwip.h"
 #include "lwip_http.h"
-#include "minmea.h"
-
+#include "stream_buffer.h"
+#include "logs.h"
 
 /* Start/Stop GPS session for cmd CGPS */
-
 #define SWITCH_POINT_LONG 1000000
 #define SWITCH_POINT_SHORT 1000000
 
 static gps_data_t frame = {0};
 static gps_pars_data_t gps_data = {0};
 
-typedef enum {
+#define RETRY_TIMES 10
+#define RETRY_TIMEAUT_MS_WAIT 10000
+
+#define LTE_GPS_MODEM "LTE_GPS_MODEM"
+
+typedef enum 
+{
   GPS_SESSION_OFF = 0,
   GPS_SESSION_ON,
 
   GPS_SESSION_ERROR,
 }gps_session_status_t;
 
-typedef struct gps_raw_data{
-  int64_t latitude;
+typedef enum 
+{
+  MODEM_AT_MODE,
+  MODEM_DATA_MODE,
+
+  MODE_COUNT,
+} modem_mode_t;
+
+typedef enum 
+{
+  MODEM_ERROR_NONE,
+
+  MODEM_ERROR_COUNT,
+} modem_error_t;
+
+typedef struct gps_raw_data
+{
+  int32_t latitude;
   char latitudeDir;
-  int64_t longitude;
+  int32_t longitude;
   char longitudeDir;
-  int date;
-  int64_t time;
-  int64_t altitude;
-  int64_t speed;
-  int64_t course;
+  struct tm time;
+  int32_t altitude;
+  int32_t speed;
+  int32_t course;
 }gps_raw_data_t;
+
+typedef struct 
+{
+  bool is_valid;
+  bool modem_power;
+  bool modem_responded;
+  bool pin_code_verified;
+  bool network_connected;
+  bool internet_connected;
+  gps_session_status_t gps_session;
+  bool sms_available;
+  modem_mode_t modem_mode;
+  modem_error_t error_code;
+  //probably uint32_t timestamp;
+} modem_status_t;
+
+typedef enum 
+{
+  STATE_INIT,
+  STATE_CHECK_MODEM,
+  STATE_CHECK_PIN,
+  STATE_CONNECT_NETWORK,
+  STATE_CONNECT_INTERNET,
+  STATE_CHECK_GPS,
+  STATE_CHECK_SMS,
+  STATE_IDLE,
+  STATE_ERROR
+} modem_state_t;
+
+static bool state_init(modem_status_t * status_handle);
+static bool state_check_modem(modem_status_t * status_handle);
+static bool state_check_PIN(modem_status_t * status_handle);
+static bool state_connect_network(modem_status_t * status_handle);
+static bool state_connect_internet(modem_status_t * status_handle);
+static bool state_check_GPS(modem_status_t * status_handle);
+static bool state_check_SMS(modem_status_t * status_handle);
+static bool state_error(modem_status_t * status_handle);
+static bool state_check_idle(modem_status_t * status_handle);
+
+static void show_modem_status(modem_status_t * status_handle);
+
+static bool lte_gps_hw_reboot(void);
+static bool lte_gps_hw_enable(void);
+static bool lte_gps_hw_disable(void);
+
+static bool lte_module_echo(bool status);
+static bool lte_module_respond(void);
+static bool lte_module_enter_PIN_code(void);
+static bool lte_module_check_network_register(uint16_t* network, uint8_t* status);
+
+static void modem_state_machine()
+{
+  modem_state_t	current_state = STATE_INIT;
+  modem_status_t modem_status_handle = {0};
+
+  for (;;)
+  {
+    switch (current_state)
+    {
+      case STATE_INIT:
+	    if (!state_init(&modem_status_handle))
+        {
+          current_state = STATE_ERROR;
+        }
+          else
+        {
+          current_state = STATE_CHECK_MODEM;
+        }
+        break;
+      case STATE_CHECK_MODEM:
+        if (!state_check_modem(&modem_status_handle))
+        {
+          current_state = STATE_ERROR;
+        }
+        else
+        {
+          current_state = STATE_CHECK_PIN;
+        }
+        break;
+      case STATE_CHECK_PIN:
+        if (!state_check_PIN(&modem_status_handle))
+        {
+          current_state = STATE_ERROR;
+        }
+        else
+        {
+          current_state = STATE_CONNECT_NETWORK;
+        }
+        break;
+      case STATE_CONNECT_NETWORK:
+        if (!state_connect_network(&modem_status_handle))
+        {
+          current_state = STATE_ERROR;
+        }
+        else
+        {
+          current_state = STATE_CONNECT_INTERNET;
+        }
+        break;
+      case STATE_CONNECT_INTERNET:
+        if (!state_connect_internet(&modem_status_handle)){
+          current_state = STATE_ERROR;
+        }
+        break;
+      case STATE_CHECK_GPS:
+        state_check_GPS(&modem_status_handle);
+        break;
+      case STATE_CHECK_SMS:
+        state_check_SMS(&modem_status_handle);
+        break;
+      case STATE_IDLE:
+        state_check_idle(&modem_status_handle);
+        osDelay(10);
+        break;  
+      case STATE_ERROR:
+        state_error(&modem_status_handle);
+        break;
+    }
+  }
+}
+
+static bool state_init (modem_status_t * status_handle)
+{
+  bool ret_val = false;
+  if (status_handle->is_valid == false)
+  {
+    status_handle->is_valid = true;
+    status_handle->modem_responded = false;
+    status_handle->pin_code_verified = false;
+    status_handle->network_connected = false;
+    status_handle->internet_connected = false;
+    status_handle->gps_session = GPS_SESSION_OFF;
+    status_handle->sms_available = false;
+    status_handle->modem_mode = MODEM_AT_MODE;
+    status_handle->error_code = MODEM_ERROR_NONE;
+
+    if (lte_gps_hw_enable())
+    {
+      status_handle->modem_power = true;
+      DBG_ERR(LTE_GPS_MODEM,"Module init OK !");
+      ret_val = true;
+    }
+    else
+    {
+      DBG_ERR(LTE_GPS_MODEM,"Something wrong when turning on the power");
+    }
+  }
+  else
+  {
+    DBG_ERR(LTE_GPS_MODEM,"Module has already been initialized");
+  }
+  return ret_val;
+}
+
+static bool state_check_modem (modem_status_t * status_handle)
+{
+  bool ret_val = false;
+
+  if(status_handle->is_valid && status_handle->modem_power)
+  {
+    uint8_t check_times = 0;
+    bool ret_val_echo = false;
+    bool ret_val_respond = false;
+
+    while ((ret_val == false) && (check_times < RETRY_TIMES))
+    {
+      check_times ++;
+      if (!ret_val_echo)
+      {
+        //Disable ECHO for fast work
+        ret_val_echo = lte_module_echo(false);
+      }
+      if ((!ret_val_respond) && ret_val_echo)
+      {
+        //Disable ECHO for fast work
+        ret_val_respond = lte_module_respond();
+      }
+      if (ret_val_echo || ret_val_respond )
+      {
+        check_times = 0;
+      }
+      else
+      {
+        DBG_LOG(LTE_GPS_MODEM,"Try connect to modem attempt number %d from %d"
+                , check_times, RETRY_TIMES);
+        osDelay(RETRY_TIMEAUT_MS_WAIT);
+        continue;
+      }
+      DBG_LOG(LTE_GPS_MODEM,"Modem responded is true");
+      status_handle->modem_responded = true;
+      ret_val = true;
+    }
+  }
+  else
+  {
+    DBG_ERR(LTE_GPS_MODEM,"Modem is not INIT or disable power!");
+  }
+  return ret_val;
+}
+
+static bool state_check_PIN(modem_status_t * status_handle)
+{
+  bool ret_val = false;
+  if ((status_handle->is_valid && status_handle->modem_power) 
+      && status_handle->modem_responded)
+  {
+    ret_val = lte_module_enter_PIN_code();
+    status_handle->pin_code_verified = ret_val;
+    if(ret_val)
+    {
+      DBG_LOG(LTE_GPS_MODEM,"Modem check PIN and SIM is true");
+    }
+  }
+  return ret_val;
+}
+
+static bool state_connect_network(modem_status_t * status_handle)
+{
+  bool ret_val = false;
+  uint8_t check_times = 0;
+
+  while ((ret_val == false) && (check_times < RETRY_TIMES))
+  {
+    check_times ++;
+    uint16_t network = 0;
+    uint8_t status = 0;
+
+    if(lte_module_check_network_register(&network, &status) == true){
+      DBG_LOG(LTE_GPS_MODEM,"Network registration <network> = %d, <status> = %d \r\n", network, status);
+      check_times = 0;
+
+    }else{
+      DBG_LOG(LTE_GPS_MODEM,"Try get register to networkmodem attempt number %d from %d"
+              , check_times, RETRY_TIMES);
+      osDelay(RETRY_TIMEAUT_MS_WAIT);
+      continue;
+    }
+    ret_val = true;
+  }
+  return ret_val;
+}
+
+static bool state_connect_internet(modem_status_t * status_handle){
+	bool ret_val = false;
+	  return ret_val;
+}
+
+
+static bool state_check_GPS(modem_status_t * status_handle){
+	bool ret_val = false;
+	  return ret_val;
+}
+static bool state_check_SMS(modem_status_t * status_handle){
+	bool ret_val = false;
+	  return ret_val;
+}
+static bool state_error(modem_status_t * status_handle){
+	bool ret_val = false;
+  show_modem_status(status_handle);
+
+  osDelay(10000);
+	return ret_val;
+}
+static bool state_check_idle(modem_status_t * status_handle){
+	bool ret_val = false;
+  show_modem_status(status_handle);
+
+
+
+
+
+
+
+
+
+
+  osDelay(10000);
+	return ret_val;
+}
+
+static void show_modem_status(modem_status_t * status_handle){
+
+  DBG_LOG(LTE_GPS_MODEM,"Modem status is_valid            - <%d>", status_handle->is_valid);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status modem_power         - <%d>", status_handle->modem_power);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status modem_responded     - <%d>", status_handle->modem_responded);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status pin_code_verified   - <%d>", status_handle->pin_code_verified);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status network_connected   - <%d>", status_handle->network_connected);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status internet_connected  - <%d>", status_handle->internet_connected);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status gps_session         - <%d>", status_handle->gps_session);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status sms_available       - <%d>", status_handle->sms_available);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status modem_mode          - <%d>", status_handle->modem_mode);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status error_code          - <%d> /r/n", status_handle->error_code);
+}
 
 extern UART_HandleTypeDef huart2;
 SemaphoreHandle_t xSemaphore;
@@ -85,28 +398,37 @@ static void parse_parameters(const char* str, int* numbers, int* count) {
   }
 }
 
-static bool lte_gps_check_pincod(void){
-  bool ret_val = false;
 
-  return ret_val;
-}
-
-static bool lte_gps_reset(void){
-  bool ret_val = false;
-
-  return ret_val;
-}
-
-static void lte_gps_hw_reboot(void){
-
+static bool lte_gps_hw_reboot(void)
+{
+  bool ret_val = true;
   //Disable LTE GPS module
-  HAL_GPIO_WritePin(LTE_GPS_Power_GPIO_Port,LTE_GPS_Power_Pin, GPIO_PIN_RESET);
+  lte_gps_hw_disable();
 
   osDelay(MODULE_HW_RESET_DELAY_MS);
 
   //Enable LTE GPS module
-  HAL_GPIO_WritePin(LTE_GPS_Power_GPIO_Port,LTE_GPS_Power_Pin, GPIO_PIN_SET);
+  lte_gps_hw_enable();
+  return ret_val;
 }
+
+static bool lte_gps_hw_enable(void)
+{
+  bool ret_val = true;
+  //Enable LTE GPS module
+  HAL_GPIO_WritePin(LTE_GPS_Power_GPIO_Port,LTE_GPS_Power_Pin, GPIO_PIN_SET);
+  return ret_val;
+}
+
+static bool lte_gps_hw_disable(void)
+{ 
+  bool ret_val = true;
+  //DIsable LTE GPS module
+  HAL_GPIO_WritePin(LTE_GPS_Power_GPIO_Port,LTE_GPS_Power_Pin, GPIO_PIN_RESET);
+  return ret_val;
+}
+
+
 
 //Initializes the GPS driver. Initializes the necessary periphery and OS resources.
 bool lte_gps_drv_init(void){
@@ -203,16 +525,15 @@ static bool gps_session_control(bool status){
     strcpy( l_at_cmd, MODULE_WRITE_AT_CMD_CGPS);
   
   if(status){
-    strcat( l_at_cmd, "1"); //enable
+    strcat( l_at_cmd, "1"); //GPS cmd enable
   }else{
-    strcat( l_at_cmd, "0"); //dissable
+    strcat( l_at_cmd, "0"); //GPS cmd dissable
   }
   
   if (send_response_at_cmd(l_at_cmd, result, &result_size)){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
       ret_val	= true;
     }else{
-      //send PIN code
       ret_val	= false;
     }
   }
@@ -233,7 +554,6 @@ static bool lte_module_echo(bool status){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
       ret_val	= true;
     }else{
-      //send PIN code
       ret_val	= false;
     }
   }
@@ -276,62 +596,84 @@ static bool lte_module_switch_to_DATA_mode(void){
 
 
 
-static bool lte_module_enter_PIN_code(void){
+static bool lte_module_enter_PIN_code(void)
+{
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
   char write_cmd[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
 
   memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
-  if (send_response_at_cmd(MODULE_READ_AT_CMD_PIN, result, &result_size)){
-    if( strstr(result, MODULE_RESPONSE_STATE_READY) != NULL ){
+  if (send_response_at_cmd(MODULE_READ_AT_CMD_PIN, result, &result_size))
+  {
+    if ( strstr(result, MODULE_RESPONSE_STATE_READY) != NULL )
+    {
       ret_val	= true;
-    }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN) != NULL ){
+    }
+    else 
+    if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN) != NULL )
+    {
       //send PIN code
     	sprintf(write_cmd, MODULE_WRITE_AT_CMD_PIN, MODULE_WRITE_PIN);
 
-    	if (send_response_at_cmd(write_cmd, result, &result_size)){
-    	    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
-    	      printf("PIN CODE IS OK - %d", MODULE_WRITE_PIN);
-
-    	      memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
-    	      sprintf(write_cmd, MODULE_WRITE_UNLOCK_PIN_CODE, MODULE_WRITE_PIN);
-    	      if (send_response_at_cmd(write_cmd, result, &result_size)){
-    	        if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
-    	        	printf("PIN CODE UNLOK !!!");
-    	        }else{
-    	        	printf("PIN CODE UNLOK ERROR !!!");
-    	        	for(;;);
-    	        }
-    	      }
-    	      ret_val	= true;
-    	    }else{
-    	      printf("PIN CODE IS ERROR - %d", MODULE_WRITE_PIN);
-    	      for(;;);
-    	      ret_val	= false;
-    	    }
+    	if (send_response_at_cmd(write_cmd, result, &result_size))
+      {
+        if ( strstr(result, MODULE_RESPONSE_OK) != NULL )
+        {
+          DBG_LOG(LTE_GPS_MODEM,"PIN CODE IS OK - %d", MODULE_WRITE_PIN);
+#if UNLOK_PIN_SIM          
+          memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
+          sprintf(write_cmd, MODULE_WRITE_UNLOCK_PIN_CODE, MODULE_WRITE_PIN);
+          if (send_response_at_cmd(write_cmd, result, &result_size))
+          {
+            if ( strstr(result, MODULE_RESPONSE_OK) != NULL )
+            {
+              DBG_LOG(LTE_GPS_MODEM,"PIN CODE UNLOK !!!");
+              ret_val	= true;
+            }
+            else
+            {
+              DBG_ERR(LTE_GPS_MODEM,"PIN CODE UNLOK ERROR !!!");
+            }
+          }
+#endif       
+          ret_val	= true;   
+        }
+        else
+        {
+          DBG_ERR(LTE_GPS_MODEM,"PIN CODE IS ERROR - %d", MODULE_WRITE_PIN);
+          ret_val	= false;
+        }
     	}
-    }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PUK) != NULL ){
-      //send PIN code
-    	printf("PLEASE UNLOK PUK !!!");
-    	for(;;);
+    }
+    else 
+    if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PUK) != NULL )
+    {
+    	DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PUK !!!");
+    	ret_val	= false;
+    }
+    else 
+    if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PHSIM_PIN) != NULL )
+    {
+      DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PIN !!!");
+      ret_val	= false;
 
-    }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PHSIM_PIN) != NULL ){
-      //send PIN code
-      printf("PLEASE UNLOK PHSIM PIN !!!");
-      for(;;);
-
-    }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN2) != NULL ){
-      //send PIN code
-      printf("PLEASE UNLOK PHSIM PIN2 !!!");
-      for(;;);
-
-    }else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PUK2) != NULL ){
-      //send PIN code
-      printf("PLEASE UNLOK PHSIM PUK2 !!!");
-      for(;;);
-    }else{
-
+    }
+    else 
+    if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN2) != NULL )
+    {
+      DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PIN2 !!!");
+      ret_val	= false;
+    }
+    else 
+    if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PUK2) != NULL )
+    {
+      DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PUK2 !!!");
+      ret_val	= false;
+    }
+    else
+    {
+      DBG_LOG(LTE_GPS_MODEM, "SIN card missing !!!");
       ret_val	= false;
     }
   }
@@ -498,7 +840,6 @@ static bool lte_gsm_is_work(void){
     continue;
   }
   
-    // Check SIM card (AT command)
   uint16_t rssi = 0;
   uint8_t ber = 0;
   printf("LTE module received signal indication ");
@@ -540,9 +881,22 @@ static bool lte_gsm_is_work(void){
   return modem_is_work;
 }
 
+void suspend_lwip(void){
+  suspend_lwip_task();
+  suspend_usart_task();
+}
+
+void resume_lwip(void){
+  resume_lwip_task();  
+  resume_usart_task();
+}
+
 void modemTask(void *argument)
 {
   printf("Start Task MODEM LTE \r\n");
+
+  modem_state_machine();
+
 
   uint8_t at_recv[MAX_MESSAGE_LENGTH] = {0};
   uint16_t at_recv_length = 0;
@@ -589,25 +943,6 @@ void modemTask(void *argument)
   for(;;)
   {
 
-  if (http_lte_sem != NULL ) {
-	        //semaphore enable
-
-	 if( xSemaphoreTake( http_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE ) {
-
-	 HAL_UART_AbortReceive(&huart2);
-	 HAL_UART_DMAPause(&huart2);
-	 HAL_UART_DMAStop(&huart2);
-	 HAL_UART_DeInit(&huart2);
-
-	 suspend_lwip_task();
-
-	  MX_USART2_UART_Init();
-
-	  TickType_t start = xTaskGetTickCount();
-
-	  if(lte_module_switch_to_AT_mode()){
-	  //if(send_at_command(MODULE_WRITE_SWITCH_AT_MODE, 3) == HAL_OK){
-	  //if(HAL_UART_Transmit(&huart2, (uint8_t*)MODULE_WRITE_SWITCH_AT_MODE, 3, 1000) == HAL_OK){
 
 		//get_gps_raw_data(at_recv, &at_recv_length);
 
@@ -616,27 +951,50 @@ void modemTask(void *argument)
     gps_data_parser(at_recv, &frame, &gps_data);
 		
 
-	  lte_module_switch_to_DATA_mode();
-	  // send_at_command(MODULE_WRITE_SWITCH_DATA_MODE"\r\n", 6);
-	  //HAL_UART_Transmit(&huart2, (uint8_t*)MODULE_WRITE_SWITCH_DATA_MODE, 6, 1000);
-	  }
-
-	  osDelay(10);
-
-	  TickType_t end = xTaskGetTickCount();
-
-	  resume_lwip_task();
-
-
-	  TickType_t executionTime = end - start;
-
-	  int executionTimeMs = executionTime * portTICK_PERIOD_MS;
-
-	  printf("Time in ms - %d\r\n", executionTimeMs);
-  
-       xSemaphoreGive( http_lte_sem );
-	 }
-  }
+//  if (http_lte_sem != NULL ) {
+//	        //semaphore enable
+//
+//	 if( xSemaphoreTake( http_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE ) {
+//
+//	 HAL_UART_AbortReceive(&huart2);
+//	 HAL_UART_DMAPause(&huart2);
+//	 HAL_UART_DMAStop(&huart2);
+//	 HAL_UART_DeInit(&huart2);
+//
+//	 suspend_lwip();
+//
+//	  MX_USART2_UART_Init();
+//
+//	  TickType_t start = xTaskGetTickCount();
+//
+//	  if(lte_module_switch_to_AT_mode()){
+//	  //if(send_at_command(MODULE_WRITE_SWITCH_AT_MODE, 3) == HAL_OK){
+//	  //if(HAL_UART_Transmit(&huart2, (uint8_t*)MODULE_WRITE_SWITCH_AT_MODE, 3, 1000) == HAL_OK){
+//
+//		get_gps_raw_data(at_recv, &at_recv_length);
+//		printf("GPS raw data - %s", at_recv);
+//
+//	  lte_module_switch_to_DATA_mode();
+//	  // send_at_command(MODULE_WRITE_SWITCH_DATA_MODE"\r\n", 6);
+//	  //HAL_UART_Transmit(&huart2, (uint8_t*)MODULE_WRITE_SWITCH_DATA_MODE, 6, 1000);
+//	  }
+//
+//	  osDelay(10);
+//
+//	  TickType_t end = xTaskGetTickCount();
+//
+//	  resume_lwip();
+//
+//
+//	  TickType_t executionTime = end - start;
+//
+//	  int executionTimeMs = executionTime * portTICK_PERIOD_MS;
+//
+//	  printf("Time in ms - %d\r\n", executionTimeMs);
+//
+//       xSemaphoreGive( http_lte_sem );
+//	 }
+//  }
 
   printf(" Wait 5sec. \r\n");
     osDelay(5000);

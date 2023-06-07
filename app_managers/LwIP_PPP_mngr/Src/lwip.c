@@ -43,21 +43,17 @@ ip4_addr_t netmask;
 ip4_addr_t gw;
 
 bool state_data_mode = 0;
-static TaskHandle_t xHandle = NULL;
+static TaskHandle_t ppp_task_handle = NULL;
 static TaskHandle_t tcp_task_Handle = NULL;
 
 void suspend_lwip_task(void){
-  //http_suspend();
-  usart_suspend();
   vTaskSuspend(tcp_task_Handle);
-  vTaskSuspend(xHandle);
+  vTaskSuspend(ppp_task_handle);
 }
 
 void resume_lwip_task(void){
-  vTaskResume(xHandle);
+  vTaskResume(ppp_task_handle);
   vTaskResume(tcp_task_Handle);
-  usart_resume();
-  //http_resume();
 }
 
 void send_sys_thread_handle(osThreadId_t sys_thread_id){
@@ -178,6 +174,8 @@ static u32_t ppp_output_cb(ppp_pcb *pcb, u8_t *data, u32_t len, void *ctx)
   return len;     
 }
 
+osThreadId_t pppTaskHandle;
+
 void pppConnect(void)
 {
   ppp = pppos_create(&pppos_netif, ppp_output_cb, ppp_link_status_cb, NULL);
@@ -246,9 +244,9 @@ void pppDisconnect(void){
   ppp_close(ppp, 0);
   ppp_free(ppp);
   
-  if( xHandle != NULL )
+  if( ppp_task_handle != NULL )
   {
-    vTaskDelete( xHandle );
+    vTaskDelete( ppp_task_handle );
   }
   
   netif_remove(&gnetif);
