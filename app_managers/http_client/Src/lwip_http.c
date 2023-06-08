@@ -2,6 +2,8 @@
  * Includes
  ******************************************************************************/
 #include "stdio.h"
+#include "stdlib.h"
+#include "stdbool.h"
 #include "FreeRTOS.h"
 #include "queue.h"
 #include "task.h"
@@ -12,14 +14,15 @@
 #include "http_client.h"
 #include "dns.h"
 #include "api.h"
+#include "lwip_http.h"
 
-#define SEND_DATA_TEST 3000
+#define SEND_DATA_TEST 2000
 #define DELAY_TEST 2000
 
 httpc_connection_t http_settings;
 httpc_state_t *connection;
 static const ip_addr_t * dns_addr;
-extern SemaphoreHandle_t http_lte_sem;
+SemaphoreHandle_t http_lte_sem;
 
 #define HTTP_TASK_STACK_SIZE  (1024 * 5)
 #define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
@@ -265,26 +268,22 @@ static void httpc_task(void *param) {
 
   printf("\r\n Start __httpc_task__\r\n");
 
-  for(;;){
-    //if(counter < 100){
+  for(;;)
+  {
 
-    if (http_lte_sem != NULL ) {
-			//semaphore enable
-
-	 if( xSemaphoreTake( http_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE ) {
+  if (http_work_permission_take() ) 
+  {
 
 		osDelay(DELAY_TEST);// * 30);
 		http_post_recv();
 
 		osDelay(DELAY_TEST);// * 30);
 		http_get_recv();
-    
-        xSemaphoreGive( http_lte_sem );
-	  }
-    }
-    //}
+    http_work_permission_release();
+
+  }
+
     printf(" \r\n smtp_serverFound ip - %s  \r\n ", ip4addr_ntoa(dns_addr));
-    
     osDelay(60);
   }
 }
@@ -299,4 +298,43 @@ void http_client_init(void){
 
   init_dns();
   get_ip_to_connect("colibri1.uat.link");
+}
+
+bool http_work_permission_init(void)
+{
+  bool status = false;
+
+  http_lte_sem = xSemaphoreCreateMutex();
+  if( http_lte_sem != NULL ) 
+  {
+    status = true;
+  }
+  return status;
+}
+
+bool http_work_permission_take(void)
+{ 
+  bool status = false;
+  if (NULL != http_lte_sem)
+  {
+    if (xSemaphoreTake( http_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    {
+      status = true;
+    }
+    else
+    {
+      status = false;
+    }
+  }
+  
+
+  return status;
+}
+
+void http_work_permission_release(void)
+{
+  if (NULL != http_lte_sem)
+  {
+    xSemaphoreGive( http_lte_sem );
+  }
 }
