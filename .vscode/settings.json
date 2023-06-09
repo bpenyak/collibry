@@ -8,7 +8,6 @@
     "lte_gps_communication.h": "c",
     "http_client.h": "c",
     "lwip_http.h": "c",
-    "lte_gps_control.h": "c",
-    "logs.h": "c"
+    "lte_gps_control.h": "c"
   }
 }

@@ -403,6 +403,11 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
 
   if (http_work_permission_take())
   {
+      HAL_UART_AbortReceive(&huart2);
+      HAL_UART_DMAPause(&huart2);
+      HAL_UART_DMAStop(&huart2);
+      HAL_UART_DeInit(&huart2);
+      MX_USART2_UART_Init();
 
     	  if (lte_module_check_gprs_network_register(&network, &status))
     	  {
@@ -1086,18 +1091,13 @@ static bool lte_gsm_is_work(void){
 }
 
 void suspend_lwip(void){
-  
   suspend_lwip_task();
   suspend_usart_task();
-  http_suspend();
 }
 
 void resume_lwip(void){
-  
   resume_lwip_task();  
   resume_usart_task();
-  http_resume();
-
 }
 
 void modemTask(void *argument)
@@ -1539,7 +1539,7 @@ RV_t fill_dir_indicatros(uint8_t *inp, gps_pars_data_t *gps_data_parse)
 
   } while (0);
   
-  return status;
+  return 0;
 }
 
 RV_t fill_gps_data(uint8_t *inp, gps_data_t *gps_data, gps_pars_data_t *gps_data_parse)
@@ -1575,7 +1575,7 @@ RV_t fill_gps_data(uint8_t *inp, gps_data_t *gps_data, gps_pars_data_t *gps_data
     
   } while (0);
 
-  return status;
+  return 0;
 }
 
 RV_t gps_data_parser(uint8_t *inp, gps_data_t *gps_data, gps_pars_data_t *gps_data_parse)

@@ -2,6 +2,7 @@
 #define _LOGS_H_
 
 #include <stdio.h>
+#include "FreeRTOS.h"
 #include "print_logs.h"
 #include "main.h"
 
@@ -35,13 +36,13 @@
 
 #ifdef CONFIG_DEBUG_LOGS
 
- #define DISPLAY_LOG(color, severity, cmp, msg, ...)                                                             \
-                       {                                                                                         \
-                         printf(color "<" severity ">" "<" cmp ">" "<%-30s(%04i)> " msg "\r\n" LOG_RESET_COLOR,  \
-                                __FUNCTION__, __LINE__, ##__VA_ARGS__);                                          \
-                       }
-
-
+#define DISPLAY_LOG(color, severity, cmp, msg, ...)                                                             \
+                      {                                                                                         \
+                        portENTER_CRITICAL();                                                                   \
+                        printf(color "<" severity ">" "<" cmp ">" "<%-30s(%04i)> " msg "\r\n" LOG_RESET_COLOR,  \
+                               __FUNCTION__, __LINE__, ##__VA_ARGS__);                                          \
+                        portEXIT_CRITICAL();                                                                    \
+                      }
 
 #define DBG_LOG(cmp, msg, ...)  DISPLAY_LOG(LOG_COLOR_DBG, "DBG", cmp, msg, ##__VA_ARGS__)
 #define DBG_WRN(cmp, msg, ...)  DISPLAY_LOG(LOG_COLOR_WRN, "WRN", cmp, msg, ##__VA_ARGS__)
