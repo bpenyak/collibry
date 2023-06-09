@@ -301,8 +301,7 @@ tcp_seg_add_chksum(u16_t chksum, u16_t len, u16_t *seg_chksum,
  * @param len length of data to send (checked agains snd_buf)
  * @return ERR_OK if tcp_write is allowed to proceed, another err_t otherwise
  */
-static err_t
-tcp_write_checks(struct tcp_pcb *pcb, u16_t len)
+static err_t tcp_write_checks(struct tcp_pcb *pcb, u16_t len)
 {
   LWIP_ASSERT("tcp_write_checks: invalid pcb", pcb != NULL);
 

@@ -14,7 +14,7 @@
 #define DBG_AT_CMD 			1 //0 - disable, 1 - enable.
 #define CONNECT_TO_INTERNET 1 //0 - disable, 1 - enable.
 
-#define MODEM_TASK_STACK_SIZE  (1024 * 5)
+#define MODEM_TASK_STACK_SIZE  (1024 * 7)
 #define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
 #define MODEM_TASK_NAME        "modemTask"
 
@@ -46,6 +46,7 @@
 #define MODULE_READ_AT_CMD_CGPS        "AT+CGPS?"
 #define MODULE_READ_AT_CMD_CGPSINFO    "AT+CGPSINFO?"
 #define MODULE_READ_AT_CMD_CGPSAUTO    "AT+CGPSAUTO?"
+#define MODULE_CHECK_ATTACH_TO_NETWORK "AT+CGATT?"
 
 /******** WRITE CMD ************/
 #define MODULE_WRITE_DISABLE_ECHO      "ATE0" // Disable echo mode

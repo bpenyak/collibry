@@ -131,6 +131,7 @@ static bool check_internet_handler(modem_status_t *modem_status_handle);
 static bool ppp_handler(modem_status_t *modem_status_handle);
 static bool at_handler(modem_status_t *modem_status_handle);
 static bool state_check_GPS(modem_status_t * status_handle);
+static bool lte_module_check_attached_to_network(void);
 
 
 static void modem_state_machine()
@@ -412,10 +413,13 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
     	  {
     	    if (1 == status)
     	    {
-    	      state = true;
+            if (lte_module_check_attached_to_network())
+            {
+              state = true;
+            }
     	    }
     	  }
-
+        osDelay(100);
       http_work_permission_release();
   }
 
@@ -921,6 +925,27 @@ static bool lte_module_check_gprs_network_register(uint16_t* network, uint8_t* s
         *status = get_params[1];
         ret_val = true;
       }
+    }
+  }
+  return ret_val;
+}
+
+static bool lte_module_check_attached_to_network(void){
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  
+  if (send_response_at_cmd(MODULE_CHECK_ATTACH_TO_NETWORK, result, &result_size)){
+    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+    
+      int get_count_param = 0;
+      int get_params[2] = {0};
+
+      parse_parameters(result, get_params, &get_count_param);
+
+      if(get_params[0] < GPS_SESSION_ERROR){
+      ret_val = get_params[0];
+    }
     }
   }
   return ret_val;

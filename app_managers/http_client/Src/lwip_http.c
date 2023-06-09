@@ -24,7 +24,7 @@ httpc_state_t *connection;
 static const ip_addr_t * dns_addr;
 SemaphoreHandle_t http_lte_sem;
 
-#define HTTP_TASK_STACK_SIZE  (1024 * 5)
+#define HTTP_TASK_STACK_SIZE  (1024 * 6)
 #define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
 #define HTTP_TASK_NAME        "httpTask"
 osThreadId_t httpTaskHandle;
@@ -227,12 +227,17 @@ void http_post_recv(void){
 
   TickType_t start = xTaskGetTickCount();
 
-
-  err = netconn_write(conn, request_buffer, strlen(request_buffer), NETCONN_COPY);
-  if (err != ERR_OK) {
-    netconn_delete(conn);
-    return;
+  if (request_buffer != NULL)
+  {
+    err = netconn_write(conn, request_buffer, strlen(request_buffer), NETCONN_COPY);
+    if (err != ERR_OK) {
+      netconn_delete(conn);
+      return;
+    }
   }
+  
+
+
   
 
   TickType_t end = xTaskGetTickCount();
@@ -274,11 +279,12 @@ static void httpc_task(void *param) {
   if (http_work_permission_take() ) 
   {
 
+    http_post_recv();
 		osDelay(DELAY_TEST);// * 30);
-		http_post_recv();
-
+		
+    http_get_recv();
 		osDelay(DELAY_TEST);// * 30);
-		http_get_recv();
+		
     http_work_permission_release();
 
   }
