@@ -15,6 +15,9 @@
 #include "dns.h"
 #include "api.h"
 #include "lwip_http.h"
+#include "logs.h"
+
+#define HTTP_LOG_HEADER "LvIP_HTTP"
 
 #define SEND_DATA_TEST 2000
 #define DELAY_TEST 2000
@@ -49,16 +52,16 @@ void http_resume(void){
 
 static err_t my_http_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err)
 {
-  printf("tcp_recv_fn:\n");
+  DBG_LOG(HTTP_LOG_HEADER, "","tcp_recv_fn:\n");
   for(uint16_t i=0;i<p->len;i++)
-    printf("%c", ((char*) p->payload)[i]);
-  printf("\n");
+    DBG_LOG(HTTP_LOG_HEADER, "", "%c", ((char*) p->payload)[i]);
+  DBG_LOG("","","\n");
   return ERR_OK;
 }
 
 static void my_httpc_result_fn(void *arg, httpc_result_t httpc_result, u32_t rx_content_len, u32_t srv_res, err_t err)
 {
-   printf("my_httpc_result_fn %d %ld %ld\n", httpc_result, rx_content_len, srv_res);
+   DBG_LOG(HTTP_LOG_HEADER, "", "my_httpc_result_fn %d %ld %ld\n", httpc_result, rx_content_len, srv_res);
    // if the download succeeds srv_res should be 200, httpc_result 0 (HTTPC_RESULT_OK) and rx_content_len!=0
 }
 
@@ -90,13 +93,13 @@ void get_ip_to_connect(const char *site){
   //switch(dns_gethostbyname(site, &resolved, smtp_serverFound, NULL)){
   switch(dns_gethostbyname("colibri1.uat.link", &resolved, smtp_serverFound, NULL)){
     case ERR_OK:
-      printf("numeric or cached, returned in resolved \r\n");
+      DBG_LOG(HTTP_LOG_HEADER, "","numeric or cached, returned in resolved \r\n");
       break;
     case ERR_INPROGRESS:
-      printf("need to ask, will return data via callback \r\n");
+      DBG_LOG(HTTP_LOG_HEADER, "","need to ask, will return data via callback \r\n");
       break;
     default:
-      printf("bad arguments in function call \r\n");
+      DBG_ERR(HTTP_LOG_HEADER, "","bad arguments in function call \r\n");
       break;
   }
 }
@@ -150,7 +153,7 @@ void http_get_recv(void){
   }
   
   const char *request = "GET / HTTP/1.1\r\nHost: colibri1.uat.link\r\n\r\n";
-  printf("Write - %s", request);
+  DBG_LOG(HTTP_LOG_HEADER, "", "Write - %s", request);
   err = netconn_write(conn, request, strlen(request), NETCONN_COPY);
   if (err != ERR_OK) {
     netconn_delete(conn);
@@ -169,7 +172,7 @@ void http_get_recv(void){
   
   netbuf_data(response, (void**)&buffer, &length);
   buffer[length] = '\0';
-  printf("%s", buffer);
+  DBG_LOG(HTTP_LOG_HEADER, "","%s", buffer);
   
   netbuf_delete(response);
   netconn_delete(conn);
@@ -222,7 +225,7 @@ void http_post_recv(void){
 
   snprintf(request_buffer, sizeof(request_buffer), request, strlen(data), data);
   
-  printf("%s \r\n", request_buffer);
+  DBG_LOG(HTTP_LOG_HEADER, "", "%s \r\n", request_buffer);
   
 
   TickType_t start = xTaskGetTickCount();
@@ -246,7 +249,7 @@ void http_post_recv(void){
 
   int executionTimeMs = executionTime * portTICK_PERIOD_MS;
 
-  printf("Time in ms - %d\r\n", executionTimeMs);
+  DBG_LOG(HTTP_LOG_HEADER, "", "Time in ms - %d\r\n", executionTimeMs);
 
 
 
@@ -263,7 +266,7 @@ void http_post_recv(void){
   
   buffer[length] = '\0';
 
-  printf("%s \r\n", buffer);
+  DBG_LOG(HTTP_LOG_HEADER, "", "%s \r\n", buffer);
   
   netbuf_delete(response);
   netconn_delete(conn);

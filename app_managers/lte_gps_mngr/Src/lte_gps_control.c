@@ -267,17 +267,17 @@ static bool state_init (modem_status_t * status_handle)
     if (lte_gps_hw_enable())
     {
       status_handle->modem_power = true;
-      DBG_ERR(LTE_GPS_MODEM,"Module init OK !");
+      DBG_LOG(LTE_GPS_MODEM,"","Module init OK !");
       ret_val = true;
     }
     else
     {
-      DBG_ERR(LTE_GPS_MODEM,"Something wrong when turning on the power");
+      DBG_ERR(LTE_GPS_MODEM, "","Something wrong when turning on the power");
     }
   }
   else
   {
-    DBG_ERR(LTE_GPS_MODEM,"Module has already been initialized");
+    DBG_WRN(LTE_GPS_MODEM,"", "Module has already been initialized");
   }
   return ret_val;
 }
@@ -311,19 +311,19 @@ static bool state_check_modem (modem_status_t * status_handle)
       }
       else
       {
-        DBG_LOG(LTE_GPS_MODEM,"Try connect to modem attempt number %d from %d"
+        DBG_LOG(LTE_GPS_MODEM, "", "Try connect to modem attempt number %d from %d"
                 , check_times, RETRY_TIMES);
         osDelay(RETRY_TIMEAUT_MS_WAIT);
         continue;
       }
-      DBG_LOG(LTE_GPS_MODEM,"Modem responded is true");
+      DBG_LOG(LTE_GPS_MODEM, "", "Modem responded is true");
       status_handle->modem_responded = true;
       ret_val = true;
     }
   }
   else
   {
-    DBG_ERR(LTE_GPS_MODEM,"Modem is not INIT or disable power!");
+    DBG_ERR(LTE_GPS_MODEM, "", "Modem is not INIT or disable power!");
   }
   return ret_val;
 }
@@ -338,7 +338,7 @@ static bool state_check_PIN(modem_status_t * status_handle)
     status_handle->pin_code_verified = ret_val;
     if(ret_val)
     {
-      DBG_LOG(LTE_GPS_MODEM,"Modem check PIN and SIM is true");
+      DBG_LOG(LTE_GPS_MODEM, "", "Modem check PIN and SIM is true");
     }
   }
   return ret_val;
@@ -356,11 +356,11 @@ static bool state_connect_lte_network(modem_status_t * status_handle)
     uint8_t status = 0;
 
     if(lte_module_check_network_register(&network, &status) == true){
-      DBG_LOG(LTE_GPS_MODEM,"Network registration <network> = %d, <status> = %d \r\n", network, status);
+      DBG_LOG(LTE_GPS_MODEM, "", "Network registration <network> = %d, <status> = %d \r\n", network, status);
       check_times = 0;
       status_handle->lte_connected = true;
     }else{
-      DBG_LOG(LTE_GPS_MODEM,"Try get register to networkmodem attempt number %d from %d"
+      DBG_LOG(LTE_GPS_MODEM, "","Try get register to networkmodem attempt number %d from %d"
               , check_times, RETRY_TIMES);
       osDelay(RETRY_TIMEAUT_MS_WAIT);
       continue;
@@ -435,7 +435,7 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
         modem_status_handle->modem_mode = MODEM_DATA_MODE;
     }
 
-    printf(" Wait 6sec. \r\n");
+    DBG_LOG(LTE_GPS_MODEM,""," Wait 6sec. \r\n");
     osDelay(6000);
 
   return status;
@@ -448,7 +448,6 @@ static bool at_handler(modem_status_t *modem_status_handle)
     if (http_work_permission_take()) 
     {
         suspend_lwip();
-        DBG_ERR("","AT entering");
         HAL_UART_AbortReceive(&huart2);
         HAL_UART_DMAPause(&huart2);
         HAL_UART_DMAStop(&huart2);
@@ -457,7 +456,6 @@ static bool at_handler(modem_status_t *modem_status_handle)
 
         if(lte_module_switch_to_AT_mode())
         {
-          DBG_ERR("","get GPS data");
           modem_status_handle->modem_mode = MODEM_AT_MODE;
 
           request_GPS_data();
@@ -475,7 +473,7 @@ static void request_GPS_data(void)
 {
   uint8_t at_recv[MAX_MESSAGE_LENGTH] = {0};
   get_gps_raw_data_nmea(at_recv, LTE_GPS_ALL);
-  DBG_ERR("","GPS raw data - %s", at_recv);
+  DBG_LOG(LTE_GPS_MODEM,"", "GPS raw data - %s", at_recv);
   gps_data_parser(at_recv, &frame, &gps_data);
 }
 
@@ -485,11 +483,11 @@ static bool state_check_GPS(modem_status_t * status_handle)
 
   if(GPS_SESSION_ON != get_gps_session_status())
   {
-    printf("Enabling GPS \r\n");
+    DBG_LOG(LTE_GPS_MODEM,"","Enabling GPS \r\n");
     status_handle->gps_session = GPS_SESSION_ON;
     gps_session_control(true);
   }else{
-    printf ("GPS enabled \r\n");
+    DBG_LOG(LTE_GPS_MODEM,"","GPS enabled \r\n");
     status_handle->gps_session = GPS_SESSION_ON;
   }
     ret_val = true;
@@ -983,25 +981,25 @@ static bool lte_gsm_connect_to_internet(void){
 	  check_times ++;
   //Set the Context Identifier = 1
   //Enable internet protocol = IP or PPP
-  printf("LTE module enable context identifier - ");
+  DBG_LOG(LTE_GPS_MODEM, "", "LTE module enable context identifier - ");
   if(lte_module_set_identefair() == true){
-    printf("OK \r\n");
+    DBG_LOG(LTE_GPS_MODEM, "", "OK \r\n");
     check_times = 0;
     //switch state
   }else{
-    printf("ERROR \r\n");
+    DBG_ERR(LTE_GPS_MODEM, "", "ERROR \r\n");
     osDelay(10000);
     continue;
   }
   
   //Call Access Point Name
-  printf("LTE module call internet - ");
+  DBG_LOG(LTE_GPS_MODEM, "", "LTE module call internet - ");
   if(lte_module_call_internet() == true){
-    printf("OK \r\n");
+    DBG_LOG(LTE_GPS_MODEM, "", "OK \r\n");
     check_times = 0;
     //switch state
   }else{
-    printf("ERROR \r\n");
+    DBG_ERR(LTE_GPS_MODEM, "", "ERROR \r\n");
     osDelay(10000);
     continue;
   }
@@ -1020,37 +1018,37 @@ static bool lte_gsm_is_work(void){
   check_times ++;
   //Disable Echo mode (ATE1)
 #if !CHECK_ECHO
-  printf("LTE disable ECHO - ");
+  DBG_LOG(LTE_GPS_MODEM, "","LTE disable ECHO - ");
   if(lte_module_echo(false) == true){
-    printf("OK \r\n");
+    DBG_LOG(LTE_GPS_MODEM, "","OK \r\n");
     check_times = 0;
     //switch state
     //continue;
   }else{
-    printf("ERROR \r\n");
+    DBG_ERR(LTE_GPS_MODEM, "","ERROR \r\n");
     osDelay(10000);
     continue;
   }
 #endif //!CHECK_ECHO
   
   // Check connect to device (AT command)
-  printf("LTE module respond - ");
+  DBG_LOG(LTE_GPS_MODEM, "","LTE module respond - ");
   if(lte_module_respond() == true){
-    printf("OK \r\n");
+    DBG_LOG(LTE_GPS_MODEM,, "","OK \r\n");
     check_times = 0;
     //switch state
     //continue;
   }else{
-    printf("ERROR \r\n");
+    DBG_ERR(LTE_GPS_MODEM, "","ERROR \r\n");
     osDelay(10000);
     continue;
   }
   
   uint16_t rssi = 0;
   uint8_t ber = 0;
-  printf("LTE module received signal indication ");
+  DBG_LOG(LTE_GPS_MODEM, "","LTE module received signal indication ");
   if(lte_module_check_signal(&rssi, &ber) == true){
-    printf(" <rssi> = %d, <ber> = %d \r\n", rssi, ber);
+    DBG_LOG(LTE_GPS_MODEM, ""," <rssi> = %d, <ber> = %d \r\n", rssi, ber);
 
     if(rssi < 1){
     	continue;
@@ -1060,7 +1058,7 @@ static bool lte_gsm_is_work(void){
     //switch state
     //continue;
   }else{
-    printf("ERROR \r\n");
+    DBG_ERR(LTE_GPS_MODEM, "","ERROR \r\n");
     osDelay(10000);
     continue;
   }
@@ -1068,14 +1066,14 @@ static bool lte_gsm_is_work(void){
   // Check signal level (AT command)
   uint16_t network = 0;
   uint8_t status = 0;
-  printf("LTE module received network register ");
+   DBG_LOG(LTE_GPS_MODEM, "", "LTE module received network register ");
   if(lte_module_check_network_register(&network, &status) == true){
-    printf(" <network> = %d, <status> = %d \r\n", network, status);
+    DBG_LOG(LTE_GPS_MODEM, "", " <network> = %d, <status> = %d \r\n", network, status);
     check_times = 0;
     //switch state
     //continue;
   }else{
-    printf("ERROR \r\n");
+    DBG_ERR(LTE_GPS_MODEM, "", "ERROR \r\n");
     osDelay(10000);
     continue;
   }
@@ -1104,7 +1102,7 @@ void resume_lwip(void){
 
 void modemTask(void *argument)
 {
-  printf("Start Task MODEM LTE \r\n");
+  DBG_LOG(LTE_GPS_MODEM, "", "Start Task MODEM LTE \r\n");
 
   //modem_state_machine();
 
@@ -1175,13 +1173,13 @@ static bool send_response_at_raw (char * send_at_cmd, char * resp_data, uint16_t
       if (send_at_command(send_at_cmd, strlen(send_at_cmd)) == HAL_OK){
 
 #if DBG_AT_CMD
-        printf("SEND - %s \r\n", send_at_cmd);
+        DBG_LOG(LTE_GPS_MODEM, "", "SEND - %s \r\n", send_at_cmd);
 #endif //DBG_AT_CMD
         if (get_at_answer(resp_data, &l_resp_data_size) == HAL_OK){
           if(l_resp_data_size != 0){
             *resp_data_size = l_resp_data_size;
 #if DBG_AT_CMD
-        printf("RECV - %s\r\n", resp_data);
+        DBG_LOG(LTE_GPS_MODEM, "", "RECV - %s\r\n", resp_data);
 #endif //DBG_AT_CMD
 
 #if CHECK_ECHO
@@ -1345,15 +1343,15 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                 if (minmea_parse_rmc(&frame, line)) 
                 {
                   #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxRMC: raw coordinates and speed: (%d/%d,%d/%d) %d/%d\n",
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxRMC: raw coordinates and speed: (%d/%d,%d/%d) %d/%d\n",
                             frame.latitude.value, frame.latitude.scale,
                             frame.longitude.value, frame.longitude.scale,
                             frame.speed.value, frame.speed.scale);
-                    printf(INDENT_SPACES "$xxRMC fixed-point coordinates and speed scaled to three decimal places: (%d,%d) %d\n",
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxRMC fixed-point coordinates and speed scaled to three decimal places: (%d,%d) %d\n",
                             minmea_rescale(&frame.latitude, 1000),
                             minmea_rescale(&frame.longitude, 1000),
                             minmea_rescale(&frame.speed, 1000));
-                    printf(INDENT_SPACES "$xxRMC floating point degree coordinates and speed: (%f,%f) %f\n",
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxRMC floating point degree coordinates and speed: (%f,%f) %f\n",
                             minmea_tocoord(&frame.latitude),
                             minmea_tocoord(&frame.longitude),
                             minmea_tofloat(&frame.speed));
@@ -1363,7 +1361,7 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                 }
                 else {
                   #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxRMC sentence is not parsed\n");
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxRMC sentence is not parsed\n");
                   #endif
                     gps_data->rmc_data.valid = false;
                 }
@@ -1373,14 +1371,14 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                 struct minmea_sentence_gga frame;
                 if (minmea_parse_gga(&frame, line)) {
                   #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxGGA: fix quality: %d\n", frame.fix_quality);
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxGGA: fix quality: %d\n", frame.fix_quality);
                   #endif
                     memcpy(&gps_data->gga_data, &frame, sizeof(struct minmea_sentence_gga));
                     gps_data->gga_data.valid = true;
                 }
                 else {
                   #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxGGA sentence is not parsed\n");
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxGGA sentence is not parsed\n");
                   #endif
                     gps_data->gga_data.valid = false;
                 }
@@ -1390,16 +1388,16 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                 struct minmea_sentence_gst frame;
                 if (minmea_parse_gst(&frame, line)) {
                   #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxGST: raw latitude,longitude and altitude error deviation: (%d/%d,%d/%d,%d/%d)\n",
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxGST: raw latitude,longitude and altitude error deviation: (%d/%d,%d/%d,%d/%d)\n",
                             frame.latitude_error_deviation.value, frame.latitude_error_deviation.scale,
                             frame.longitude_error_deviation.value, frame.longitude_error_deviation.scale,
                             frame.altitude_error_deviation.value, frame.altitude_error_deviation.scale);
-                    printf(INDENT_SPACES "$xxGST fixed point latitude,longitude and altitude error deviation"
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxGST fixed point latitude,longitude and altitude error deviation"
                            " scaled to one decimal place: (%d,%d,%d)\n",
                             minmea_rescale(&frame.latitude_error_deviation, 10),
                             minmea_rescale(&frame.longitude_error_deviation, 10),
                             minmea_rescale(&frame.altitude_error_deviation, 10));
-                    printf(INDENT_SPACES "$xxGST floating point degree latitude, longitude and altitude error deviation: (%f,%f,%f)",
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxGST floating point degree latitude, longitude and altitude error deviation: (%f,%f,%f)",
                             minmea_tofloat(&frame.latitude_error_deviation),
                             minmea_tofloat(&frame.longitude_error_deviation),
                             minmea_tofloat(&frame.altitude_error_deviation));
@@ -1409,7 +1407,7 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                 }
                 else {
                   #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxGST sentence is not parsed\n");
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxGST sentence is not parsed\n");
                   #endif
                     gps_data->gst_data.valid = false;
                 }
@@ -1419,10 +1417,10 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                 struct minmea_sentence_gsv frame;
                 if (minmea_parse_gsv(&frame, line)) {
                   #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxGSV: message %d of %d\n", frame.msg_nr, frame.total_msgs);
-                    printf(INDENT_SPACES "$xxGSV: satellites in view: %d\n", frame.total_sats);
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxGSV: message %d of %d\n", frame.msg_nr, frame.total_msgs);
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxGSV: satellites in view: %d\n", frame.total_sats);
                     for (int i = 0; i < 4; i++)
-                        printf(INDENT_SPACES "$xxGSV: sat nr %d, elevation: %d, azimuth: %d, snr: %d dbm\n",
+                        DBG_LOG(LTE_GPS_MODEM,"", "$xxGSV: sat nr %d, elevation: %d, azimuth: %d, snr: %d dbm\n",
                             frame.sats[i].nr,
                             frame.sats[i].elevation,
                             frame.sats[i].azimuth,
@@ -1433,7 +1431,7 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                 }
                 else {
                   #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxGSV sentence is not parsed\n");
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxGSV sentence is not parsed\n");
                   #endif
                     gps_data->gsv_data.valid = false;
                 }
@@ -1443,13 +1441,13 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                struct minmea_sentence_vtg frame;
                if (minmea_parse_vtg(&frame, line)) {
                 #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxVTG: true track degrees = %f\n",
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxVTG: true track degrees = %f\n",
                            minmea_tofloat(&frame.true_track_degrees));
-                    printf(INDENT_SPACES "        magnetic track degrees = %f\n",
+                    DBG_LOG(LTE_GPS_MODEM,"", "        magnetic track degrees = %f\n",
                            minmea_tofloat(&frame.magnetic_track_degrees));
-                    printf(INDENT_SPACES "        speed knots = %f\n",
+                    DBG_LOG(LTE_GPS_MODEM,"", "        speed knots = %f\n",
                             minmea_tofloat(&frame.speed_knots));
-                    printf(INDENT_SPACES "        speed kph = %f\n",
+                    DBG_LOG(LTE_GPS_MODEM,"", "        speed kph = %f\n",
                             minmea_tofloat(&frame.speed_kph));
                 #endif
                     memcpy(&gps_data->vtg_data, &frame, sizeof(struct minmea_sentence_vtg));
@@ -1458,7 +1456,7 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                }
                else {
                 #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxVTG sentence is not parsed\n");
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxVTG sentence is not parsed\n");
                 #endif
                     gps_data->vtg_data.valid = false;
                }
@@ -1468,7 +1466,7 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                 struct minmea_sentence_zda frame;
                 if (minmea_parse_zda(&frame, line)) {
                   #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxZDA: %d:%d:%d %02d.%02d.%d UTC%+03d:%02d\n",
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxZDA: %d:%d:%d %02d.%02d.%d UTC%+03d:%02d\n",
                            frame.time.hours,
                            frame.time.minutes,
                            frame.time.seconds,
@@ -1483,7 +1481,7 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
                 }
                 else {
                   #ifdef LTE_LOG_ENABLE
-                    printf(INDENT_SPACES "$xxZDA sentence is not parsed\n");
+                    DBG_LOG(LTE_GPS_MODEM,"", "$xxZDA sentence is not parsed\n");
                   #endif
                     gps_data->zda_data.valid = false;
                 }
@@ -1491,13 +1489,13 @@ int fill_gps_frame(uint8_t *line, gps_data_t *gps_data)
 
             case MINMEA_INVALID: {
               #ifdef LTE_LOG_ENABLE
-                printf(INDENT_SPACES "$xxxxx sentence is not valid\n");
+                DBG_LOG(LTE_GPS_MODEM,"", "$xxxxx sentence is not valid\n");
               #endif
             } break;
 
             default: {
               #ifdef LTE_LOG_ENABLE
-                printf(INDENT_SPACES "$xxxxx sentence is not parsed\n");
+                DBG_LOG(LTE_GPS_MODEM,"", "$xxxxx sentence is not parsed\n");
               #endif
             } break;
         }

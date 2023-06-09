@@ -29,6 +29,9 @@
 #include "dns.h"
 #include "ip4_addr.h"
 #include "lwip_http.h"
+#include "logs.h"
+
+#define LVIP_LOG_HEADER "LvIP"
 
 static ppp_pcb *ppp;
 struct netif pppos_netif;
@@ -95,10 +98,10 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
   {
     case PPPERR_NONE:               /* No error. */
     {
-      printf("ppp_link_status_cb: PPPERR_NONE\n\r");
-      printf("   our_ip4addr = %s\n\r", ip4addr_ntoa(netif_ip4_addr(pppif)));
-      printf("   his_ipaddr  = %s\n\r", ip4addr_ntoa(netif_ip4_gw(pppif)));
-      printf("   netmask     = %s\n\r", ip4addr_ntoa(netif_ip4_netmask(pppif)));
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_NONE\n\r");
+      DBG_LOG(LVIP_LOG_HEADER, "","   our_ip4addr = %s\n\r", ip4addr_ntoa(netif_ip4_addr(pppif)));
+      DBG_LOG(LVIP_LOG_HEADER, "","   his_ipaddr  = %s\n\r", ip4addr_ntoa(netif_ip4_gw(pppif)));
+      DBG_LOG(LVIP_LOG_HEADER, "","   netmask     = %s\n\r", ip4addr_ntoa(netif_ip4_netmask(pppif)));
 
       ppp_set_usepeerdns(pcb, 1);
 
@@ -107,54 +110,54 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
     break;
 
     case PPPERR_PARAM:             /* Invalid parameter. */
-      printf("ppp_link_status_cb: PPPERR_PARAM\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_PARAM\r\n");
         break;
 
     case PPPERR_OPEN:              /* Unable to open PPP session. */
-      printf("ppp_link_status_cb: PPPERR_OPEN\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_OPEN\r\n");
         break;
 
     case PPPERR_DEVICE:            /* Invalid I/O device for PPP. */
-      printf("ppp_link_status_cb: PPPERR_DEVICE\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_DEVICE\r\n");
         break;
 
     case PPPERR_ALLOC:             /* Unable to allocate resources. */
-      printf("ppp_link_status_cb: PPPERR_ALLOC\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_ALLOC\r\n");
         break;
 
     case PPPERR_USER:              /* User interrupt. */
-      printf("ppp_link_status_cb: PPPERR_USER\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_USER\r\n");
         break;
 
     case PPPERR_CONNECT:           /* Connection lost. */
-      printf("ppp_link_status_cb: PPPERR_CONNECT\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_CONNECT\r\n");
         break;
 
     case PPPERR_AUTHFAIL:          /* Failed authentication challenge. */
-      printf("ppp_link_status_cb: PPPERR_AUTHFAIL\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_AUTHFAIL\r\n");
         break;
 
     case PPPERR_PROTOCOL:          /* Failed to meet protocol. */
-      printf("ppp_link_status_cb: PPPERR_PROTOCOL\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_PROTOCOL\r\n");
         break;
 
     case PPPERR_PEERDEAD:          /* Connection timeout. */
-      printf("ppp_link_status_cb: PPPERR_PEERDEAD\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_PEERDEAD\r\n");
         break;
 
     case PPPERR_IDLETIMEOUT:       /* Idle Timeout. */
-      printf("ppp_link_status_cb: PPPERR_IDLETIMEOUT\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_IDLETIMEOUT\r\n");
         break;
 
     case PPPERR_CONNECTTIME:       /* PPPERR_CONNECTTIME. */
-      printf("ppp_link_status_cb: PPPERR_CONNECTTIME\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_CONNECTTIME\r\n");
         break;
 
     case PPPERR_LOOPBACK:          /* Connection timeout. */
-      printf("ppp_link_status_cb: PPPERR_LOOPBACK\r\n");
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: PPPERR_LOOPBACK\r\n");
         break;
     default:
-      printf("ppp_link_status_cb: unknown errCode %d\n", err_code);
+      DBG_LOG(LVIP_LOG_HEADER, "","ppp_link_status_cb: unknown errCode %d\n", err_code);
         break;
   }
 }
@@ -183,12 +186,12 @@ void pppConnect(void)
 
   xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", 1024*4, NULL, osPriorityLow, &ppp_task_handle ); //128*20
 
-  printf("Create PPP_GET_TASK_NAME\r\n");
+  DBG_LOG(LVIP_LOG_HEADER, "","Create PPP_GET_TASK_NAME\r\n");
 
   err_t err = ppp_connect(ppp,0);
   if (err == ERR_ALREADY)
   {
-    printf("Connected successfully\r\n");
+    DBG_LOG(LVIP_LOG_HEADER, "","Connected successfully\r\n");
   }
 
   for(int i=0;i<40;i++)
@@ -259,7 +262,7 @@ void pppDisconnect(void){
 void MX_LWIP_Init(void)
 {
   /* Initilialize the LwIP stack with RTOS */
-  printf("tcpip_init \r\n");
+  DBG_LOG(LVIP_LOG_HEADER, "", "tcpip_init \r\n");
   tcpip_init( NULL, NULL );
 
   /* IP addresses initialization with DHCP (IPv4) */
@@ -289,7 +292,7 @@ void MX_LWIP_Init(void)
 
 /* USER CODE BEGIN 3 */
 #if 1
-  printf("Start pppConnect() \r\n");
+  DBG_LOG(LVIP_LOG_HEADER, "", "Start pppConnect() \r\n");
   pppConnect();
 #endif        
 /* USER CODE END 3 */
