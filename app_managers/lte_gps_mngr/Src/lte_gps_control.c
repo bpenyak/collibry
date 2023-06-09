@@ -1292,8 +1292,9 @@ static bool get_gps_raw_data_nmea(uint8_t* raw_data, lte_gps_info_t gps_data_typ
     atempt_counter ++;
   }
 
-  if (atempt_counter <= 5)
+  if (atempt_counter < 5)
   {
+    osDelay(10);
     switch (gps_data_type)
     {
     case LTE_GPS_GPGGA:
@@ -1322,7 +1323,18 @@ static bool get_gps_raw_data_nmea(uint8_t* raw_data, lte_gps_info_t gps_data_typ
         }
       }
   }
-  //stop_gps_raw_data_nmea();
+
+  atempt_counter = 0;
+  while ((!lte_module_respond()) && (atempt_counter < 5))
+  {
+    atempt_counter ++;
+  }
+  
+  if (atempt_counter < 5)
+  {
+    osDelay(10);
+    stop_gps_raw_data_nmea();
+  }
   return ret_val;
 }
 
