@@ -11,17 +11,17 @@
 #include "common_types.h"
 
 //#define LTE_LOG_ENABLE  1
-#define DBG_AT_CMD 			1 //0 - disable, 1 - enable.
+#define DBG_AT_CMD 			0 //0 - disable, 1 - enable.
 #define CONNECT_TO_INTERNET 1 //0 - disable, 1 - enable.
 
 #define MODEM_TASK_STACK_SIZE  (1024 * 7)
 #define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
 #define MODEM_TASK_NAME        "modemTask"
 
-//#define MAX_MESSAGE_LENGTH 100 * 2
-#define MAX_MESSAGE_LENGTH 160
-//#define MAX_NMEA_MESSAGE_LENGTH 100 * 2
-#define MAX_NMEA_MESSAGE_LENGTH 160
+#define MAX_MESSAGE_LENGTH 100 * 2
+//#define MAX_MESSAGE_LENGTH 160
+#define MAX_NMEA_MESSAGE_LENGTH 100 * 2
+//#define MAX_NMEA_MESSAGE_LENGTH 160
 #define NUMBER_OF_ATTEMPTS_WAIT_RESPONCE 10
 #define MODULE_HW_RESET_DELAY_MS 100
 

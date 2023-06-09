@@ -222,8 +222,10 @@ void http_post_recv(void){
 
   snprintf(request_buffer, sizeof(request_buffer), request, strlen(data), data);
   
-  printf("%s \r\n", request_buffer);
+  //printf("%s \r\n", request_buffer);
   
+  printf("\n SEND DATA TO SERVER \n");
+
 
   TickType_t start = xTaskGetTickCount();
 

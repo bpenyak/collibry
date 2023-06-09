@@ -448,7 +448,6 @@ static bool at_handler(modem_status_t *modem_status_handle)
     if (http_work_permission_take()) 
     {
         suspend_lwip();
-        DBG_ERR("","AT entering");
         HAL_UART_AbortReceive(&huart2);
         HAL_UART_DMAPause(&huart2);
         HAL_UART_DMAStop(&huart2);
@@ -457,9 +456,7 @@ static bool at_handler(modem_status_t *modem_status_handle)
 
         if(lte_module_switch_to_AT_mode())
         {
-          DBG_ERR("","get GPS data");
           modem_status_handle->modem_mode = MODEM_AT_MODE;
-
           request_GPS_data();
           state_check_SMS(modem_status_handle);
 
@@ -1279,6 +1276,7 @@ bool lte_gps_drv_get_state(void){
 static bool get_gps_raw_data_nmea(uint8_t* raw_data, lte_gps_info_t gps_data_type)
 {
   bool send_status = false;
+  uint8_t atempt_counter = 0;
 
   if(raw_data == NULL){
     return false;
@@ -1289,33 +1287,41 @@ static bool get_gps_raw_data_nmea(uint8_t* raw_data, lte_gps_info_t gps_data_typ
   uint16_t result_size = 0;
 
   memset(raw_data, 0, strlen(raw_data));
-
-  switch (gps_data_type)
+  while ((!lte_module_respond()) && (atempt_counter < 5))
   {
-  case LTE_GPS_GPGGA:
-    send_status = send_response_at_cmd(MODULE_GPS_CONFIG_GPGGA, result, &result_size);
-    break;
-
-  case LTE_GPS_GPRMC:
-    send_status = send_response_at_cmd(MODULE_GPS_CONFIG_GPRMC, result, &result_size);
-    break;
-
-  case LTE_GPS_ALL:
-    send_status = send_response_at_cmd(MODULE_GPS_CONFIG_ALL, result, &result_size);
-    break;
-
-
-  default:
-    break;
+    atempt_counter ++;
   }
 
-    if (send_status){
-      if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
-        memcpy(raw_data, result, result_size);
-        ret_val = true;
-      }
+  if (atempt_counter <= 5)
+  {
+    switch (gps_data_type)
+    {
+    case LTE_GPS_GPGGA:
+      send_status = send_response_at_cmd(MODULE_GPS_CONFIG_GPGGA, result, &result_size);
+      break;
+
+    case LTE_GPS_GPRMC:
+      send_status = send_response_at_cmd(MODULE_GPS_CONFIG_GPRMC, result, &result_size);
+      break;
+
+    case LTE_GPS_ALL:
+      send_status = send_response_at_cmd(MODULE_GPS_CONFIG_ALL, result, &result_size);
+      break;
+
+
+    default:
+      break;
     }
 
+      if (send_status)
+      {
+        if( strstr(result, MODULE_RESPONSE_OK) != NULL )
+        {
+          memcpy(raw_data, result, result_size);
+          ret_val = true;
+        }
+      }
+  }
   //stop_gps_raw_data_nmea();
   return ret_val;
 }
