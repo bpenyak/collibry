@@ -42,8 +42,15 @@ extern CAN_HandleTypeDef hcan1;
 extern CAN_HandleTypeDef hcan2;
 
 /* USER CODE BEGIN Private defines */
+
+#define CAN_LOGS_ENABLE     1
+
 #define CAN_1_TX_TEST_ID	  0x620
 #define CAN_2_TX_TEST_ID	  0x333
+
+#define OTWC_REQUEST_ID  0x7E0
+#define OTWC_RESPONCE_ID 0x7E8
+#define OTWC_CAN_ID      CAN_1
 
 #define CAN_1_ID_START	  0x620
 #define CAN_1_ID_END	    0x681

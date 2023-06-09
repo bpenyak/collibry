@@ -29,6 +29,7 @@
 #include "rtc.h"
 
 #include "can_control_mngr.h"
+#include "can_comm_otwc.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -119,6 +120,7 @@ void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
   /* Infinite loop */
+  static bool is_send = false;
   can_data_t  tx_2_data = 
   {
     .can_id = CAN_2,
@@ -144,6 +146,12 @@ void StartDefaultTask(void *argument)
 	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
     //DBG_ERR("","HEAP size - %d", xPortGetFreeHeapSize());
     osDelay(500);
+
+    if (!is_send)
+    {
+      is_send = true;
+      otwc_requested_data(0);
+    }
   }
   /* USER CODE END StartDefaultTask */
 }

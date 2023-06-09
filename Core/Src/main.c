@@ -33,6 +33,10 @@
 #include "can_control_mngr.h"
 #include "logs.h"
 #include "lte_gps_control.h"
+
+#include "can_comm_otwc.h"
+
+#include "cli_mngr.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -115,6 +119,8 @@ int main(void)
     DBG_LOG("lte_gps_drv_init - is true ", "");
   }
 
+  otwc_init(cann_comm_otwc_cb);
+  cli_mngr_init();
   /* USER CODE END 2 */
 
   /* Init scheduler */

@@ -30,6 +30,8 @@ extern "C" {
 #include "drs.h"
 #include "logs.h"
 
+#define CAN_CTRL_LOG_ENABLE           1
+
 #define CAN_CTRL_QUEUE_MSG_PRIOR      0
 #define CAN_CTRL_QUEUE_MSG_TIMEOUT    0
 
