@@ -44,7 +44,7 @@ void http_suspend(void){
 }
 
 void http_resume(void){
-  vTaskSuspend(httpTaskHandle);
+  vTaskResume(httpTaskHandle);
 }
 
 static err_t my_http_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err)
@@ -175,8 +175,8 @@ void http_get_recv(void){
   netconn_delete(conn);
 }
 
-char request_buffer[SEND_DATA_TEST + 150];
-char data[SEND_DATA_TEST + 150] = {'1'};
+char request_buffer[SEND_DATA_TEST + 500];
+char data[SEND_DATA_TEST + 500] = {'1'};
 
 
 void http_post_recv(void){
@@ -271,7 +271,7 @@ void http_post_recv(void){
 
 static void httpc_task(void *param) {
 
-  printf("\r\n Start __httpc_task__\r\n");
+  //printf("\r\n Start __httpc_task__\r\n");
 
   for(;;)
   {
@@ -289,7 +289,7 @@ static void httpc_task(void *param) {
 
   }
 
-    printf(" \r\n smtp_serverFound ip - %s  \r\n ", ip4addr_ntoa(dns_addr));
+    //printf(" \r\n smtp_serverFound ip - %s  \r\n ", ip4addr_ntoa(dns_addr));
     osDelay(60);
   }
 }
@@ -301,9 +301,10 @@ void http_client_init(void){
   if (httpTaskHandle == NULL){
 	  for(;;){} /* error */
   }
-
+  http_suspend();
   init_dns();
   get_ip_to_connect("colibri1.uat.link");
+
 }
 
 bool http_work_permission_init(void)
