@@ -22,7 +22,7 @@ static gps_data_t frame = {0};
 static gps_pars_data_t gps_data = {0};
 
 #define RETRY_TIMES 10
-#define RETRY_TIMEAUT_MS_WAIT 10000
+#define RETRY_TIMEAUT_MS_WAIT 3000
 
 #define LTE_GPS_MODEM "LGMM"
 
@@ -123,6 +123,7 @@ static bool lte_gps_hw_disable(void);
 
 static bool lte_module_echo(bool status);
 static bool lte_module_respond(void);
+static bool lte_module_enable_dtr();
 static bool lte_module_enter_PIN_code(void);
 static bool lte_module_check_network_register(uint16_t* network, uint8_t* status);
 static bool lte_module_check_gprs_network_register(uint16_t* network, uint8_t* status);
@@ -243,7 +244,7 @@ static void modem_state_machine()
 
       case STATE_ERROR:
         state_error(&modem_status_handle);
-        current_state = STATE_CONNECT_INTERNET;
+        //current_state = STATE_CONNECT_INTERNET;
         break;
     }
   }
@@ -291,6 +292,7 @@ static bool state_check_modem (modem_status_t * status_handle)
     uint8_t check_times = 0;
     bool ret_val_echo = false;
     bool ret_val_respond = false;
+    bool ret_val_dtr = false;
 
     while ((ret_val == false) && (check_times < RETRY_TIMES))
     {
@@ -311,13 +313,19 @@ static bool state_check_modem (modem_status_t * status_handle)
       }
       else
       {
-        DBG_LOG(LTE_GPS_MODEM,"Try connect to modem attempt number %d from %d"
+        DBG_LOG(LTE_GPS_MODEM, "Try connect to modem attempt number %d from %d"
                 , check_times, RETRY_TIMES);
         osDelay(RETRY_TIMEAUT_MS_WAIT);
         continue;
       }
 
-      //TODO add initial config
+      ret_val_dtr = lte_module_enable_dtr();
+      if (false == ret_val_dtr)
+      {
+        DBG_ERR(LTE_GPS_MODEM, "Can't enable DTR feature. Retry...");
+        osDelay(RETRY_TIMEAUT_MS_WAIT);
+        continue;
+      }
 
       DBG_LOG(LTE_GPS_MODEM,"Modem responded is true");
       status_handle->modem_responded = true;
@@ -559,6 +567,12 @@ static void parse_parameters(const char* str, int* numbers, int* count) {
   }
 }
 
+static void lte_gps_dtr_trig(void)
+{
+    HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_RESET);
+    vTaskDelay(1);
+    HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_SET);
+}
 
 static bool lte_gps_hw_reboot(void)
 {
@@ -714,37 +728,50 @@ static bool lte_module_echo(bool status){
   return ret_val;
 }
 
-static bool lte_module_switch_to_AT_mode(void){
+static bool lte_module_switch_to_AT_mode(void)
+{
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
-  uint16_t result_size = 0;
+  //uint16_t result_size = 0;
   
-  do{
-	if (send_response_at_raw(MODULE_WRITE_SWITCH_AT_MODE, result, &result_size)){
-	  if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
-		ret_val	= true;
-	  }else{
-	    //send PIN code
-	    ret_val	= false;
-	  }
-    }
-  }while(ret_val == false);
-  ret_val	= true;
+//   do{
+// 	if (send_response_at_raw(MODULE_WRITE_SWITCH_AT_MODE, result, &result_size)){
+// 	  if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+// 		ret_val	= true;
+// 	  }else{
+// 	    //send PIN code
+// 	    ret_val	= false;
+// 	  }
+//     }
+//   }while(ret_val == false);
+
+  // Trigger pin to exit PPP mode 
+  lte_gps_dtr_trig();
+
+  usart_recv_at(result);
+
+  if (strstr(result, MODULE_RESPONSE_OK) != NULL)
+  {
+    ret_val = true;
+  }
+
   return ret_val;
 }
 
-static bool lte_module_switch_to_DATA_mode(void){
+static bool lte_module_switch_to_DATA_mode(void)
+{
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_SWITCH_DATA_MODE, result, &result_size)){
-    if( strstr(result, MODULE_RESPONSE_CONNECT) != NULL ){
+  if (send_response_at_cmd(MODULE_WRITE_SWITCH_DATA_MODE, result, &result_size))
+  {
+    if (strstr(result, MODULE_RESPONSE_CONNECT) != NULL)
+    {
       ret_val	= true;
-    }else{
-      ret_val	= false;
     }
   }
+
   return ret_val;
 }
 
@@ -850,6 +877,23 @@ static bool lte_module_respond(void){
     }
   }
   return ret_val;
+}
+
+static bool lte_module_enable_dtr(void)
+{
+    bool ret_val = false;
+    char result[MAX_MESSAGE_LENGTH] = {0};
+    uint16_t result_size = 0;
+
+    if (send_response_at_cmd(MODULE_WRITE_ENABLE_DTR, result, &result_size))
+    {
+        if (strstr(result, MODULE_RESPONSE_OK) != NULL)
+        {
+            ret_val = true;
+        }
+    }
+
+    return ret_val;
 }
 
 static bool lte_module_check_signal(uint16_t* rssi, uint8_t* ber){

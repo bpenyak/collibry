@@ -51,6 +51,7 @@
 /******** WRITE CMD ************/
 #define MODULE_WRITE_DISABLE_ECHO      "ATE0" // Disable echo mode
 #define MODULE_WRITE_ENABLE_ECHO       "ATE1" // Enable echo mode
+#define MODULE_WRITE_ENABLE_DTR        "AT&D1" // Enable DTR feature
 #define MODULE_WRITE_AT_CMD_PIN        "AT+CPIN=%d"
 #define MODULE_WRITE_AT_CMD_CREG       "AT+CREG="
 #define MODULE_WRITE_AT_CMD_CGREG      "AT+CGREG="
