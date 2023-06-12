@@ -376,8 +376,6 @@ static bool state_connect_internet(modem_status_t * status_handle)
         
     if (lte_gsm_connect_to_internet())
     {
-  
-    usart_open(&huart2);
     
     osDelay(10);
     
@@ -428,6 +426,7 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
     if (http_work_permission_take()) 
     {
         lte_module_switch_to_DATA_mode();
+        usart_switch_rx_buf(UART_RX_BUF_PPP);
         osDelay(100);
         resume_lwip();
         http_work_permission_release();
@@ -448,11 +447,8 @@ static bool at_handler(modem_status_t *modem_status_handle)
     if (http_work_permission_take()) 
     {
         suspend_lwip();
-        HAL_UART_AbortReceive(&huart2);
-        HAL_UART_DMAPause(&huart2);
-        HAL_UART_DMAStop(&huart2);
-        HAL_UART_DeInit(&huart2);
-        MX_USART2_UART_Init();
+
+        usart_switch_rx_buf(UART_RX_BUF_AT);
 
         if(lte_module_switch_to_AT_mode())
         {
@@ -607,11 +603,8 @@ bool lte_gps_drv_init(void){
     return false;
   }
   //Init LTE GPS communication
-#if COMMUNICATE_TYPE
-  usart_open(&huart2);
-#else
-  lte_at_cmd_init();
-#endif
+  lte_gps_comm_init();
+
   //Enable LTE GPS module
   //HAL_GPIO_WritePin(LTE_GPS_Power_GPIO_Port,LTE_GPS_Power_Pin, GPIO_PIN_RESET);
   lte_gps_hw_reboot();
@@ -1007,6 +1000,8 @@ static bool lte_gsm_connect_to_internet(void){
   return modem_is_work;
 }
 
+#if 0
+// There is no need in this function anymore
 static bool lte_gsm_is_work(void){
   
   bool modem_is_work = false;
@@ -1083,72 +1078,31 @@ static bool lte_gsm_is_work(void){
 
   return modem_is_work;
 }
+#endif
 
-void suspend_lwip(void){
-  
+void suspend_lwip(void)
+{
   suspend_lwip_task();
-  suspend_usart_task();
   http_suspend();
 }
 
-void resume_lwip(void){
-  
+void resume_lwip(void)
+{
   resume_lwip_task();  
-  resume_usart_task();
   http_resume();
-
 }
 
 void modemTask(void *argument)
 {
-  printf("Start Task MODEM LTE \r\n");
-
-  //modem_state_machine();
-
-
-  //uint8_t at_recv[MAX_MESSAGE_LENGTH] = {0};
+  DBG_LOG(LTE_GPS_MODEM, "Start Task MODEM LTE");
 
   http_work_permission_init();
 
-//Check LTE modem
-  // lte_gsm_is_work();
-  
-  // if(GPS_SESSION_ON != get_gps_session_status()){
-  // printf("Enabling GPS \r\n");
-  // gps_session_control(true);
-  // }else{
-  // printf ("GPS enabled \r\n");
-  // }
-  
-//Get gps raw data
-  // get_gps_raw_data(at_recv, &at_recv_length);
-  // printf("GPS raw data - %s", at_recv);
-
-// #if CONNECT_TO_INTERNET
-// //connect to internet
-// //if all ok connect to internet and switch to PPP mode
-//   if (lte_gsm_connect_to_internet()){
-  
-//     usart_open(&huart2);
-    
-//     osDelay(10);
-    
-//     MX_LWIP_Init();
-    
-//     osDelay(10);
-    
-//     http_client_init();
-//   }
-
-// #endif
-  
   for(;;)
   {
-
     modem_state_machine();
     osDelay(100);
   }
-  /* USER CODE END StartDefaultTask */
 }
 
 static bool send_response_at_raw (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size){
@@ -1169,29 +1123,33 @@ static bool send_response_at_raw (char * send_at_cmd, char * resp_data, uint16_t
   //semaphore enable
     if( xSemaphoreTake( xSemaphore, ( TickType_t ) 100 ) == pdTRUE ) {
       
-      if (send_at_command(send_at_cmd, strlen(send_at_cmd)) == HAL_OK){
+      if (usart_send(send_at_cmd, strlen(send_at_cmd)) == true){
 
 #if DBG_AT_CMD
         printf("SEND - %s \r\n", send_at_cmd);
 #endif //DBG_AT_CMD
-        if (get_at_answer(resp_data, &l_resp_data_size) == HAL_OK){
-          if(l_resp_data_size != 0){
-            *resp_data_size = l_resp_data_size;
+        l_resp_data_size = usart_recv_at(resp_data);
+
+        if(l_resp_data_size != 0)
+        {
+          *resp_data_size = l_resp_data_size;
 #if DBG_AT_CMD
-        printf("RECV - %s\r\n", resp_data);
+          printf("RECV - %s\r\n", resp_data);
 #endif //DBG_AT_CMD
 
 #if CHECK_ECHO
-        if( strstr(resp_data, send_at_cmd) != NULL ){
+          if (strstr(resp_data, send_at_cmd) != NULL )
+          {
 #endif //CHECK_ECHO
-        ret_val	= true;
+            ret_val	= true;
 #if CHECK_ECHO
-        }else{
-        //Answer was to unknown commands
-        ret_val	= false;
-        }
-#endif //CHECK_ECHO
           }
+          else
+          {
+            //Answer was to unknown commands
+            ret_val	= false;
+          }
+#endif //CHECK_ECHO
         }
       }
       xSemaphoreGive( xSemaphore );

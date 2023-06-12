@@ -4,127 +4,171 @@
 #include "cmsis_os.h"
 #include "queue.h"
 #include "string.h"
+#include "stream_buffer.h" 
+#include "logs.h"
+
+#define LTE_GPS_COM    "LGCM"
 
 #define TIMEOUT_MS     1000
 #define BUFF_GET_SIZE  2048
 
-xQueueHandle g_qUsart;
-osThreadId g_usart_rxTaskHandle;
-static UART_HandleTypeDef *g_Huart;
-QueueHandle_t recv_queue;
-uint8_t rxBuffer[RX_BUFFER_SIZE];
-uint16_t rxBufferSize = 0;
+#define PPP_STREAM_BUF_SIZE   2048
+#define AT_STREAM_BUF_SIZE    2048
 
-/* Definitions for Task */
-const osThreadAttr_t usartTask_attributes = {
-  .name = USART_TASK_NAME,
-  .stack_size = USART_TASK_STACK_SIZE,
-  .priority = USART_TASK_PRIORITY,
-};
+#define UART_TX_TIMEOUT       200
+#define UART_PPP_RX_TIMEOUT   200
+#define UART_AT_RX_TIMEOUT    200
 
-uint8_t bGet[BUFF_GET_SIZE] = {0};
-uint16_t g_tail = 0;
+static StreamBufferHandle_t ppp_stream_buffer_handle = NULL;
+static StreamBufferHandle_t at_stream_buffer_handle = NULL;
 
-void start_uart_dma(void)
+static uart_rx_buf_type_t uart_rx_buf_type = UART_RX_BUF_AT;
+
+extern UART_HandleTypeDef huart2;
+
+void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart) 
 {
-  HAL_UART_Receive_DMA(&huart2, bGet, BUFF_GET_SIZE);
-}
+    StreamBufferHandle_t stream_handle = NULL;
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+    size_t xBytesSent;
 
-void usart_open(UART_HandleTypeDef * Huart)
-{
-  g_Huart = Huart;
-  g_qUsart = xQueueCreate( BUFF_GET_SIZE, sizeof( unsigned char ) );
-  g_usart_rxTaskHandle = osThreadNew(usart_rxTask, NULL, &usartTask_attributes);
-  start_uart_dma();
-}
+    uint8_t rx_data;
+    HAL_UART_Receive_IT(&huart2, &rx_data, 1); 
 
-void suspend_usart_task(void){
-  HAL_UART_DMAPause(&huart2);
-  vTaskSuspend(g_usart_rxTaskHandle);
-}
-
-void resume_usart_task(void){
-  vTaskResume(g_usart_rxTaskHandle);
-  HAL_UART_DMAResume(&huart2);
-  start_uart_dma();
-}
-
-void usart_close(UART_HandleTypeDef * Huart)
-{
-  g_Huart = Huart;
-  vQueueDelete( g_qUsart );
-  osThreadTerminate(g_usart_rxTaskHandle);
-}
-
-void usart_rxTask(void * argument)
-{
-  for(;;)
-  {
-    osDelay(2); //100
-    uint16_t length = BUFF_GET_SIZE - huart2.hdmarx->Instance->NDTR;
-    
-    while(length - g_tail)
+    if (UART_RX_BUF_AT == uart_rx_buf_type)
     {
-      uint8_t tmp = bGet[g_tail];
-      xQueueSendToBack( g_qUsart, &tmp, 50 ); //100
-      g_tail++;
-      if (g_tail == BUFF_GET_SIZE){
-        g_tail = 0;
-      }
+        stream_handle = at_stream_buffer_handle;
     }
-  }
+    else if (UART_RX_BUF_PPP == uart_rx_buf_type)
+    {
+        stream_handle = ppp_stream_buffer_handle;
+    }
+
+    if (NULL != stream_handle)
+    {
+        /* Attempt to send the string to the stream buffer. */
+        xBytesSent = xStreamBufferSendFromISR( stream_handle,
+                                              ( void * ) &rx_data,
+                                              1, // we always feeding the streambuffer with 1 byte
+                                              &xHigherPriorityTaskWoken );
+
+        if(xBytesSent != 1)
+        {
+            /* There was not enough free space in the stream buffer */
+            while (1);
+        }
+
+        /* If xHigherPriorityTaskWoken was set to pdTRUE inside
+        xStreamBufferSendFromISR() then a task that has a priority above the
+        priority of the currently executing task was unblocked and a context
+        switch should be performed to ensure the ISR returns to the unblocked
+        task.  In most FreeRTOS ports this is done by simply passing
+        xHigherPriorityTaskWoken into taskYIELD_FROM_ISR(), which will test the
+        variables value, and perform the context switch if necessary.  Check the
+        documentation for the port in use for port specific instructions. */
+        portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+    }
+    else
+    {
+        // Invalid stream buffer handle
+        while (1);
+    }
+}
+
+void lte_gps_comm_init(void)
+{
+    ppp_stream_buffer_handle = xStreamBufferCreate(PPP_STREAM_BUF_SIZE, 1);
+    if (NULL == ppp_stream_buffer_handle)
+    {
+        DBG_ERR(LTE_GPS_COM, "Unable to create ppp_stream_buffer_handle");
+    }
+
+    at_stream_buffer_handle = xStreamBufferCreate(AT_STREAM_BUF_SIZE, 1);
+    if (NULL == at_stream_buffer_handle)
+    {
+        DBG_ERR(LTE_GPS_COM, "Unable to create at_stream_buffer_handle");
+    }
+
+    // temporarly Rx buffer to trigger an interrupt
+    uint8_t rx_buf_tmp;
+
+    HAL_UART_Receive_IT(&huart2, &rx_buf_tmp, 1);
 }
 
 bool usart_send(uint8_t* bArray, int size_bArray)
 {
   HAL_StatusTypeDef status;
-  status = HAL_UART_Transmit_DMA(&huart2, bArray, size_bArray);
+  bool ret_val;
   
-  while (HAL_UART_GetState(&huart2) != HAL_UART_STATE_READY)
+  status = HAL_UART_Transmit(&huart2, bArray, size_bArray, UART_TX_TIMEOUT);
+
+  if (HAL_OK == status)
   {
-    if (HAL_UART_GetState(&huart2) == HAL_UART_STATE_BUSY_RX){
-      break;
+    ret_val = true;
   }
-    osDelay(1);
+  else
+  {
+    ret_val = false;
   }
-  if (status == HAL_OK){
-    return true;
-  }	
-  return false;
+
+  return ret_val;
 }
 
-uint16_t usart_recv(uint8_t* bArray, uint16_t maxLength)
+uint16_t usart_recv_ppp(uint8_t* bArray, uint16_t maxLength)
 {
-  uint8_t tmp = 0;
   uint16_t length = 0;
-  while(uxQueueMessagesWaiting(g_qUsart))
+
+  if (xStreamBufferBytesAvailable(ppp_stream_buffer_handle))
   {
-    xQueueReceive( g_qUsart, &tmp, 50 );
-    bArray[length] = tmp;
-    length++;
-    if (length >= maxLength){
-      break;
-    }  
+    length = xStreamBufferReceive(ppp_stream_buffer_handle, bArray, maxLength, UART_PPP_RX_TIMEOUT);
   }
+
   return length;
 }
 
-HAL_StatusTypeDef send_at_command(const char* at_cmd, uint16_t len_cmd) {
+uint16_t usart_recv_at(char *resp_buff)
+{
+    //TODO: add assert for -> if (resp_buff == NULL)
+    
+    bool waiting_flag = false;
+    uint16_t recv_data_len = 0;
 
-  if(at_cmd == NULL){
-    return HAL_ERROR;
-  };
-  HAL_StatusTypeDef sendStatus = HAL_UART_Transmit(&huart2, (uint8_t*)at_cmd, len_cmd, TIMEOUT_MS);
+    while (1)
+    {
+        if (xStreamBufferBytesAvailable(at_stream_buffer_handle))
+        {
+            // TODO: replace 200 with define
+            recv_data_len += xStreamBufferReceive(at_stream_buffer_handle, (resp_buff + recv_data_len), 200, UART_AT_RX_TIMEOUT);
+            waiting_flag = true;
+        }
+        else
+        {
+            if (true == waiting_flag)
+            {
+                vTaskDelay(UART_AT_RX_TIMEOUT);
+                waiting_flag = false;
+            }
+            else
+            {
+                // Timeout occurred. We received everything we could.
+                break;
+            }
+        }
+    }
 
-  if (sendStatus != HAL_OK) {
-    return sendStatus;
-  }
-  HAL_UARTEx_ReceiveToIdle_IT(&huart2, rxBuffer, RX_BUFFER_SIZE);
-
-  return sendStatus;
+    return recv_data_len;
 }
 
-HAL_StatusTypeDef get_at_answer(char *resp_buff, uint16_t *resp_buff_size) {
+void usart_switch_rx_buf(uart_rx_buf_type_t buf_type)
+{
+    // TODO: add assert to validate buf_type
+
+    uart_rx_buf_type = buf_type;
+}
+#if 0
+// There is no need in these functions anymore
+HAL_StatusTypeDef get_at_answer(char *resp_buff, uint16_t *resp_buff_size)
+{
 
    HAL_StatusTypeDef err = HAL_ERROR;
 
@@ -177,3 +221,4 @@ void lte_at_cmd_init(void)
 {
   recv_queue = xQueueCreate( 3, sizeof(recv_buff_cmd_t));
 }
+#endif

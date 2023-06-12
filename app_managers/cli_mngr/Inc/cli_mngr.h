@@ -37,11 +37,12 @@ extern "C" {
 
 #define CLI_TASK_STACK_SIZE  (1024 * 2)
 #define CLI_TASK_PRIORITY    (osPriority_t) osPriorityLow
-#define CLI_TASK_NAME        "modemTask"
+#define CLI_TASK_NAME        "cli_task"
 
 
 RV_t cli_mngr_init(void);
 void cli_Task(void *argument);
+void cli_uart_ll_rx_cb(UART_HandleTypeDef *huart);
 
 #ifdef __cplusplus
 }

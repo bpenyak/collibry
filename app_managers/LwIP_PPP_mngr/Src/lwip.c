@@ -67,7 +67,7 @@ void PppGetTask(void * argument)
   for(;;)
   {
     //read data from UART
-    length = usart_recv(recv, 2048);
+    length = usart_recv_ppp(recv, 2048);
     if (length)
     {
       pppos_input(ppp, recv, length);

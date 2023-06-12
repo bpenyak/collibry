@@ -336,7 +336,6 @@ bool http_work_permission_take(void)
     }
   }
   
-
   return status;
 }
 

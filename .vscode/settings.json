@@ -18,6 +18,7 @@
     "cli.h": "c",
     "cli_cmd_private.h": "c",
     "stm32f7xx_hal.h": "c",
-    "usart.h": "c"
+    "usart.h": "c",
+    "common_types.h": "c"
   }
 }

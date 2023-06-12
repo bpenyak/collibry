@@ -132,27 +132,16 @@ static RV_t cli_init_stream_buffer( void )
   
 }
 
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+void cli_uart_ll_rx_cb(UART_HandleTypeDef *huart)
 {
   BaseType_t xHigherPriorityTaskWoken = pdFALSE;
   /* Receive one byte in interrupt mode */
 
-  if (huart->Instance == USART3)
-    {
-      xStreamBufferSendFromISR (stream_buffer_ex, (const void *)&recv, sizeof(recv), &xHigherPriorityTaskWoken);
-      portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-    } 
+  xStreamBufferSendFromISR (stream_buffer_ex, (const void *)&recv, sizeof(recv), &xHigherPriorityTaskWoken);
+  portEND_SWITCHING_ISR(xHigherPriorityTaskWoken); 
 
   HAL_UART_Receive_IT(&huart3, &recv, 1);
 }
-
-//void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
-//{
-//  if (huart->Instance == USART3)
-//  {
-//    HAL_UART_Transmit_IT(&huart3, tx_data, strlen(tx_data));
-//  }
-//}
 
 RV_t cli_mngr_init(void)
 {
