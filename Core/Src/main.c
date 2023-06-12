@@ -19,7 +19,6 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "cmsis_os.h"
-#include "dma.h"
 #include "i2c.h"
 #include "quadspi.h"
 #include "rtc.h"
@@ -98,7 +97,6 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_DMA_Init();
   MX_I2C1_Init();
   MX_USART1_UART_Init();
   MX_QUADSPI_Init();
@@ -109,8 +107,6 @@ int main(void)
   MX_FMC_Init();
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
-  GPIO_Post_Init();
-
   init_print_UART(&huart1);
 
   DBG_LOG(MAIN_MODULE, "Initialize interfaces!");

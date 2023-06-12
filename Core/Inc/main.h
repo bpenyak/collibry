@@ -205,6 +205,8 @@ void Error_Handler(void);
 #define A11_GPIO_Port GPIOG
 #define A9_Pin GPIO_PIN_15
 #define A9_GPIO_Port GPIOF
+#define LTE_DTR_Pin GPIO_PIN_4
+#define LTE_DTR_GPIO_Port GPIOJ
 #define A17_Pin GPIO_PIN_12
 #define A17_GPIO_Port GPIOD
 #define A18_Pin GPIO_PIN_13
@@ -267,9 +269,6 @@ void Error_Handler(void);
 /* USER CODE BEGIN Private defines */
 #define CONFIG_DEBUG_LOGS
 #define CONFIG_DEBUG_LOGS_COLORS  1
-
-#define LTE_DTR_GPIO_Port GPIOJ
-#define LTE_DTR_Pin GPIO_PIN_4
 
 /* USER CODE END Private defines */
 
