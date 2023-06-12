@@ -15,8 +15,11 @@
 #include "logs.h"
 
 /* Start/Stop GPS session for cmd CGPS */
-#define SWITCH_POINT_LONG 1000000
-#define SWITCH_POINT_SHORT 1000000
+#define SWITCH_POINT_LONG   1000000
+#define SWITCH_POINT_SHORT  1000000
+
+#define AT_RETRY_COUNT      5
+#define AT_RETRY_DELAY      2000
 
 static gps_data_t frame = {0};
 static gps_pars_data_t gps_data = {0};
@@ -71,6 +74,7 @@ typedef struct
   bool network_connected;
   bool lte_connected;
   bool internet_connected;
+  uint8_t at_state_error_counter;
   gps_session_status_t gps_session;
   bool sms_available;
   modem_mode_t modem_mode;
@@ -147,6 +151,7 @@ static void modem_state_machine()
       case STATE_INIT:
 	    if (!state_init(&modem_status_handle))
         {
+          DBG_WRN(LTE_GPS_MODEM, "Init state failure");
           current_state = STATE_ERROR;
         }
           else
@@ -157,6 +162,7 @@ static void modem_state_machine()
       case STATE_CHECK_MODEM:
         if (!state_check_modem(&modem_status_handle))
         {
+          DBG_WRN(LTE_GPS_MODEM, "Check modem state failure");
           current_state = STATE_ERROR;
         }
         else
@@ -167,6 +173,7 @@ static void modem_state_machine()
       case STATE_CHECK_PIN:
         if (!state_check_PIN(&modem_status_handle))
         {
+          DBG_WRN(LTE_GPS_MODEM, "Check pin state failure");
           current_state = STATE_ERROR;
         }
         else
@@ -177,6 +184,7 @@ static void modem_state_machine()
       case STATE_CONNECT_NETWORK:
         if (!state_connect_lte_network(&modem_status_handle))
         {
+          DBG_WRN(LTE_GPS_MODEM, "Connect LTE state failure");
           current_state = STATE_ERROR;
         }
         else
@@ -188,6 +196,7 @@ static void modem_state_machine()
       case STATE_CHECK_GPS:
         if (!state_check_GPS(&modem_status_handle))
         {
+          DBG_WRN(LTE_GPS_MODEM, "Check GPS state failure");
           current_state = STATE_ERROR;
         }
         else
@@ -199,6 +208,7 @@ static void modem_state_machine()
       case STATE_CONNECT_INTERNET:
         if (!state_connect_internet(&modem_status_handle))
         {
+          DBG_WRN(LTE_GPS_MODEM, "Connect internet state failure");
           current_state = STATE_ERROR;
         }
         else
@@ -211,6 +221,7 @@ static void modem_state_machine()
       case STATE_PPP:
         if (!ppp_handler(&modem_status_handle))
         {
+          DBG_WRN(LTE_GPS_MODEM, "PPP state failure");
           current_state = STATE_ERROR;
         }
         else
@@ -221,10 +232,21 @@ static void modem_state_machine()
       case STATE_AT:
         if (!at_handler(&modem_status_handle))
         {
-          current_state = STATE_ERROR;
+          modem_status_handle.at_state_error_counter++;
+          if (modem_status_handle.at_state_error_counter < AT_RETRY_COUNT)
+          {
+            DBG_WRN(LTE_GPS_MODEM, "AT state failure. Will try to enter PPP mode in %d seconds.", AT_RETRY_DELAY / configTICK_RATE_HZ);
+            vTaskDelay(AT_RETRY_DELAY);
+            current_state = STATE_PPP;
+          }
+          else
+          {
+            current_state = STATE_ERROR;
+          }
         }
         else
         {
+          modem_status_handle.at_state_error_counter = 0;
           current_state = STATE_CHECK_INTERNET;
         }
 
@@ -233,6 +255,7 @@ static void modem_state_machine()
       case STATE_CHECK_INTERNET:
         if (!check_internet_handler(&modem_status_handle))
         {
+          DBG_WRN(LTE_GPS_MODEM, "Check internet state failure");
           current_state = STATE_ERROR;
         }
         else
@@ -250,7 +273,7 @@ static void modem_state_machine()
   }
 }
 
-static bool state_init (modem_status_t * status_handle)
+static bool state_init(modem_status_t * status_handle)
 {
   bool ret_val = false;
   if (status_handle->is_valid == false)
@@ -412,7 +435,6 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
 
   if (http_work_permission_take())
   {
-
     if (lte_module_check_gprs_network_register(&network, &status))
     {
         if (1 == status)
@@ -569,8 +591,9 @@ static void parse_parameters(const char* str, int* numbers, int* count) {
 
 static void lte_gps_dtr_trig(void)
 {
-    HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_RESET);
     vTaskDelay(1);
+    HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_RESET);
+    vTaskDelay(5);
     HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_SET);
 }
 
