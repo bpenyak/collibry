@@ -30,6 +30,11 @@
 #include "ip4_addr.h"
 #include "lwip_http.h"
 
+#if (!USE_HAL_ETH_REGISTER_CALLBACKS)
+#undef  USE_HAL_ETH_REGISTER_CALLBACKS
+#define USE_HAL_ETH_REGISTER_CALLBACKS 1U
+#endif
+
 static ppp_pcb *ppp;
 struct netif pppos_netif;
 extern SemaphoreHandle_t xSemaphore;

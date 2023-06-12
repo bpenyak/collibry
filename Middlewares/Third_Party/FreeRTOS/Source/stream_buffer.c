@@ -1186,7 +1186,7 @@ size_t xCount, xFirstLength, xNextTail;
 }
 /*-----------------------------------------------------------*/
 
-static size_t  prvBytesInBuffer( const StreamBuffer_t * const pxStreamBuffer )
+static size_t prvBytesInBuffer( const StreamBuffer_t * const pxStreamBuffer )
 {
 /* Returns the distance between xTail and xHead. */
 size_t xCount;
