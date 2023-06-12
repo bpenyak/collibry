@@ -109,6 +109,8 @@ int main(void)
   MX_FMC_Init();
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
+  GPIO_Post_Init();
+
   init_print_UART(&huart1);
 
   DBG_LOG(MAIN_MODULE, "Initialize interfaces!");
@@ -117,7 +119,8 @@ int main(void)
   can_data_xmtr_init();
   can_ctrl_init();
 
-  if (lte_gps_drv_init()){
+  if (lte_gps_drv_init())
+  {
     DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
   }
 

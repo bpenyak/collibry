@@ -141,4 +141,20 @@ void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 2 */
 
+// Temporarly function to skip Cube MX re-generation
+void GPIO_Post_Init(void)
+{
+    // NOTE: GPIOJ should be already clocked!
+
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+    HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_SET);
+
+    /*Configure GPIO pin : LTE_DTR */
+    GPIO_InitStruct.Pin = LTE_DTR_Pin;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(LTE_DTR_GPIO_Port, &GPIO_InitStruct);
+}
 /* USER CODE END 2 */

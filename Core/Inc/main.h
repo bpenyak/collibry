@@ -268,6 +268,9 @@ void Error_Handler(void);
 #define CONFIG_DEBUG_LOGS
 #define CONFIG_DEBUG_LOGS_COLORS  1
 
+#define LTE_DTR_GPIO_Port GPIOJ
+#define LTE_DTR_Pin GPIO_PIN_4
+
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus
