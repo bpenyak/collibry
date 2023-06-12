@@ -202,7 +202,7 @@ static void modem_state_machine()
         }
         else
         {
-          current_state = STATE_PPP;
+          current_state = STATE_AT;
         }
 
         break;
@@ -316,6 +316,9 @@ static bool state_check_modem (modem_status_t * status_handle)
         osDelay(RETRY_TIMEAUT_MS_WAIT);
         continue;
       }
+
+      //TODO add initial config
+
       DBG_LOG(LTE_GPS_MODEM,"Modem responded is true");
       status_handle->modem_responded = true;
       ret_val = true;
@@ -376,6 +379,8 @@ static bool state_connect_internet(modem_status_t * status_handle)
 
     if (lte_gsm_connect_to_internet())
     {
+        usart_switch_rx_buf(UART_RX_BUF_PPP);
+
         osDelay(10);
 
         MX_LWIP_Init();
@@ -400,18 +405,18 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
   if (http_work_permission_take())
   {
 
-    	  if (lte_module_check_gprs_network_register(&network, &status))
-    	  {
-    	    if (1 == status)
-    	    {
+    if (lte_module_check_gprs_network_register(&network, &status))
+    {
+        if (1 == status)
+        {
             if (lte_module_check_attached_to_network())
             {
-              state = true;
+                state = true;
             }
-    	    }
-    	  }
-        osDelay(100);
-      http_work_permission_release();
+        }
+    }
+    osDelay(100);
+    http_work_permission_release();
   }
 
   return state;
@@ -837,7 +842,7 @@ static bool lte_module_respond(void){
   uint16_t result_size = 0;
   
   if (send_response_at_cmd(MODULE_TEST_AT, result, &result_size)){
-    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL ){
         ret_val	= true;
     }else{
       //send PIN code
