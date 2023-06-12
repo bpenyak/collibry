@@ -15,6 +15,7 @@
 #include "dns.h"
 #include "api.h"
 #include "lwip_http.h"
+#include "logs.h"
 
 #define SEND_DATA_TEST 2000
 #define DELAY_TEST 2000
@@ -27,6 +28,9 @@ SemaphoreHandle_t http_lte_sem;
 #define HTTP_TASK_STACK_SIZE  (1024 * 6)
 #define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
 #define HTTP_TASK_NAME        "httpTask"
+
+#define HTTP_MODULE           "HTTP"
+
 osThreadId_t httpTaskHandle;
 /* Definitions for Task */
 const osThreadAttr_t httpTask_attributes = {
@@ -271,29 +275,26 @@ void http_post_recv(void){
   netconn_delete(conn);
 }
 
-static void httpc_task(void *param) {
+static void httpc_task(void *param)
+{
+    DBG_LOG(HTTP_MODULE, "HTTP Client task started!");
 
-  //printf("\r\n Start __httpc_task__\r\n");
+    for(;;)
+    {
 
-  for(;;)
-  {
+        if (http_work_permission_take()) 
+        {
+            http_post_recv();
+            osDelay(DELAY_TEST);// * 30);
+                
+            http_get_recv();
+            osDelay(DELAY_TEST);// * 30);
+                
+            http_work_permission_release();
+        }
 
-  if (http_work_permission_take() ) 
-  {
-
-    http_post_recv();
-		osDelay(DELAY_TEST);// * 30);
-		
-    http_get_recv();
-		osDelay(DELAY_TEST);// * 30);
-		
-    http_work_permission_release();
-
-  }
-
-    //printf(" \r\n smtp_serverFound ip - %s  \r\n ", ip4addr_ntoa(dns_addr));
-    osDelay(60);
-  }
+        osDelay(60);
+    }
 }
 
 void http_client_init(void){
@@ -303,7 +304,7 @@ void http_client_init(void){
   if (httpTaskHandle == NULL){
 	  for(;;){} /* error */
   }
-  http_suspend();
+  //http_suspend();
   init_dns();
   get_ip_to_connect("colibri1.uat.link");
 
