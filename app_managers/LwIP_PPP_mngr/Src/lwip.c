@@ -77,7 +77,8 @@ void PppGetTask(void * argument)
   }
 }
 
-static void setup_static_dns_servers() {
+static void setup_static_dns_servers(void)
+{
   ip_addr_set_ip4_u32(&dns_server1, ipaddr_addr("8.8.8.8"));
   ip_addr_set_ip4_u32(&dns_server2, ipaddr_addr("8.8.4.4"));
 
@@ -285,13 +286,10 @@ void MX_LWIP_Init(void)
   }
 
   /* Start DHCP negotiation for a network interface (IPv4) */
-  //dhcp_start(&gnetif);
 
 /* USER CODE BEGIN 3 */
-#if 1
   printf("Start pppConnect() \r\n");
-  pppConnect();
-#endif        
+  pppConnect();  
 /* USER CODE END 3 */
 }
 

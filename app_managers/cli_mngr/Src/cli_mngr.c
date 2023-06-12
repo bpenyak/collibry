@@ -4,6 +4,7 @@
 
 #include "stream_buffer.h" 
 
+#define CLI_MODULE      "CLIM"
 
 static uint8_t recv = 0;
 uint8_t tx_data[CLI_BUFF_SIZE] = {0};
@@ -173,7 +174,7 @@ RV_t cli_mngr_init(void)
     
     status = RV_SUCCESS;
     is_init = true;
-    DBG_LOG("","cli_init");
+    DBG_LOG(CLI_MODULE, "CLI init completed");
 
   } while (0);
   
@@ -194,7 +195,7 @@ RV_t cli_deinit(void)
 
     status = true;
     is_deinit = true;
-    DBG_LOG("","cli_deinit");
+    DBG_LOG(CLI_MODULE, "CLI deinit completed");
 
   } while (0);
   
@@ -204,10 +205,9 @@ RV_t cli_deinit(void)
 
 void cli_Task(void *argument)
 {
-  
   uint8_t rx_data = 0;
 
-  DBG_LOG("","cli_task_init");
+  DBG_LOG(CLI_MODULE, "CLI task started!");
   HAL_UART_Receive_IT(&huart3, &recv, 1);
 
   for(;;)
@@ -216,10 +216,9 @@ void cli_Task(void *argument)
     {
       xStreamBufferReceive(stream_buffer_ex, (void *)&rx_data, 1, 0);
       microrl_insert_char(&rl, rx_data);
-      DBG_LOG("","cli_receive %c" , rx_data);
+      DBG_LOG(CLI_MODULE, "CLI Received character -> %c" , rx_data);
     }
-    osDelay(5);
+    osDelay(1);
   }
-  /* USER CODE END StartDefaultTask */
 }
 

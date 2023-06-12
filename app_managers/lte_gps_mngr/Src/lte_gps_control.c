@@ -24,7 +24,7 @@ static gps_pars_data_t gps_data = {0};
 #define RETRY_TIMES 10
 #define RETRY_TIMEAUT_MS_WAIT 10000
 
-#define LTE_GPS_MODEM "LTE_GPS_MODEM"
+#define LTE_GPS_MODEM "LGMM"
 
 typedef enum 
 {
@@ -264,20 +264,20 @@ static bool state_init (modem_status_t * status_handle)
     status_handle->modem_mode = MODEM_AT_MODE;
     status_handle->error_code = MODEM_ERROR_NONE;
 
-    if (lte_gps_hw_enable())
+    if (lte_gps_hw_reboot())
     {
       status_handle->modem_power = true;
-      DBG_ERR(LTE_GPS_MODEM,"Module init OK !");
+      DBG_LOG(LTE_GPS_MODEM, "Module init OK!");
       ret_val = true;
     }
     else
     {
-      DBG_ERR(LTE_GPS_MODEM,"Something wrong when turning on the power");
+      DBG_ERR(LTE_GPS_MODEM, "Something wrong when turning on the power");
     }
   }
   else
   {
-    DBG_ERR(LTE_GPS_MODEM,"Module has already been initialized");
+    DBG_WRN(LTE_GPS_MODEM, "Module has already been initialized");
   }
   return ret_val;
 }
@@ -372,24 +372,22 @@ static bool state_connect_lte_network(modem_status_t * status_handle)
 
 static bool state_connect_internet(modem_status_t * status_handle)
 {
-	bool ret_val = false;
-        
+    bool ret_val = false;
+
     if (lte_gsm_connect_to_internet())
     {
-    
-    osDelay(10);
-    
-    MX_LWIP_Init();
-    
-    osDelay(10);
-    
-    http_client_init();
-    
-    status_handle->internet_connected = true;
-    ret_val = true;
+        osDelay(10);
 
-  }
-	  return ret_val;
+        MX_LWIP_Init();
+
+        osDelay(10);
+
+        http_client_init();
+
+        status_handle->internet_connected = true;
+        ret_val = true;
+    }
+    return ret_val;
 }
 
 static bool check_internet_handler(modem_status_t *modem_status_handle)
@@ -468,38 +466,40 @@ static void request_GPS_data(void)
 {
   uint8_t at_recv[MAX_MESSAGE_LENGTH] = {0};
   get_gps_raw_data_nmea(at_recv, LTE_GPS_ALL);
-  DBG_ERR("","GPS raw data - %s", at_recv);
+  DBG_LOG(LTE_GPS_MODEM, "GPS raw data - %s", at_recv);
   gps_data_parser(at_recv, &frame, &gps_data);
 }
 
 static bool state_check_GPS(modem_status_t * status_handle)
 {
-	bool ret_val = false;
+  bool ret_val = false;
 
-  if(GPS_SESSION_ON != get_gps_session_status())
+  if (GPS_SESSION_ON != get_gps_session_status())
   {
-    printf("Enabling GPS \r\n");
+    DBG_LOG(LTE_GPS_MODEM, "Enabling GPS \r\n");
     status_handle->gps_session = GPS_SESSION_ON;
     gps_session_control(true);
-  }else{
-    printf ("GPS enabled \r\n");
+  }
+  else
+  {
+    DBG_LOG(LTE_GPS_MODEM, "GPS enabled \r\n");
     status_handle->gps_session = GPS_SESSION_ON;
   }
-    ret_val = true;
-	  return ret_val;
+  ret_val = true;
+  return ret_val;
 }
 
 static bool state_check_SMS(modem_status_t * status_handle){
-	bool ret_val = false;
+    bool ret_val = false;
     ret_val = true;
-	  return ret_val;
+    return ret_val;
 }
 static bool state_error(modem_status_t * status_handle){
-	bool ret_val = false;
-  status_handle->modem_mode = MODEM_ERROR_COMMON;
-  show_modem_status(status_handle);
-  osDelay(1000);
-	return ret_val;
+    bool ret_val = false;
+    status_handle->modem_mode = MODEM_ERROR_COMMON;
+    show_modem_status(status_handle);
+    osDelay(1000);
+    return ret_val;
 }
 
 static void show_modem_status(modem_status_t * status_handle){
@@ -604,10 +604,6 @@ bool lte_gps_drv_init(void){
   }
   //Init LTE GPS communication
   lte_gps_comm_init();
-
-  //Enable LTE GPS module
-  //HAL_GPIO_WritePin(LTE_GPS_Power_GPIO_Port,LTE_GPS_Power_Pin, GPIO_PIN_RESET);
-  lte_gps_hw_reboot();
   
   return ret_val;
 }
@@ -938,64 +934,77 @@ static bool lte_module_check_attached_to_network(void){
   return ret_val;
 }
 
-static bool lte_module_set_identefair(void){
+static bool lte_module_set_identefier(void)
+{
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_AT_CMD_CGTCONT, result, &result_size)){
-    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
-      ret_val	= true;
+  if (send_response_at_cmd(MODULE_WRITE_AT_CMD_CGTCONT, result, &result_size))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL )
+    {
+      ret_val = true;
     }
   }
+
   return ret_val;
 }
 
-static bool lte_module_call_internet(void){
+static bool lte_module_call_internet(void)
+{
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_ATD_CMD_APN_CONNECT, result, &result_size)){
-    if( strstr(result, MODULE_RESPONSE_CONNECT) != NULL ){
-      ret_val	= true;
+  if (send_response_at_cmd(MODULE_WRITE_ATD_CMD_APN_CONNECT, result, &result_size))
+  {
+    if (strstr(result, MODULE_RESPONSE_CONNECT) != NULL )
+    {
+      ret_val = true;
     }
   }
+
   return ret_val;
 }
 
-static bool lte_gsm_connect_to_internet(void){
-  
+static bool lte_gsm_connect_to_internet(void)
+{  
   bool modem_is_work = false;
   uint8_t check_times = 0;
 
-  while( (modem_is_work == false) && (check_times < 10)){
-	  check_times ++;
-  //Set the Context Identifier = 1
-  //Enable internet protocol = IP or PPP
-  printf("LTE module enable context identifier - ");
-  if(lte_module_set_identefair() == true){
-    printf("OK \r\n");
-    check_times = 0;
-    //switch state
-  }else{
-    printf("ERROR \r\n");
-    osDelay(10000);
-    continue;
-  }
-  
-  //Call Access Point Name
-  printf("LTE module call internet - ");
-  if(lte_module_call_internet() == true){
-    printf("OK \r\n");
-    check_times = 0;
-    //switch state
-  }else{
-    printf("ERROR \r\n");
-    osDelay(10000);
-    continue;
-  }
-  modem_is_work = true;
+  while( (modem_is_work == false) && (check_times < 10))
+  {
+    check_times ++;
+    //Set the Context Identifier = 1
+    //Enable internet protocol = IP or PPP
+    DBG_LOG(LTE_GPS_MODEM, "LTE module enable context identifier - ");
+    if (lte_module_set_identefier() == true)
+    {
+        DBG_LOG(LTE_GPS_MODEM, "OK");
+        check_times = 0;
+    }
+    else
+    {
+        DBG_ERR(LTE_GPS_MODEM, "ERROR");
+        osDelay(2000);
+        continue;
+    }
+    
+    //Call Access Point Name
+    DBG_LOG(LTE_GPS_MODEM, "LTE module call internet - ");
+    if (lte_module_call_internet() == true)
+    {
+        DBG_LOG(LTE_GPS_MODEM, "OK");
+        check_times = 0;
+    }
+    else
+    {
+        DBG_ERR(LTE_GPS_MODEM, "ERROR");
+        osDelay(2000);
+        continue;
+    }
+    modem_is_work = true;
   }
   return modem_is_work;
 }

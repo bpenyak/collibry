@@ -19,6 +19,8 @@
 #define UART_PPP_RX_TIMEOUT   200
 #define UART_AT_RX_TIMEOUT    200
 
+static uint8_t uart_rx_data;
+
 static StreamBufferHandle_t ppp_stream_buffer_handle = NULL;
 static StreamBufferHandle_t at_stream_buffer_handle = NULL;
 
@@ -30,10 +32,8 @@ void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart)
 {
     StreamBufferHandle_t stream_handle = NULL;
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-    size_t xBytesSent;
 
-    uint8_t rx_data;
-    HAL_UART_Receive_IT(&huart2, &rx_data, 1); 
+    HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1); 
 
     if (UART_RX_BUF_AT == uart_rx_buf_type)
     {
@@ -46,27 +46,9 @@ void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart)
 
     if (NULL != stream_handle)
     {
-        /* Attempt to send the string to the stream buffer. */
-        xBytesSent = xStreamBufferSendFromISR( stream_handle,
-                                              ( void * ) &rx_data,
-                                              1, // we always feeding the streambuffer with 1 byte
-                                              &xHigherPriorityTaskWoken );
-
-        if(xBytesSent != 1)
-        {
-            /* There was not enough free space in the stream buffer */
-            while (1);
-        }
-
-        /* If xHigherPriorityTaskWoken was set to pdTRUE inside
-        xStreamBufferSendFromISR() then a task that has a priority above the
-        priority of the currently executing task was unblocked and a context
-        switch should be performed to ensure the ISR returns to the unblocked
-        task.  In most FreeRTOS ports this is done by simply passing
-        xHigherPriorityTaskWoken into taskYIELD_FROM_ISR(), which will test the
-        variables value, and perform the context switch if necessary.  Check the
-        documentation for the port in use for port specific instructions. */
-        portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+        // Receive one byte in interrupt mode
+        xStreamBufferSendFromISR(stream_handle,( void * ) &uart_rx_data, 1, &xHigherPriorityTaskWoken);
+        portEND_SWITCHING_ISR(xHigherPriorityTaskWoken); 
     }
     else
     {
@@ -89,10 +71,7 @@ void lte_gps_comm_init(void)
         DBG_ERR(LTE_GPS_COM, "Unable to create at_stream_buffer_handle");
     }
 
-    // temporarly Rx buffer to trigger an interrupt
-    uint8_t rx_buf_tmp;
-
-    HAL_UART_Receive_IT(&huart2, &rx_buf_tmp, 1);
+    HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
 }
 
 bool usart_send(uint8_t* bArray, int size_bArray)
@@ -130,7 +109,7 @@ uint16_t usart_recv_at(char *resp_buff)
 {
     //TODO: add assert for -> if (resp_buff == NULL)
     
-    bool waiting_flag = false;
+    bool waiting_flag = true;
     uint16_t recv_data_len = 0;
 
     while (1)
