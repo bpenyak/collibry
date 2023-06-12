@@ -9,6 +9,7 @@
 #include "print_logs.h"
 #include <stdio.h>
 #include <stdint.h>
+#include "FreeRTOS.h"
 
 #if !defined(OS_USE_SEMIHOSTING)
 
@@ -38,7 +39,9 @@ int _write(int fd, char* ptr, int len) {
   HAL_StatusTypeDef hstatus;
 
   if (fd == STDOUT_FILENO || fd == STDERR_FILENO) {
+	portENTER_CRITICAL();
     hstatus = HAL_UART_Transmit(gHuart, (uint8_t *) ptr, len, HAL_MAX_DELAY);
+    portEXIT_CRITICAL();
     if (hstatus == HAL_OK)
       return len;
     else

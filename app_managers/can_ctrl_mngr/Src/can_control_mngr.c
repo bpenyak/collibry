@@ -3,6 +3,7 @@
 
 #include "can_comm_otwc.h"
 
+#define CAN_CTRL_MODULE     "CCTR"
 
 static RV_t can_setting_init(void);
 static RV_t can_processing_data(can_data_t can_rx_data);
@@ -337,15 +338,15 @@ static RV_t can_processing_data(can_data_t can_rx_data)
           data_hndl.is_init = true;
           status = set_can_hndl_data_to_slot(i, data_hndl);
           #ifdef CAN_CTRL_LOG_ENABLE
-          DBG_LOG("","Receive init data: ID: %x", can_rx_data.msg_id);
+          DBG_LOG(CAN_CTRL_MODULE, "Receive init data: ID: %x", can_rx_data.msg_id);
           for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
           {
-            DBG_LOG("","[%d]: %x", i, can_rx_data.msg_data[i])
+            DBG_LOG(CAN_CTRL_MODULE, "[%d]: %x", i, can_rx_data.msg_data[i])
           }
-          DBG_LOG("","Set init data to slot: ID: %x", data_hndl.msg_id);
+          DBG_LOG(CAN_CTRL_MODULE, "Set init data to slot: ID: %x", data_hndl.msg_id);
           for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
           {
-            DBG_LOG("","[%d]: %x", i, data_hndl.msg_data[i])
+            DBG_LOG(CAN_CTRL_MODULE, "[%d]: %x", i, data_hndl.msg_data[i])
           }
           
           #endif
@@ -366,16 +367,16 @@ static RV_t can_processing_data(can_data_t can_rx_data)
               status = set_can_hndl_data_to_slot(i, data_hndl);
               //test
               #ifdef CAN_CTRL_LOG_ENABLE
-              DBG_LOG("","Receive data by change: ID: %x", can_rx_data.msg_id);
+              DBG_LOG(CAN_CTRL_MODULE, "Receive data by change: ID: %x", can_rx_data.msg_id);
                 for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
                 {
-                  DBG_LOG("","[%d]: %x", i, can_rx_data.msg_data[i])
+                  DBG_LOG(CAN_CTRL_MODULE, "[%d]: %x", i, can_rx_data.msg_data[i])
                 }
                 
-              DBG_LOG("","Set data to slot by change: ID: %x", data_hndl.msg_id);
+              DBG_LOG(CAN_CTRL_MODULE, "Set data to slot by change: ID: %x", data_hndl.msg_id);
                 for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
                 {
-                  DBG_LOG("","[%d]: %x", i, data_hndl.msg_data[i])
+                  DBG_LOG(CAN_CTRL_MODULE, "[%d]: %x", i, data_hndl.msg_data[i])
                 }
               #endif
               //end test
@@ -394,16 +395,16 @@ static RV_t can_processing_data(can_data_t can_rx_data)
               status = set_can_hndl_data_to_slot(i, data_hndl); 
               //test
               #ifdef CAN_CTRL_LOG_ENABLE
-              DBG_LOG("","Receive data by time: ID: %x", can_rx_data.msg_id);
-                for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
-                {
-                  DBG_LOG("","[%d]: %x", i, can_rx_data.msg_data[i])
-                }
-              DBG_LOG("","Set data to slot by time: ID: %x", data_hndl.msg_id);
-                for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
-                {
-                  DBG_LOG("","[%d]: %x", i, data_hndl.msg_data[i])
-                }
+              DBG_LOG(CAN_CTRL_MODULE, "Receive data by time: ID: %x", can_rx_data.msg_id);
+              for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
+              {
+                DBG_LOG(CAN_CTRL_MODULE, "[%d]: %x", i, can_rx_data.msg_data[i])
+              }
+              DBG_LOG(CAN_CTRL_MODULE, "Set data to slot by time: ID: %x", data_hndl.msg_id);
+              for (size_t i = 0; i < CAN_MAX_DATA_LEN; i++)
+              {
+                DBG_LOG(CAN_CTRL_MODULE, "[%d]: %x", i, data_hndl.msg_data[i])
+              }
               #endif
               //end test
             }else
@@ -688,7 +689,7 @@ RV_t can_ctrl_init(void)
   } while (0);
 
   #ifdef CAN_CTRL_LOG_ENABLE
-  DBG_LOG("","can_ctrl_init");
+  DBG_LOG(CAN_CTRL_MODULE, "CAN Control init completed");
   #endif
 
   return status;

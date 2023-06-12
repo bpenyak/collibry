@@ -139,11 +139,10 @@ void StartDefaultTask(void *argument)
 
   for(;;)
   {
-    //can_data_xmtr_send(tx_1_data);
     can_data_xmtr_send(tx_1_data);
-	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
-	  osDelay(500);
-	  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
+    osDelay(500);
+    HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
     osDelay(500);
 
     if (!is_send)

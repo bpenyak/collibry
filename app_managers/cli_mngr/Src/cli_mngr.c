@@ -4,6 +4,7 @@
 
 #include "stream_buffer.h" 
 
+#define CLI_MODULE      "CLIM"
 
 static uint8_t recv = 0;
 uint8_t tx_data[CLI_BUFF_SIZE] = {0};
@@ -132,27 +133,16 @@ static RV_t cli_init_stream_buffer( void )
   
 }
 
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+void cli_uart_ll_rx_cb(UART_HandleTypeDef *huart)
 {
   BaseType_t xHigherPriorityTaskWoken = pdFALSE;
   /* Receive one byte in interrupt mode */
 
-  if (huart->Instance == USART3)
-    {
-      xStreamBufferSendFromISR (stream_buffer_ex, (const void *)&recv, sizeof(recv), &xHigherPriorityTaskWoken);
-      portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-    } 
+  xStreamBufferSendFromISR (stream_buffer_ex, (const void *)&recv, sizeof(recv), &xHigherPriorityTaskWoken);
+  portEND_SWITCHING_ISR(xHigherPriorityTaskWoken); 
 
   HAL_UART_Receive_IT(&huart3, &recv, 1);
 }
-
-//void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
-//{
-//  if (huart->Instance == USART3)
-//  {
-//    HAL_UART_Transmit_IT(&huart3, tx_data, strlen(tx_data));
-//  }
-//}
 
 RV_t cli_mngr_init(void)
 {
@@ -184,7 +174,7 @@ RV_t cli_mngr_init(void)
     
     status = RV_SUCCESS;
     is_init = true;
-    DBG_LOG("","cli_init");
+    DBG_LOG(CLI_MODULE, "CLI init completed");
 
   } while (0);
   
@@ -205,7 +195,7 @@ RV_t cli_deinit(void)
 
     status = true;
     is_deinit = true;
-    DBG_LOG("","cli_deinit");
+    DBG_LOG(CLI_MODULE, "CLI deinit completed");
 
   } while (0);
   
@@ -215,10 +205,9 @@ RV_t cli_deinit(void)
 
 void cli_Task(void *argument)
 {
-  
   uint8_t rx_data = 0;
 
-  DBG_LOG("","cli_task_init");
+  DBG_LOG(CLI_MODULE, "CLI task started!");
   HAL_UART_Receive_IT(&huart3, &recv, 1);
 
   for(;;)
@@ -227,10 +216,9 @@ void cli_Task(void *argument)
     {
       xStreamBufferReceive(stream_buffer_ex, (void *)&rx_data, 1, 0);
       microrl_insert_char(&rl, rx_data);
-      DBG_LOG("","cli_receive %c" , rx_data);
+      DBG_LOG(CLI_MODULE, "CLI Received character -> %c" , rx_data);
     }
-    osDelay(5);
+    osDelay(1);
   }
-  /* USER CODE END StartDefaultTask */
 }
 

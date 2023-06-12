@@ -47,6 +47,7 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
+#define MAIN_MODULE     "MAIN"
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -110,10 +111,16 @@ int main(void)
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
 
-  DBG_LOG("Init interfaces ","");
+  DBG_LOG(MAIN_MODULE, "Initialize interfaces!");
+
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
+
+  if (lte_gps_drv_init()){
+    DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
+  }
+
   otwc_init(cann_comm_otwc_cb);
   cli_mngr_init();
   /* USER CODE END 2 */

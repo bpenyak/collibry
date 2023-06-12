@@ -1,6 +1,7 @@
 #include "string.h"
 #include "can_comm_otwc.h"
 
+#define OTWC_MODULE     "OTWC"
 
 static otwc_handle_t otwc_handle = OTWC_HNDL_INIT;
 
@@ -14,10 +15,10 @@ void cann_comm_otwc_cb(void *p_context)
    //:TODO handling otwc data
 
   #ifdef OTWC_LOGS_ENABLE
-      DBG_LOG("","OTWC Responce ID: %x, Responce data:", state->responce_data.msg_id);
+      DBG_LOG(OTWC_MODULE, "OTWC Responce ID: %x, Responce data:", state->responce_data.msg_id);
       for (size_t i = 0; i <state->responce_data.msg_len; i++)
       {
-        DBG_LOG("","[%d]: %x", i, state->responce_data.msg_data[i])
+        DBG_LOG(OTWC_MODULE, "[%d]: %x", i, state->responce_data.msg_data[i])
       }
   #endif
 
@@ -72,10 +73,10 @@ static RV_t otwc_request_hndlr(void)
     status = RV_SUCCESS;
 
     #ifdef OTWC_LOGS_ENABLE
-      DBG_LOG("","OTWC Request ID: %x, Request data:", otwc_handle.config_data->request_descr.msg_id);
+      DBG_LOG(OTWC_MODULE, "OTWC Request ID: %x, Request data:", otwc_handle.config_data->request_descr.msg_id);
       for (size_t i = 0; i < otwc_handle.config_data->request_descr.msg_len; i++)
       {
-        DBG_LOG("","[%d]: %x", i, otwc_handle.config_data->request_descr.msg_data[i])
+        DBG_LOG(OTWC_MODULE, "[%d]: %x", i, otwc_handle.config_data->request_descr.msg_data[i])
       }
     #endif
 
@@ -199,7 +200,7 @@ RV_t otwc_init(can_comm_otwc_cb callback)
   } while (0);
 
   #ifdef OTWC_LOGS_ENABLE
-  DBG_LOG("","can_OTWC_init");
+  DBG_LOG(OTWC_MODULE, "CAN OTWC init completed");
   #endif
 
   return status;
@@ -224,7 +225,7 @@ RV_t otwc_deinit(void)
   } while (0);
 
   #ifdef OTWC_LOGS_ENABLE
-  DBG_LOG("","can_OTWC_deinit");
+  DBG_LOG(OTWC_MODULE, "CAN OTWC deinit completed");
   #endif
 
   return status;

@@ -22,6 +22,8 @@
 #include "stm32f7xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "cli_mngr.h"
+#include "lte_gps_communication.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -89,7 +91,7 @@ void NMI_Handler(void)
   * @brief This function handles Hard fault interrupt.
   */
 void HardFault_Handler(void)
-{
+ {
   /* USER CODE BEGIN HardFault_IRQn 0 */
 
   /* USER CODE END HardFault_IRQn 0 */
@@ -265,4 +267,16 @@ void CAN2_RX1_IRQHandler(void)
 
 /* USER CODE BEGIN 1 */
 
+// Callback function for all UART Rx events
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance == USART2)
+  {
+    lte_gps_uart_ll_rx_cb(huart); 
+  }
+  else if (huart->Instance == USART3)
+  {
+    cli_uart_ll_rx_cb(huart);
+  }
+}
 /* USER CODE END 1 */

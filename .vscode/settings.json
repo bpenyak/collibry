@@ -3,6 +3,13 @@
     "main.h": "c",
     "freertos.h": "c",
     "drs.h": "c",
+    "semphr.h": "c",
+    "print_logs.h": "c",
+    "lte_gps_communication.h": "c",
+    "http_client.h": "c",
+    "lwip_http.h": "c",
+    "lte_gps_control.h": "c",
+    "logs.h": "c",
     "can.h": "c",
     "can_comm_otw.h": "c",
     "cli_communication.h": "c",
@@ -11,6 +18,8 @@
     "cli.h": "c",
     "cli_cmd_private.h": "c",
     "stm32f7xx_hal.h": "c",
-    "usart.h": "c"
-  }
+    "usart.h": "c",
+    "common_types.h": "c"
+},
+"C_Cpp.errorSquiggles": "disabled"
 }

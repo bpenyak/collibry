@@ -2,3 +2,4 @@ Debug/*
 *.zip
 *.hex
 *.bin
+/Debug/
