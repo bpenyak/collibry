@@ -131,7 +131,9 @@ typedef struct
 
 #define GPS_GPGGA_HEAD  "$GPGGA"
 #define GPS_GPRMC_HEAD  "$GPRMC"  
-
+#define GPS_CTRL_QUEUE_MSG_PRIOR    0
+#define GPS_CTRL_QUEUE_MSG_TIMEOUT  0
+#define GPS_SEND_DATARECORD_DELAY_MS  1000
 
 typedef enum
 {

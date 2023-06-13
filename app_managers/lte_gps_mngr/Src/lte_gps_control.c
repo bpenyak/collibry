@@ -1,5 +1,6 @@
 #include "stdio.h"
 #include "stdlib.h"
+#include "drs.h"
 #include "lte_gps_control.h"
 #include "FreeRTOS.h"
 #include "common_types.h"
@@ -13,6 +14,7 @@
 #include "lwip_http.h"
 #include "stream_buffer.h"
 #include "logs.h"
+
 
 /* Start/Stop GPS session for cmd CGPS */
 #define SWITCH_POINT_LONG   1000000
@@ -137,6 +139,7 @@ static bool ppp_handler(modem_status_t *modem_status_handle);
 static bool at_handler(modem_status_t *modem_status_handle);
 static bool state_check_GPS(modem_status_t * status_handle);
 static bool lte_module_check_attached_to_network(void);
+static RV_t set_gps_data_to_datarecord(gps_pars_data_t data);
 
 
 static void modem_state_machine()
@@ -487,8 +490,9 @@ static bool at_handler(modem_status_t *modem_status_handle)
         {
           modem_status_handle->modem_mode = MODEM_AT_MODE;
           request_GPS_data();
-          state_check_SMS(modem_status_handle);
+          set_gps_data_to_datarecord(gps_data);  
 
+          state_check_SMS(modem_status_handle);
           osDelay(100);
           status = true;
         }
@@ -1669,5 +1673,27 @@ RV_t gps_data_parser(uint8_t *inp, gps_data_t *gps_data, gps_pars_data_t *gps_da
 
   fill_gps_data(inp, gps_data, gps_data_parse);
 
+  return status;
+}
+
+static RV_t set_gps_data_to_datarecord(gps_pars_data_t data)
+{
+  RV_t status =   RV_FAILURE;
+  data_record_t   datarecord = {0};
+  rtc_datetime_t  datetime = {0};
+  static uint32_t time = 0;
+
+  get_datetime(&datetime);
+
+  if ((RTC_ToEpoch(&datetime.time, &datetime.date) * 1000) >= time + GPS_SEND_DATARECORD_DELAY_MS)
+  {
+    time = RTC_ToEpoch(&datetime.time, &datetime.date) * 1000;
+    datarecord.record_type = DATA_REC_RD_TYPE_GPS;
+    datarecord.timestamp = time;
+    memcpy(&datarecord.payload.gps, &data, sizeof(data)); 
+
+    status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
+  }
+  
   return status;
 }
