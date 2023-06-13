@@ -117,7 +117,7 @@ uint16_t usart_recv_at(char *resp_buff)
         if (xStreamBufferBytesAvailable(at_stream_buffer_handle))
         {
             // TODO: replace 200 with define
-            recv_data_len += xStreamBufferReceive(at_stream_buffer_handle, (resp_buff + recv_data_len), 200, UART_AT_RX_TIMEOUT);
+            recv_data_len += xStreamBufferReceive(at_stream_buffer_handle, (resp_buff + recv_data_len), 50, UART_AT_RX_TIMEOUT);
             waiting_flag = true;
         }
         else
@@ -143,6 +143,43 @@ void usart_switch_rx_buf(uart_rx_buf_type_t buf_type)
     // TODO: add assert to validate buf_type
 
     uart_rx_buf_type = buf_type;
+}
+
+void usart_change_boudrate(uint32_t baudrate)
+{
+
+	osDelay(20);
+	HAL_UART_Abort(&huart2);
+	HAL_UART_AbortTransmit(&huart2);
+	HAL_UART_AbortReceive(&huart2);
+	HAL_UART_Abort_IT(&huart2);
+	HAL_UART_AbortTransmit_IT(&huart2);
+	HAL_UART_DeInit(&huart2);
+	HAL_UART_AbortReceive_IT(&huart2);
+
+	osDelay(20);
+	huart2.Init.BaudRate = baudrate;
+	huart2.Instance = USART2;
+	huart2.Init.WordLength = UART_WORDLENGTH_8B;
+	huart2.Init.StopBits = UART_STOPBITS_1;
+	huart2.Init.Parity = UART_PARITY_NONE;
+	huart2.Init.Mode = UART_MODE_TX_RX;
+	huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+	huart2.Init.OverSampling = UART_OVERSAMPLING_16;
+	huart2.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
+	huart2.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
+
+	osDelay(20);
+	if (HAL_UART_Init(&huart2) != HAL_OK)
+	{
+		Error_Handler();
+	}
+
+	osDelay(20);
+	if (HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1) != HAL_OK) {
+	  Error_Handler();
+	}
+
 }
 #if 0
 // There is no need in these functions anymore

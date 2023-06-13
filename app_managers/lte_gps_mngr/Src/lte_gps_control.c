@@ -137,6 +137,7 @@ static bool ppp_handler(modem_status_t *modem_status_handle);
 static bool at_handler(modem_status_t *modem_status_handle);
 static bool state_check_GPS(modem_status_t * status_handle);
 static bool lte_module_check_attached_to_network(void);
+static bool lte_module_change_boudrate(uint32_t boudrate);
 
 
 static void modem_state_machine()
@@ -173,7 +174,7 @@ static void modem_state_machine()
       case STATE_CHECK_PIN:
         if (!state_check_PIN(&modem_status_handle))
         {
-          DBG_WRN(LTE_GPS_MODEM, "Check pin state failure");
+          DBG_WRN(LTE_GPS_MODEM, "Check PIN CODE state failure");
           current_state = STATE_ERROR;
         }
         else
@@ -348,6 +349,11 @@ static bool state_check_modem (modem_status_t * status_handle)
         DBG_ERR(LTE_GPS_MODEM, "Can't enable DTR feature. Retry...");
         osDelay(RETRY_TIMEAUT_MS_WAIT);
         continue;
+      }
+
+      if(lte_module_change_boudrate(FAST_BOUDRATE)){
+    	  DBG_LOG(LTE_GPS_MODEM, "Change BaudRate to %d", FAST_BOUDRATE);
+    	  usart_change_boudrate(FAST_BOUDRATE);
       }
 
       DBG_LOG(LTE_GPS_MODEM,"Modem responded is true");
@@ -751,6 +757,24 @@ static bool lte_module_echo(bool status){
   return ret_val;
 }
 
+static bool lte_module_change_boudrate(uint32_t boudrate){
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  char l_at_cmd[20] = {'\0'};
+
+  sprintf( l_at_cmd, MODULE_WRITE_AT_CMD_IRP, (int)boudrate);
+
+  if (send_response_at_cmd(l_at_cmd, result, &result_size)){
+    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+      ret_val	= true;
+    }else{
+      ret_val	= false;
+    }
+  }
+  return ret_val;
+}
+
 static bool lte_module_switch_to_AT_mode(void)
 {
   bool ret_val = false;
@@ -848,36 +872,36 @@ static bool lte_module_enter_PIN_code(void)
           DBG_ERR(LTE_GPS_MODEM,"PIN CODE IS ERROR - %d", MODULE_WRITE_PIN);
           ret_val	= false;
         }
-    	}
+      }
     }
     else 
     if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PUK) != NULL )
     {
-    	DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PUK !!!");
+    	DBG_WRN(LTE_GPS_MODEM,"PLEASE UNLOK PUK !!!");
     	ret_val	= false;
     }
     else 
     if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PHSIM_PIN) != NULL )
     {
-      DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PIN !!!");
+      DBG_WRN(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PIN !!!");
       ret_val	= false;
 
     }
     else 
     if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN2) != NULL )
     {
-      DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PIN2 !!!");
+      DBG_WRN(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PIN2 !!!");
       ret_val	= false;
     }
     else 
     if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PUK2) != NULL )
     {
-      DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PUK2 !!!");
+      DBG_WRN(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PUK2 !!!");
       ret_val	= false;
     }
     else
     {
-      DBG_LOG(LTE_GPS_MODEM, "SIN card missing !!!");
+      DBG_ERR(LTE_GPS_MODEM, "SIM card missing !!!");
       ret_val	= false;
     }
   }
@@ -895,7 +919,6 @@ static bool lte_module_respond(void){
     if (strstr(result, MODULE_RESPONSE_OK) != NULL ){
         ret_val	= true;
     }else{
-      //send PIN code
       ret_val	= false;
     }
   }

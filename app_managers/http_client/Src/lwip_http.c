@@ -16,9 +16,13 @@
 #include "api.h"
 #include "lwip_http.h"
 #include "logs.h"
+#include "lwip/sockets.h"
 
-#define SEND_DATA_TEST 2000
-#define DELAY_TEST 2000
+#define SEND_DATA_TEST 400
+#define DELAY_TEST 100
+
+#define SERVER_IP "185.95.21.12"  // IP-адреса сервера
+#define SERVER_PORT 8001
 
 httpc_connection_t http_settings;
 httpc_state_t *connection;
@@ -66,7 +70,7 @@ static void my_httpc_result_fn(void *arg, httpc_result_t httpc_result, u32_t rx_
    // if the download succeeds srv_res should be 200, httpc_result 0 (HTTPC_RESULT_OK) and rx_content_len!=0
 }
 
-void smtp_serverFound(const char *name, const ip_addr_t *ipaddr, void *callback_arg)
+void serverFound(const char *name, const ip_addr_t *ipaddr, void *callback_arg)
 {
   dns_addr = ipaddr;
 }
@@ -92,7 +96,7 @@ void get_ip_to_connect(const char *site){
   ip_addr_t resolved;
   
   //switch(dns_gethostbyname(site, &resolved, smtp_serverFound, NULL)){
-  switch(dns_gethostbyname("colibri1.uat.link", &resolved, smtp_serverFound, NULL)){
+  switch(dns_gethostbyname("colibri1.uat.link", &resolved, serverFound, NULL)){
     case ERR_OK:
       printf("numeric or cached, returned in resolved \r\n");
       break;
@@ -209,7 +213,7 @@ void http_post_recv(void){
 
 
 
-  memset(data, '1', SEND_DATA_TEST);
+  memset(data, '3', SEND_DATA_TEST);
 
   data[0] = '{';
   data[1] = '\"';
@@ -275,6 +279,110 @@ void http_post_recv(void){
   netconn_delete(conn);
 }
 
+void http_get_request_sockets() {
+    int sockfd;
+    struct sockaddr_in server_addr;
+    char request[500];
+    int bytes_sent, bytes_received;
+    char response[1000];
+
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0) {
+        perror("Socket error");
+        return;
+    }
+
+    memset(&server_addr, 0, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(SERVER_PORT);
+    server_addr.sin_addr.s_addr = inet_addr(SERVER_IP);
+
+    if (connect(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
+        perror("Connect error");
+        close(sockfd);
+        return;
+    }
+
+    sprintf(request, "GET / HTTP/1.1\r\nHost: colibri1.uat.link\r\n\r\n");
+
+    bytes_sent = send(sockfd, request, strlen(request), 0);
+    if (bytes_sent < 0) {
+        perror("Send error");
+        close(sockfd);
+        return;
+    }
+
+    memset(response, 0, sizeof(response));
+    bytes_received = recv(sockfd, response, sizeof(response) - 1, 0);
+    if (bytes_received < 0) {
+        perror("Receive error");
+    } else {
+
+        printf("Response:\n%s\n", response);
+    }
+
+    close(sockfd);
+}
+
+// HTTP POST
+void http_post_request_sockets() {
+    int sockfd;
+    struct sockaddr_in server_addr;
+    //char request[1000];
+    int bytes_sent, bytes_received;
+    char response[1000];
+
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0) {
+        perror("Socket error");
+        return;
+    }
+
+    memset(&server_addr, 0, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(SERVER_PORT);
+    server_addr.sin_addr.s_addr = inet_addr(SERVER_IP);
+
+    if (connect(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
+        perror("Connect error");
+        close(sockfd);
+        return;
+    }
+
+    memset(data, '3', SEND_DATA_TEST);
+
+	data[0] = '{';
+	data[1] = '\"';
+
+	data[SEND_DATA_TEST - 2] = '\"';
+	data[SEND_DATA_TEST - 1] = '}';
+
+	const char *request = "POST /data_dump HTTP/1.1\r\nHost: colibri1.uat.link\r\n"
+						"Content-Type: text/html; charset=utf-8\r\n"
+						"Content-Length: %d\r\n\r\n%s";
+	snprintf(request_buffer, sizeof(request_buffer), request, strlen(data), data);
+
+    bytes_sent = send(sockfd, request_buffer, strlen(request_buffer), 0);
+    if (bytes_sent < 0) {
+        perror("Send error");
+        close(sockfd);
+        return;
+    }
+
+    memset(response, 0, sizeof(response));
+    bytes_received = recv(sockfd, response, sizeof(response) - 1, 0);
+    if (bytes_received < 0) {
+        perror("Receive error");
+    } else {
+
+        printf("Response:\n%s\n", response);
+    }
+
+    close(sockfd);
+}
+
+
+
 static void httpc_task(void *param)
 {
     DBG_LOG(HTTP_MODULE, "HTTP Client task started!");
@@ -284,10 +392,12 @@ static void httpc_task(void *param)
 
         if (http_work_permission_take()) 
         {
-            http_post_recv();
+            //http_post_recv();
+            http_post_request_sockets();
             osDelay(DELAY_TEST);// * 30);
                 
-            http_get_recv();
+            //http_get_recv();
+            http_get_request_sockets();
             osDelay(DELAY_TEST);// * 30);
                 
             http_work_permission_release();

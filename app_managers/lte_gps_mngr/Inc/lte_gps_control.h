@@ -58,6 +58,7 @@
 #define MODULE_WRITE_AT_CMD_CGPS       "AT+CGPS="
 #define MODULE_WRITE_AT_CMD_CGPSINFO   "AT+CGPSINFO="
 #define MODULE_WRITE_AT_CMD_CGPSAUTO   "AT+CGPSAUTO="
+#define MODULE_WRITE_AT_CMD_IRP        "AT+IPR=%d"
 
 #define MODULE_WRITE_AT_CMD_CGTCONT        "AT+CGDCONT=1,\"IP\",\"internet\""//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
 #define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD*99***1#"					  //APN call
