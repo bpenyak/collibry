@@ -91,7 +91,7 @@ typedef struct
   uint8_t   start_bit;
   uint8_t   stop_bit;
   uint8_t   msg_data[CAN_MAX_DATA_LEN];
-  uint32_t  epoch_time;
+  uint64_t  epoch_time;
   rtc_datetime_t datetime;
   bool      is_init;
 }can_data_hndl_t;

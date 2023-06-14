@@ -26,6 +26,7 @@ extern "C" {
 #include "can_control_mngr.h"
 #include "lte_gps_control.h"
 #include "logs.h"
+#include "lte_gps_control.h"
 
 #define DRS_QUEUE_LENGHT  250
 
@@ -74,9 +75,9 @@ typedef struct
     data_record_type_t record_type; // CAN or GPS or GPIO or ADC
     union
     {
-        can_payload_t can;
+        can_payload_t   can;
         gps_pars_data_t gps;
-        //TODO: add GPIO and ADC payloads
+        //TODO: add GPS, GPIO and ADC payloads
         //All default values must be zero
     } payload;
     uint32_t timestamp;

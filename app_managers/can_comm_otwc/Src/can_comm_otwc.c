@@ -117,7 +117,7 @@ static RV_t otwc_responce_hndlr(can_data_t responce_data)
 static void otwc_wait_data_hndlr(void)
 {
   rtc_datetime_t datetime = {0};
-  uint32_t epoch_time = 0;  
+  uint64_t epoch_time = 0;  
 
   get_datetime(&datetime);
   epoch_time = (RTC_ToEpoch(&datetime.time, &datetime.date) * 1000);
