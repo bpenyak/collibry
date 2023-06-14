@@ -131,7 +131,15 @@ typedef struct
 
 #define GPS_GPGGA_HEAD  "$GPGGA"
 #define GPS_GPRMC_HEAD  "$GPRMC"  
+#define GPS_CTRL_QUEUE_MSG_PRIOR    0
+#define GPS_CTRL_QUEUE_MSG_TIMEOUT  0
+#define GPS_SEND_DATARECORD_DELAY_MS  1000
 
+#define GPS_HOUR_UPDATE_ENABLE 13
+#define GPS_MINUTE_UPDATE_ENABLE 25
+
+#define GPS_HOUR_UPDATE_DISABLE 13
+#define GPS_MINUTE_UPDATE_DISABLE 30
 
 typedef enum
 {
@@ -149,6 +157,7 @@ typedef struct
   float longitude;
   gps_indicator_type_t ew_type;
   struct timespec ts;
+  struct tm time;
   float altitude;
   float speed;
   float course;

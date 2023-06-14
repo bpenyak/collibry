@@ -33,6 +33,7 @@ extern "C" {
 #include "FreeRTOS.h"
 #include "task.h"
 #include "cmsis_os.h"
+#include <stdbool.h>
 /* USER CODE END Includes */
 
 extern RTC_HandleTypeDef hrtc;
@@ -54,10 +55,11 @@ typedef struct
 void MX_RTC_Init(void);
 
 /* USER CODE BEGIN Prototypes */
-RV_t rtc_update_datetime(RTC_TimeTypeDef time, RTC_DateTypeDef date);
+RV_t rtc_update_datetime(RTC_TimeTypeDef *time, RTC_DateTypeDef *date);
 void get_datetime(rtc_datetime_t *datetime);
 uint32_t RTC_ToEpoch(RTC_TimeTypeDef *time, RTC_DateTypeDef *date);
 void RTC_FromEpoch(uint32_t epoch, RTC_TimeTypeDef *time, RTC_DateTypeDef *date);
+bool date_time_validator(rtc_datetime_t *datetime);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

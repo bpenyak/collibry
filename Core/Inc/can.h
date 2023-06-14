@@ -86,7 +86,7 @@ typedef struct
   uint8_t   msg_len;
   uint8_t   msg_data[CAN_MAX_DATA_LEN];
   rtc_datetime_t datetime;
-  uint32_t  epoch_time;
+  uint64_t  epoch_time;
 }can_data_t;
 
 typedef struct 
