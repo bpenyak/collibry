@@ -260,4 +260,14 @@ void RTC_FromEpoch(uint32_t epoch, RTC_TimeTypeDef *time, RTC_DateTypeDef *date)
     time->Seconds = sec;
 }
 
+uint32_t RTC_GetEpochTime(void)
+{
+    rtc_datetime_t datetime;
+    get_datetime(&datetime);
+
+    uint32_t epoch = RTC_ToEpoch(&datetime.time, &datetime.date);
+
+    return epoch;
+}
+
 /* USER CODE END 1 */

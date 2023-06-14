@@ -33,7 +33,7 @@ extern "C" {
 #define CAN_CTRL_LOG_ENABLE           1
 
 #define CAN_CTRL_QUEUE_MSG_PRIOR      0
-#define CAN_CTRL_QUEUE_MSG_TIMEOUT    0
+#define CAN_CTRL_QUEUE_MSG_TIMEOUT    50
 
 #define CAN_CTRL_1_RX_QUEUE_MSG_TIMEOUT   0
 #define CAN_CTRL_2_RX_QUEUE_MSG_TIMEOUT   0
