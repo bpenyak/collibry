@@ -79,7 +79,6 @@ void MX_RTC_Init(void)
     return;
   }
   /* USER CODE END Check_RTC_BKUP */
-
   /** Initialize RTC and set the Time and Date
   */
   sTime.Hours = 0x0;
@@ -93,8 +92,8 @@ void MX_RTC_Init(void)
   }
   sDate.WeekDay = RTC_WEEKDAY_TUESDAY;
   sDate.Month = RTC_MONTH_MAY;
-  sDate.Date = 0x9;
-  sDate.Year = 0x23;
+  sDate.Date = 14;
+  sDate.Year = 23;
 
   if (HAL_RTC_SetDate(&hrtc, &sDate, RTC_FORMAT_BCD) != HAL_OK)
   {
@@ -119,7 +118,7 @@ void HAL_RTC_MspInit(RTC_HandleTypeDef* rtcHandle)
   /** Initializes the peripherals clock
   */
     PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_RTC;
-    PeriphClkInitStruct.RTCClockSelection = RCC_RTCCLKSOURCE_LSI;
+    PeriphClkInitStruct.RTCClockSelection = RCC_RTCCLKSOURCE_LSE;
     if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct) != HAL_OK)
     {
       Error_Handler();
@@ -163,12 +162,13 @@ void rtc_datetime_update_clbck(void *argument)
   update_datetime();
 }
 
-RV_t rtc_update_datetime(RTC_TimeTypeDef time, RTC_DateTypeDef date)
+RV_t rtc_update_datetime(RTC_TimeTypeDef *time, RTC_DateTypeDef *date)
 {
   RV_t status = RV_SUCCESS;
 
-  status |= HAL_RTC_SetDate(&hrtc, &date, RTC_FORMAT_BCD); 
-  status |= HAL_RTC_SetTime(&hrtc, &time, RTC_FORMAT_BCD);
+  status |= HAL_RTC_SetTime(&hrtc, time, RTC_FORMAT_BIN);
+  status |= HAL_RTC_SetDate(&hrtc, date, RTC_FORMAT_BIN); 
+
 
   return status;
 }
@@ -177,6 +177,46 @@ void get_datetime(rtc_datetime_t *datetime)
 {
   memcpy(&datetime->time, &rtc_datetime.time, sizeof(RTC_TimeTypeDef));
   memcpy(&datetime->date, &rtc_datetime.date, sizeof(RTC_DateTypeDef));
+}
+
+bool date_time_validator(rtc_datetime_t *datetime)
+{
+  bool state = true;
+
+  if ((datetime->time.Hours < 0) || (datetime->time.Hours > 23))
+  {
+    state = false;
+
+  }
+  
+  if ((datetime->time.Minutes < 0) || (datetime->time.Minutes > 59))
+  {
+    state = false;
+  }
+
+  if ((datetime->time.Seconds < 0) || (datetime->time.Seconds > 59))
+  {
+    state = false;
+
+  }
+
+  if ((datetime->date.WeekDay < 0) || (datetime->date.WeekDay > 7))
+  {
+    state = false;
+  }
+
+  if ((datetime->date.Date < 1) || (datetime->date.Date > 31))
+  {
+    state = false;
+
+  }
+
+  if ((datetime->date.Year < 0) || (datetime->date.Year > 99) )
+  {
+    state = false;
+  }
+
+  return state;
 }
 
 

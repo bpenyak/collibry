@@ -140,6 +140,7 @@ static bool at_handler(modem_status_t *modem_status_handle);
 static bool state_check_GPS(modem_status_t * status_handle);
 static bool lte_module_check_attached_to_network(void);
 static RV_t set_gps_data_to_datarecord(gps_pars_data_t data);
+static RV_t update_rtc_from_gps(gps_pars_data_t data);
 
 
 static void modem_state_machine()
@@ -490,7 +491,9 @@ static bool at_handler(modem_status_t *modem_status_handle)
         {
           modem_status_handle->modem_mode = MODEM_AT_MODE;
           request_GPS_data();
-          set_gps_data_to_datarecord(gps_data);  
+          set_gps_data_to_datarecord(gps_data); 
+          
+          update_rtc_from_gps(gps_data);
 
           state_check_SMS(modem_status_handle);
           osDelay(100);
@@ -1633,6 +1636,7 @@ RV_t fill_gps_data(uint8_t *inp, gps_data_t *gps_data, gps_pars_data_t *gps_data
     	gps_data_parse->speed = minmea_tofloat(&gps_data->rmc_data.speed);
       gps_data_parse->course = minmea_tofloat(&gps_data->rmc_data.course);
       minmea_gettime(&gps_data_parse->ts, &gps_data->rmc_data.date, &gps_data->rmc_data.time);
+      minmea_getdatetime(&gps_data_parse->time, &gps_data->rmc_data.date, &gps_data->rmc_data.time);
       status = RV_SUCCESS;
     }
     
@@ -1676,24 +1680,77 @@ RV_t gps_data_parser(uint8_t *inp, gps_data_t *gps_data, gps_pars_data_t *gps_da
   return status;
 }
 
+
 static RV_t set_gps_data_to_datarecord(gps_pars_data_t data)
 {
   RV_t status =   RV_FAILURE;
   data_record_t   datarecord = {0};
   rtc_datetime_t  datetime = {0};
-  static uint32_t time = 0;
+  static uint64_t time = 0;
+  uint64_t curr_time = 0;
 
   get_datetime(&datetime);
 
-  if ((RTC_ToEpoch(&datetime.time, &datetime.date) * 1000) >= time + GPS_SEND_DATARECORD_DELAY_MS)
+ if (date_time_validator(&datetime))
+ {
+  curr_time = RTC_ToEpoch(&datetime.time, &datetime.date);
+
+  if ((curr_time * 1000) >= time + GPS_SEND_DATARECORD_DELAY_MS)
   {
-    time = RTC_ToEpoch(&datetime.time, &datetime.date) * 1000;
+    time = curr_time * 1000;
     datarecord.record_type = DATA_REC_RD_TYPE_GPS;
     datarecord.timestamp = time;
     memcpy(&datarecord.payload.gps, &data, sizeof(data)); 
 
     status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
   }
-  
+ }
+  return status;
+}
+
+static RV_t update_rtc_from_gps(gps_pars_data_t data)
+{
+  RV_t status =   RV_FAILURE;
+
+  RTC_TimeTypeDef time = {0};
+  RTC_DateTypeDef date = {0};
+  static bool rtc_update_by_reset = true;
+  static bool rtc_update_by_time = true;
+
+  if (data.ts.tv_sec > 0) // timespec data is valid
+  {
+    RTC_FromEpoch(data.ts.tv_sec, &time, &date);
+
+    if ((rtc_update_by_time) 
+        && (time.Hours == GPS_HOUR_UPDATE_ENABLE)
+        && ((time.Minutes >= GPS_MINUTE_UPDATE_ENABLE) && (time.Minutes < GPS_MINUTE_UPDATE_DISABLE)))
+    {
+      rtc_update_by_time = false;
+#ifdef LTE_LOG_ENABLE
+      DBG_LOG(LTE_GPS_MODEM, "DATA Time update enable");
+#endif
+      rtc_update_datetime(&time, &date);
+    }
+     
+    if ((!rtc_update_by_time) 
+        && (time.Hours >= GPS_HOUR_UPDATE_DISABLE)
+        && (time.Minutes >= GPS_MINUTE_UPDATE_DISABLE))
+    {
+      rtc_update_by_time = true;
+#ifdef LTE_LOG_ENABLE
+      DBG_LOG(LTE_GPS_MODEM, "DATA Time update disable");
+#endif
+    }
+
+    if (rtc_update_by_reset)
+    {
+      rtc_update_by_reset = false;
+#ifdef LTE_LOG_ENABLE
+      DBG_LOG(LTE_GPS_MODEM, "DATA Time update after reset enable");
+#endif
+      rtc_update_datetime(&time, &date);
+    }
+    
+  }
   return status;
 }
