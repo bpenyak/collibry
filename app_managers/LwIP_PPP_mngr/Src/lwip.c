@@ -43,6 +43,7 @@ extern SemaphoreHandle_t xSemaphore;
 static struct netif gnetif;
 static ip_addr_t dns_server1;
 static ip_addr_t dns_server2;
+static int ppp_connect_state = 0xFF;
 ip4_addr_t ipaddr;
 ip4_addr_t netmask;
 ip4_addr_t gw;
@@ -50,6 +51,7 @@ ip4_addr_t gw;
 bool state_data_mode = 0;
 static TaskHandle_t ppp_task_handle = NULL;
 static TaskHandle_t tcp_task_Handle = NULL;
+osThreadId_t pppTaskHandle;
 
 void suspend_lwip_task(void){
   vTaskSuspend(tcp_task_Handle);
@@ -96,7 +98,7 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
   struct netif *pppif = ppp_netif(pcb);
   //gnetif = *pppif;
   LWIP_UNUSED_ARG(ctx);
-
+  ppp_connect_state = err_code;
   switch(err_code)
   {
     case PPPERR_NONE:               /* No error. */
@@ -180,7 +182,15 @@ static u32_t ppp_output_cb(ppp_pcb *pcb, u8_t *data, u32_t len, void *ctx)
   return len;     
 }
 
-osThreadId_t pppTaskHandle;
+bool get_ppp_is_connect_internet(void)
+{
+  bool ret_val = false;
+  if(ppp_connect_state == PPPERR_NONE)
+  {
+    ret_val = true;
+  }
+  return ret_val;
+}
 
 void pppConnect(void)
 {
@@ -246,7 +256,7 @@ void Error_Handler(void);
 /* USER CODE BEGIN 2 */
 void pppDisconnect(void){
 
-  netif_set_down(&gnetif);
+  //netif_set_down(&gnetif);
   ppp_close(ppp, 0);
   ppp_free(ppp);
   
@@ -255,7 +265,7 @@ void pppDisconnect(void){
     vTaskDelete( ppp_task_handle );
   }
   
-  netif_remove(&gnetif);
+  //netif_remove(&gnetif);
 }
 /* USER CODE END 2 */
 

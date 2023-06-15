@@ -89,6 +89,7 @@ typedef enum
   STATE_CHECK_PIN,
   STATE_CONNECT_NETWORK,
   STATE_CONNECT_INTERNET,
+  STATE_RECONNECT_INTERNET,
   STATE_CHECK_GPS,
   STATE_CHECK_SMS,
   STATE_PPP,
@@ -138,6 +139,9 @@ static bool at_handler(modem_status_t *modem_status_handle);
 static bool state_check_GPS(modem_status_t * status_handle);
 static bool lte_module_check_attached_to_network(void);
 static bool lte_module_change_boudrate(uint32_t boudrate);
+static bool state_reconnect_internet (modem_status_t * status_handle);
+static bool lte_module_end_call_internet(void);
+static bool lte_module_internet_is_registered(void);
 
 static void suspend_lwip(void);
 static void resume_lwip(void);
@@ -223,6 +227,20 @@ static void modem_state_machine()
 
         break;
 
+      case STATE_RECONNECT_INTERNET:
+        if (!state_reconnect_internet(&modem_status_handle))
+        {
+          DBG_WRN(LTE_GPS_MODEM, "Connect internet state failure");
+          current_state = STATE_ERROR;
+        }
+        else
+        {
+       	  vTaskDelay(100);
+          current_state = STATE_AT;
+        }
+
+        break;
+
       case STATE_PPP:
         if (!ppp_handler(&modem_status_handle))
         {
@@ -272,7 +290,7 @@ static void modem_state_machine()
 
       case STATE_ERROR:
         state_error(&modem_status_handle);
-        //current_state = STATE_CONNECT_INTERNET;
+        //current_state = STATE_RECONNECT_INTERNET;
         break;
     }
   }
@@ -422,19 +440,52 @@ static bool state_connect_internet(modem_status_t * status_handle)
     {
         usart_switch_rx_buf(UART_RX_BUF_PPP);
 
-        osDelay(10);
+        osDelay(20);
 
         MX_LWIP_Init();
 
-        osDelay(10);
+        osDelay(20);
 
-        http_client_init();
-
-        status_handle->internet_connected = true;
-        ret_val = true;
+        if (get_ppp_is_connect_internet())
+        {
+            http_client_init();
+            status_handle->internet_connected = true;
+            ret_val = true;
+        }
+        else
+        {
+            //TODO: Have no internet or ppp connect.
+            // Reconnect the module.
+        	pppDisconnect();
+            DBG_ERR(LTE_GPS_MODEM, " Connect to internet is faled !");
+        }
     }
     return ret_val;
 }
+
+static bool state_reconnect_internet (modem_status_t * status_handle)
+{
+    bool ret_val = false;
+
+    lte_module_end_call_internet();
+
+    if (!lte_module_internet_is_registered())
+    {
+      DBG_ERR(LTE_GPS_MODEM, " Reconnect to internet is faled !");
+      status_handle->internet_connected = false;
+    }
+    else if (lte_gsm_connect_to_internet())
+    {
+        usart_switch_rx_buf(UART_RX_BUF_PPP);
+        pppConnect();
+        vTaskDelay(100);
+        status_handle->internet_connected = true;
+        ret_val = true;
+        DBG_LOG(LTE_GPS_MODEM, " Reconnect is succses !");
+    }
+    return ret_val;
+}
+
 
 static bool check_internet_handler(modem_status_t *modem_status_handle)
 {
@@ -455,6 +506,13 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
             }
         }
     }
+
+    if ((!get_ppp_is_connect_internet()) || (!state))
+    {
+        modem_status_handle->internet_connected = false;
+        DBG_ERR(LTE_GPS_MODEM, " Connect to internet is faled !");
+    }
+
     osDelay(100);
     http_work_permission_release();
   }
@@ -468,14 +526,21 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
 
     if (http_work_permission_take()) 
     {
-    	DBG_LOG(LTE_GPS_MODEM," Switch to AT commands ");
-        lte_module_switch_to_DATA_mode();
-        usart_switch_rx_buf(UART_RX_BUF_PPP);
-        osDelay(100);
-        resume_lwip();
-        http_work_permission_release();
-        status = true;
-        modem_status_handle->modem_mode = MODEM_DATA_MODE;
+    	  DBG_LOG(LTE_GPS_MODEM," Switch to AT commands ");
+        if (!lte_module_switch_to_DATA_mode())
+        {
+          DBG_ERR(LTE_GPS_MODEM, " Not connect to internet or didn`t call to APN PPP mode ");
+          status = false;
+        }
+        else
+        {
+          usart_switch_rx_buf(UART_RX_BUF_PPP);
+          osDelay(100);
+          resume_lwip();
+          http_work_permission_release();
+          status = true;
+          modem_status_handle->modem_mode = MODEM_DATA_MODE;
+        }
     }
 
     DBG_LOG(LTE_GPS_MODEM," Wait 6sec. \r\n");
@@ -1074,6 +1139,39 @@ static bool lte_module_call_internet(void)
     }
   }
 
+  return ret_val;
+}
+
+static bool lte_module_end_call_internet(void)
+{
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  
+  if (send_response_at_cmd(MODULE_WRITE_DISABLE_PPP_INTERNET TERMINATOR, result, &result_size, MODULE_RESPONSE_OK))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL )
+    {
+      ret_val = true;
+    }
+  }
+
+  return ret_val;
+}
+
+static bool lte_module_internet_is_registered(void)
+{
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  
+  if (send_response_at_cmd(MODULE_WRITE_AT_CMD_CGTCONT TERMINATOR, result, &result_size, MODULE_RESPONSE_OK))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL )
+    {
+      ret_val = true;
+    }
+  }
   return ret_val;
 }
 

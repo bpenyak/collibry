@@ -47,6 +47,8 @@
 #define MODULE_READ_AT_CMD_CGPSINFO    "AT+CGPSINFO?"
 #define MODULE_READ_AT_CMD_CGPSAUTO    "AT+CGPSAUTO?"
 #define MODULE_CHECK_ATTACH_TO_NETWORK "AT+CGATT?"
+#define MODULE_READ_REGISTERED_IN_NETWORK "AT+CGDCONT?"
+#define MODULE_CHECK_REGISTERED_IN_NETWORK "+CGDCONT=1,\"IP\",\"internet\""
 
 /******** WRITE CMD ************/
 #define MODULE_WRITE_DISABLE_ECHO      "ATE0" // Disable echo mode
@@ -60,8 +62,10 @@
 #define MODULE_WRITE_AT_CMD_CGPSAUTO   "AT+CGPSAUTO="
 #define MODULE_WRITE_AT_CMD_IRP        "AT+IPR=%d"
 
-#define MODULE_WRITE_AT_CMD_CGTCONT        "AT+CGDCONT=1,\"IP\",\"internet\""//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
-#define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD*99***1#"					  //APN call
+#define MODULE_WRITE_AT_CMD_CGTCONT        MODULE_TEST_AT MODULE_CHECK_REGISTERED_IN_NETWORK//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
+#define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD*99***1#"					  //APN call and enable PPP connect
+#define MODULE_WRITE_DISABLE_PPP_INTERNET  "ATH0"                   //Close PPP connect
+
 
 #define MODULE_WRITE_SWITCH_AT_MODE        "+++"
 #define MODULE_WRITE_SWITCH_DATA_MODE      "ATO"
