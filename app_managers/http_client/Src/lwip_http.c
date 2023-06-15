@@ -18,8 +18,8 @@
 #include "logs.h"
 #include "lwip/sockets.h"
 
-#define SEND_DATA_TEST 400
-#define DELAY_TEST 100
+#define SEND_DATA_TEST 2000
+#define DELAY_TEST 1000
 
 #define SERVER_IP "185.95.21.12"  // IP-адреса сервера
 #define SERVER_PORT 8001
@@ -29,8 +29,8 @@ httpc_state_t *connection;
 static const ip_addr_t * dns_addr;
 SemaphoreHandle_t http_lte_sem;
 
-#define HTTP_TASK_STACK_SIZE  (1024 * 6)
-#define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
+#define HTTP_TASK_STACK_SIZE  (1024 * 3)
+#define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityBelowNormal
 #define HTTP_TASK_NAME        "httpTask"
 
 #define HTTP_MODULE           "HTTP"
@@ -185,7 +185,7 @@ void http_get_recv(void){
 
 char request_buffer[SEND_DATA_TEST + 500];
 char data[SEND_DATA_TEST + 500] = {'1'};
-
+char request[SEND_DATA_TEST + 500];
 
 void http_post_recv(void){
 
@@ -328,7 +328,8 @@ void http_get_request_sockets() {
 void http_post_request_sockets() {
     int sockfd;
     struct sockaddr_in server_addr;
-    //char request[1000];
+    //char request[SEND_DATA_TEST + 500];
+    //char request_buffer[SEND_DATA_TEST + 500];
     int bytes_sent, bytes_received;
     char response[1000];
 
@@ -357,12 +358,12 @@ void http_post_request_sockets() {
 	data[SEND_DATA_TEST - 2] = '\"';
 	data[SEND_DATA_TEST - 1] = '}';
 
-	const char *request = "POST /data_dump HTTP/1.1\r\nHost: colibri1.uat.link\r\n"
+	const char *request_ = "POST /data_dump HTTP/1.1\r\nHost: colibri1.uat.link\r\n"
 						"Content-Type: text/html; charset=utf-8\r\n"
 						"Content-Length: %d\r\n\r\n%s";
-	snprintf(request_buffer, sizeof(request_buffer), request, strlen(data), data);
+	snprintf(request, sizeof(request), request_, strlen(data), data);
 
-    bytes_sent = send(sockfd, request_buffer, strlen(request_buffer), 0);
+    bytes_sent = send(sockfd, request, strlen(request), 0);
     if (bytes_sent < 0) {
         perror("Send error");
         close(sockfd);
@@ -375,7 +376,7 @@ void http_post_request_sockets() {
         perror("Receive error");
     } else {
 
-        printf("Response:\n%s\n", response);
+        printf("Response:\n%s \r\n", response);
     }
 
     close(sockfd);
@@ -389,21 +390,28 @@ static void httpc_task(void *param)
 
     for(;;)
     {
-
-        if (http_work_permission_take()) 
+        if (http_work_permission_take())
         {
             //http_post_recv();
             http_post_request_sockets();
-            osDelay(DELAY_TEST);// * 30);
-                
-            //http_get_recv();
-            http_get_request_sockets();
-            osDelay(DELAY_TEST);// * 30);
-                
+            
+            osDelay(100);
+
             http_work_permission_release();
         }
+        // osDelay(DELAY_TEST);// * 30);
 
-        osDelay(60);
+        // if (http_work_permission_take()) 
+        // {        
+        //     //http_get_recv();
+        //     http_get_request_sockets();
+            
+                
+        //     http_work_permission_release();
+        // }
+        // osDelay(DELAY_TEST);// * 30);
+
+        osDelay(DELAY_TEST);
     }
 }
 

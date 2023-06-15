@@ -18,15 +18,15 @@
 #define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
 #define MODEM_TASK_NAME        "modemTask"
 
-#define MAX_MESSAGE_LENGTH 100 * 2
+#define MAX_MESSAGE_LENGTH 100 * 3
 //#define MAX_MESSAGE_LENGTH 160
 #define MAX_NMEA_MESSAGE_LENGTH 100 * 2
 //#define MAX_NMEA_MESSAGE_LENGTH 160
 #define NUMBER_OF_ATTEMPTS_WAIT_RESPONCE 10
 #define MODULE_HW_RESET_DELAY_MS 100
 
-#define MODULE_SPLIT_BETWEEN_RESP      "\r\r\n"
-#define MODULE_SIGN_AFTER_CMD          "\r\n"
+#define MODULE_RESP_TERMINATOR      "\r\nOK\r\n"
+#define TERMINATOR                   "\r\n"
 #define MODULE_TOKEN_BETWEEN_VALUE     ":,"
 
 /******** TEST CMD ************/
@@ -77,7 +77,7 @@
 /******** RESPONSE CMD ************/
 #define MODULE_RESPONSE_OK             "OK"
 #define MODULE_RESPONSE_ERROR          "ERROR"
-#define MODULE_RESPONSE_CONNECT        "CONNECT"
+#define MODULE_RESPONSE_CONNECT        "\r\nCONNECT"
 
 /******** PIN CODE STATE ************/
 #define MODULE_RESPONSE_STATE_READY       "READY" 	//ME is not pending for any password
