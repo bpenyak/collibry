@@ -75,9 +75,9 @@ typedef struct
     data_record_type_t record_type; // CAN or GPS or GPIO or ADC
     union
     {
-        can_payload_t   can;
-        gps_pars_data_t gps;
-        //TODO: add GPS, GPIO and ADC payloads
+        can_payload_t    can;
+        gps_parse_data_t gps;
+        //TODO: GPIO and ADC payloads
         //All default values must be zero
     } payload;
     uint32_t timestamp;
