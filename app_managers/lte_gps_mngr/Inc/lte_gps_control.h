@@ -2,8 +2,8 @@
 #define __LTE_GPS_CONROL_H__
 
 #include "stdbool.h"
+#include "gps_parser.h"
 #include "logs.h"
-#include "minmea.h"
 #include <time.h>
 #include <ctype.h>
 #include <stdint.h>
@@ -47,6 +47,7 @@
 #define MODULE_READ_AT_CMD_CGPSINFO    "AT+CGPSINFO?"
 #define MODULE_READ_AT_CMD_CGPSAUTO    "AT+CGPSAUTO?"
 #define MODULE_CHECK_ATTACH_TO_NETWORK "AT+CGATT?"
+#define MODULE_GET_GPSINFO_DATA        "AT+CGPSINFO"
 
 /******** WRITE CMD ************/
 #define MODULE_WRITE_DISABLE_ECHO      "ATE0" // Disable echo mode
@@ -101,34 +102,6 @@
 #define MODULE_GPS_CONFIG_ALL             "AT+CGPSINFOCFG=10,3"
 #define MODULE_GPS_NMEA_STOP              "AT+CGPSINFOCFG=0,0"
 
-typedef enum 
-{
-  LTE_GPS_GPGGA = 0,
-  LTE_GPS_GPRMC,
-  LTE_GPS_ALL,
-}lte_gps_info_t;
-
-typedef struct 
-{
-  struct minmea_sentence_rmc  rmc_data;
-  struct minmea_sentence_gbs  gbs_data;
-  struct minmea_sentence_gga  gga_data;
-  struct minmea_sentence_gll  gll_data;
-  struct minmea_sentence_gst  gst_data;
-  struct minmea_sentence_gsa  gsa_data;
-  struct minmea_sentence_gsv  gsv_data;
-  struct minmea_sentence_vtg  vtg_data;
-  struct minmea_sentence_zda  zda_data;
-}gps_data_t;
-
-#define IND_NORD    "N"
-#define IND_SOUTH   "S"
-#define IND_EAST    "E"
-#define IND_WEST    "W"
-#define IND_UNDEF   " "
-
-#define GPS_GPGGA_HEAD  "$GPGGA"
-#define GPS_GPRMC_HEAD  "$GPRMC"  
 #define GPS_CTRL_QUEUE_MSG_PRIOR    0
 #define GPS_CTRL_QUEUE_MSG_TIMEOUT  0
 #define GPS_SEND_DATARECORD_DELAY_MS  1000
@@ -139,43 +112,16 @@ typedef struct
 #define GPS_HOUR_UPDATE_DISABLE 13
 #define GPS_MINUTE_UPDATE_DISABLE 30
 
-typedef enum
-{
-  INDICATOR_UNDEF = 0,
-  INDICATOR_N,
-  INDICATOR_S,
-  INDICATOR_E,
-  INDICATOR_W,
-}gps_indicator_type_t;
-
-typedef struct
-{
-  float latitude;
-  gps_indicator_type_t ns_type;
-  float longitude;
-  gps_indicator_type_t ew_type;
-  struct timespec ts;
-  struct tm time;
-  float altitude;
-  float speed;
-  float course;
-} gps_pars_data_t;
-
-void lte_modem_enable(void);
 void modemTask(void *argument);
 
 bool lte_gps_drv_init(void);
 bool lte_gps_drv_deinit(void);
-bool lte_gps_drv_enable_geo_track(void);
 bool lte_gps_drv_proc_raw_data(void);
 bool lte_gps_drv_get_geoposition(void);
 bool lte_gps_drv_get_date_time(void);
-bool lte_gps_drv_connect(void);
 bool lte_gps_drv_disconnect(void);
 bool lte_gps_drv_send(void);
 bool lte_gps_drv_get_state(void);
-
-RV_t gps_data_parser(uint8_t *inp, gps_data_t *gps_data, gps_pars_data_t *gps_data_parse);
 
 #endif /* __LTE_GPS_CONROL_H__ */
 

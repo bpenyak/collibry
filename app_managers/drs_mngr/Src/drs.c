@@ -172,6 +172,7 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
 {
     assert_param(buf);
 
+    static uint32_t txn_id = 0;
     uint32_t num_of_next_records;
     char tmp_buf[DRS_TEMP_DUMP_BUFFER_SIZE];
     data_record_t first_data_record;
@@ -184,7 +185,7 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     // Get first data record to know the very first timestamp
     circular_buf_get(cbuf, &first_data_record);
 
-    snprintf(buf, DRS_DUMP_BUFFER_SIZE, "START;\r\nlogt=%X;\r\n", first_data_record.timestamp);
+    snprintf(buf, DRS_DUMP_BUFFER_SIZE, "dev=1;\r\ntxn=%X;\r\nSTART;\r\nlogt=%X;\r\n", txn_id, first_data_record.timestamp);
     if (DATA_REC_RD_TYPE_CAN == first_data_record.record_type)
     {
         snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "c%X.d%X[%X]=%X %X %X %X %X %X %X %X,td=0;\r\n", first_data_record.payload.can.can_id,
@@ -202,7 +203,7 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     else if (DATA_REC_RD_TYPE_GPS == first_data_record.record_type)
     {
         snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=0;\r\n", first_data_record.payload.gps.latitude,
-                                                                                                first_data_record.payload.gps.longitude,
+                                                                                                first_data_record.payload.gps.longtitude,
                                                                                                 first_data_record.payload.gps.altitude,
                                                                                                 first_data_record.payload.gps.speed,
                                                                                                 first_data_record.payload.gps.course);
@@ -235,7 +236,7 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
         else if (DATA_REC_RD_TYPE_GPS == next_data_record.record_type)
         {
             snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=%d;\r\n", next_data_record.payload.gps.latitude,
-                                                                                                     next_data_record.payload.gps.longitude,
+                                                                                                     next_data_record.payload.gps.longtitude,
                                                                                                      next_data_record.payload.gps.altitude,
                                                                                                      next_data_record.payload.gps.speed,
                                                                                                      next_data_record.payload.gps.course,
@@ -245,6 +246,8 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     }
 
     strcat(buf, "END;\r\n");
+
+    txn_id++;
 }
 
 // Circular buffer stuff...
