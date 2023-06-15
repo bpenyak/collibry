@@ -59,6 +59,7 @@ RV_t rtc_update_datetime(RTC_TimeTypeDef *time, RTC_DateTypeDef *date);
 void get_datetime(rtc_datetime_t *datetime);
 uint32_t RTC_ToEpoch(RTC_TimeTypeDef *time, RTC_DateTypeDef *date);
 void RTC_FromEpoch(uint32_t epoch, RTC_TimeTypeDef *time, RTC_DateTypeDef *date);
+uint32_t RTC_GetEpochTime(void);
 bool date_time_validator(rtc_datetime_t *datetime);
 /* USER CODE END Prototypes */
 

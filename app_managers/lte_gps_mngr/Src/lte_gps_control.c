@@ -1699,7 +1699,7 @@ static RV_t set_gps_data_to_datarecord(gps_pars_data_t data)
   {
     time = curr_time * 1000;
     datarecord.record_type = DATA_REC_RD_TYPE_GPS;
-    datarecord.timestamp = time;
+    datarecord.timestamp = curr_time;
     memcpy(&datarecord.payload.gps, &data, sizeof(data)); 
 
     status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);

@@ -1,56 +1,372 @@
+#include <string.h>
 #include "drs.h"
+#include "logs.h"
 
+#define DRS_TASK_DELAY              1
+#define DRS_CIRC_BUFFER_SIZE        100
+#define DRS_DUMP_BUFFER_SIZE        4096
+#define DRS_TEMP_DUMP_BUFFER_SIZE   100
 
-/* Definitions for CAN TX  queue*/
-static osMessageQueueId_t DataRecordQueueHandle;
+#define DRS_MODULE    "DRSM"
 
-const osMessageQueueAttr_t DataRecordQueueHandle_attributes = {
-  .name = "DataRecordQueue"
+// Definitions for Data Record input queue
+static osMessageQueueId_t data_record_queue_handle;
+const osMessageQueueAttr_t data_record_queue_handle_attributes = {
+    .name = "data_record_queue"
 };
+
+// Definitions for Data Record task
+osThreadId_t data_record_task_handle;
+/* Definitions for Task */
+const osThreadAttr_t data_record_task_attributes = {
+    .name = "data_record_task",
+    .stack_size = 2048,
+    .priority = osPriorityNormal,
+};
+
+static drs_status_t drs_status; 
+static char dump_buffer[DRS_DUMP_BUFFER_SIZE];
+
+static void data_record_task(void *arg);
+
+// Circular buffer stuff...
+// Since return values have a good correlation with RV_t we can use it to check statuses
+// NOTE: This is a modified version of classic circular buffer with dynamic memory allocation.
+// Static memory allocation is used to preventy possible memory failures.
+// Buffer data type is changed to data_record_t to meet project needs.
+typedef struct {
+	data_record_t buffer[DRS_CIRC_BUFFER_SIZE];
+	size_t head;
+	size_t tail;
+	bool full;
+} circular_buf_t;
+
+typedef circular_buf_t* cbuf_handle_t;
+
+static circular_buf_t data_record_mem_buffer;
+
+/// Pass in a storage buffer and size
+/// Returns a circular buffer handle
+static cbuf_handle_t circular_buf_get_handle(void);
+/// Reset the circular buffer to empty, head == tail
+static void circular_buf_reset(cbuf_handle_t me);
+/// Put version 1 continues to add data if the buffer is full
+/// Old data is overwritten
+static void circular_buf_put(cbuf_handle_t me, data_record_t data);
+/// Put Version 2 rejects new data if the buffer is full
+/// Returns 0 on success, -1 if buffer is full
+static int circular_buf_put2(cbuf_handle_t me, data_record_t data);
+/// Retrieve a value from the buffer
+/// Returns 0 on success, -1 if the buffer is empty
+static int circular_buf_get(cbuf_handle_t me, data_record_t * data);
+/// Returns true if the buffer is empty
+static bool circular_buf_empty(cbuf_handle_t me);
+/// Returns true if the buffer is full
+static bool circular_buf_full(cbuf_handle_t me);
+/// Returns the current number of elements in the buffer
+static size_t circular_buf_size(cbuf_handle_t me);
+
+static RV_t get_msg_from_drs_queue(data_record_t *msg_ptr)
+{
+    assert_param(msg_ptr);
+
+    RV_t status = osMessageQueueGet(data_record_queue_handle, msg_ptr, 0, 0);
+    
+    return status;
+}
 
 osMessageQueueId_t get_data_record_queue_hndlr(void)
 {
-  return DataRecordQueueHandle;
+    return data_record_queue_handle;
 }
 
 RV_t drs_init(void)
 {
-  RV_t status = RV_FAILURE;
-  static bool is_init = false;
+    RV_t status = RV_FAILURE;
+    static bool is_init = false;
 
-  do
-  {
-    if (is_init)
+    do
     {
-      break;
+        if (is_init)
+        {
+            break;
+        }
+        
+        is_init = true;
+        data_record_queue_handle = osMessageQueueNew(DRS_QUEUE_LENGHT, sizeof(data_record_t), &data_record_queue_handle_attributes);
+        if (NULL == data_record_queue_handle)
+        {
+            break;
+        } 
+
+        data_record_task_handle = osThreadNew(data_record_task, NULL, &data_record_task_attributes);
+        if (NULL == data_record_task_handle)
+        {
+            break;
+        }
+
+        // TODO: this stuff should be configurable
+        drs_status.dump_type = DRS_DATA_DUMP_RECORD_NUM_BASED;
+        drs_status.max_records = 50;
+
+        status = RV_SUCCESS;
+    } while (0);
+
+    if (RV_SUCCESS == status)
+    {
+        DBG_LOG(DRS_MODULE, "DRS init completed.");
     }
-    
-    is_init = true;
-    DataRecordQueueHandle = osMessageQueueNew (DRS_QUEUE_LENGHT, sizeof(data_record_t), &DataRecordQueueHandle_attributes);
-
-    if (NULL != DataRecordQueueHandle)
+    else
     {
-      status = RV_SUCCESS;
-    } 
+        DBG_ERR(DRS_MODULE, "DRS init failure.");
+    }
 
-  } while (0);
-
-  return status;
+    return status;
 }
 
 void drs_deinit(void)
 {
-  static bool is_deinit = false;
+    static bool is_deinit = false;
 
-  do
-  {
-    if (is_deinit)
+    do
     {
-      break;
+        if (is_deinit)
+        {
+            break;
+        }
+
+        is_deinit = true;
+        vQueueDelete(data_record_queue_handle);
+        vTaskDelete(data_record_task_handle);
+    } while (0);
+
+    DBG_LOG(DRS_MODULE, "DRS deinit completed.");
+}
+
+static void data_record_task(void *arg)
+{
+    data_record_t new_data_record;
+    cbuf_handle_t cbuf = circular_buf_get_handle();
+    DBG_LOG(DRS_MODULE, "Data Record task started!");
+
+    for (;;)
+    {
+        if (RV_SUCCESS == get_msg_from_drs_queue(&new_data_record))
+        {
+            // We have a new data record. Lets store it in circular buffer
+            circular_buf_put(cbuf, new_data_record);
+
+            if (drs_status.max_records <= circular_buf_size(cbuf))
+            {
+                DBG_LOG(DRS_MODULE, "Time to dump data records...");
+                drs_dump_prepare(dump_buffer, DRS_DUMP_BUFFER_SIZE);
+                DBG_LOG(DRS_MODULE, "Dump buffer is ready -> %s", dump_buffer);
+            }
+        }
+        osDelay(DRS_TASK_DELAY);
+    }
+}
+
+// NOTE: buf should be a huge size
+void drs_dump_prepare(char *buf, uint32_t buf_size)
+{
+    assert_param(buf);
+
+    uint32_t num_of_next_records;
+    char tmp_buf[DRS_TEMP_DUMP_BUFFER_SIZE];
+    data_record_t first_data_record;
+    data_record_t next_data_record;
+    cbuf_handle_t cbuf = circular_buf_get_handle();
+
+    // Clear buf to be sure that we don't have any artefacts
+    memset(buf, 0, buf_size);
+
+    // Get first data record to know the very first timestamp
+    circular_buf_get(cbuf, &first_data_record);
+
+    snprintf(buf, DRS_DUMP_BUFFER_SIZE, "START;\r\nlogt=%X;\r\n", first_data_record.timestamp);
+    if (DATA_REC_RD_TYPE_CAN == first_data_record.record_type)
+    {
+        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "c%X.d%X[%X]=%X %X %X %X %X %X %X %X,td=0;\r\n", first_data_record.payload.can.can_id,
+                                                                                                first_data_record.payload.can.slot_id,
+                                                                                                first_data_record.payload.can.msg_id,
+                                                                                                first_data_record.payload.can.data[0],
+                                                                                                first_data_record.payload.can.data[1],
+                                                                                                first_data_record.payload.can.data[2],
+                                                                                                first_data_record.payload.can.data[3],
+                                                                                                first_data_record.payload.can.data[4],
+                                                                                                first_data_record.payload.can.data[5],
+                                                                                                first_data_record.payload.can.data[6],
+                                                                                                first_data_record.payload.can.data[7]);
+    }
+    else if (DATA_REC_RD_TYPE_GPS == first_data_record.record_type)
+    {
+        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=0;\r\n", first_data_record.payload.gps.latitude,
+                                                                                                first_data_record.payload.gps.longitude,
+                                                                                                first_data_record.payload.gps.altitude,
+                                                                                                first_data_record.payload.gps.speed,
+                                                                                                first_data_record.payload.gps.course);
+    }
+    strcat(buf, tmp_buf);
+
+    num_of_next_records = circular_buf_size(cbuf);
+    for (uint32_t i = 0; i < num_of_next_records; i++)
+    {
+        if (0 != circular_buf_get(cbuf, &next_data_record))
+        {
+            break;
+        }
+
+        if (DATA_REC_RD_TYPE_CAN == next_data_record.record_type)
+        {
+            snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "c%X.d%X[%X]=%X %X %X %X %X %X %X %X,td=%d;\r\n", next_data_record.payload.can.can_id,
+                                                                                                     next_data_record.payload.can.slot_id,
+                                                                                                     next_data_record.payload.can.msg_id,
+                                                                                                     next_data_record.payload.can.data[0],
+                                                                                                     next_data_record.payload.can.data[1],
+                                                                                                     next_data_record.payload.can.data[2],
+                                                                                                     next_data_record.payload.can.data[3],
+                                                                                                     next_data_record.payload.can.data[4],
+                                                                                                     next_data_record.payload.can.data[5],
+                                                                                                     next_data_record.payload.can.data[6],
+                                                                                                     next_data_record.payload.can.data[7],
+                                                                                                     (next_data_record.timestamp - first_data_record.timestamp));
+        }
+        else if (DATA_REC_RD_TYPE_GPS == next_data_record.record_type)
+        {
+            snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=%d;\r\n", next_data_record.payload.gps.latitude,
+                                                                                                     next_data_record.payload.gps.longitude,
+                                                                                                     next_data_record.payload.gps.altitude,
+                                                                                                     next_data_record.payload.gps.speed,
+                                                                                                     next_data_record.payload.gps.course,
+                                                                                                     (next_data_record.timestamp - first_data_record.timestamp));
+        }
+        strcat(buf, tmp_buf);
     }
 
-    is_deinit = true;
-    vQueueDelete(DataRecordQueueHandle);
-  } while (0);
-  
+    strcat(buf, "END;\r\n");
+}
+
+// Circular buffer stuff...
+// Should be in the end of a file
+static cbuf_handle_t circular_buf_get_handle(void)
+{
+    return (&data_record_mem_buffer);
+}
+
+static void circular_buf_reset(cbuf_handle_t me)
+{
+    assert_param(me);
+
+    memset(me->buffer, 0, sizeof(me->buffer));
+    me->head = 0;
+    me->tail = 0;
+    me->full = false;
+}
+
+static bool circular_buf_full(cbuf_handle_t me)
+{
+	assert_param(me);
+
+	return me->full;
+}
+
+static bool circular_buf_empty(cbuf_handle_t me)
+{
+	assert_param(me);
+
+	return (!me->full && (me->head == me->tail));
+}
+
+size_t circular_buf_size(cbuf_handle_t me)
+{
+	assert_param(me);
+
+	size_t size = DRS_CIRC_BUFFER_SIZE;
+
+	if(!me->full)
+	{
+		if(me->head >= me->tail)
+		{
+			size = (me->head - me->tail);
+		}
+		else
+		{
+			size = (DRS_CIRC_BUFFER_SIZE + me->head - me->tail);
+		}
+	}
+
+	return size;
+}
+
+static void advance_pointer(cbuf_handle_t me)
+{
+	assert_param(me);
+
+	if(me->full)
+   	{
+		if (++(me->tail) == DRS_CIRC_BUFFER_SIZE) 
+		{ 
+			me->tail = 0;
+		}
+	}
+
+	if (++(me->head) == DRS_CIRC_BUFFER_SIZE) 
+	{ 
+		me->head = 0;
+	}
+	me->full = (me->head == me->tail);
+}
+
+static void retreat_pointer(cbuf_handle_t me)
+{
+	assert_param(me);
+
+	me->full = false;
+	if (++(me->tail) == DRS_CIRC_BUFFER_SIZE) 
+	{ 
+		me->tail = 0;
+	}
+}
+
+static void circular_buf_put(cbuf_handle_t me, data_record_t data)
+{
+	assert_param(me);
+
+    memcpy(&me->buffer[me->head], &data, sizeof(data_record_t));
+
+    advance_pointer(me);
+}
+
+static int circular_buf_put2(cbuf_handle_t me, data_record_t data)
+{
+    int r = -1;
+
+    assert_param(me);
+
+    if(!circular_buf_full(me))
+    {
+        memcpy(&me->buffer[me->head], &data, sizeof(data_record_t));
+        advance_pointer(me);
+        r = 0;
+    }
+
+    return r;
+}
+
+static int circular_buf_get(cbuf_handle_t me, data_record_t * data)
+{
+    assert_param(me && data && me->buffer);
+
+    int r = -1;
+
+    if(!circular_buf_empty(me))
+    {
+        memcpy(data, &me->buffer[me->tail], sizeof(data_record_t));
+        retreat_pointer(me);
+
+        r = 0;
+    }
+
+    return r;
 }

@@ -121,8 +121,6 @@ typedef struct
   struct minmea_sentence_zda  zda_data;
 }gps_data_t;
 
-
-
 #define IND_NORD    "N"
 #define IND_SOUTH   "S"
 #define IND_EAST    "E"
@@ -161,9 +159,7 @@ typedef struct
   float altitude;
   float speed;
   float course;
-
-}gps_pars_data_t;
-
+} gps_pars_data_t;
 
 void lte_modem_enable(void);
 void modemTask(void *argument);

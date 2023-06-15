@@ -17,17 +17,41 @@ extern "C" {
 #endif
 
 /* Includes ------------------------------------------------------------------*/
+#include <stdbool.h>
 #include "main.h"
 #include "common_types.h"
 #include "cmsis_os.h"
 #include "queue.h"
 #include "rtc.h"
 #include "can_control_mngr.h"
-#include <stdbool.h>
+#include "lte_gps_control.h"
 #include "logs.h"
 #include "lte_gps_control.h"
 
-#define DRS_QUEUE_LENGHT  50
+#define DRS_QUEUE_LENGHT  250
+
+typedef enum
+{
+    DRS_DATA_DUMP_TIME_BASED = 0,
+    DRS_DATA_DUMP_RECORD_NUM_BASED,
+
+    DRS_DATA_DUMP_TYPE_COUNT
+} drs_data_dump_type_t;
+
+typedef struct 
+{
+    drs_data_dump_type_t dump_type;
+
+    // Fields for tracking how often we should dump data records
+    uint32_t max_records;
+    uint32_t dump_time_period; //WARNING: functionality is not implemented yet
+
+    // Status fields
+    uint32_t failed_attempt_count; //WARNING: functionality is not implemented yet
+    uint32_t last_failed_attempt_timestamp; //WARNING: functionality is not implemented yet
+    
+} drs_status_t;
+
 
 typedef enum
 {
@@ -42,6 +66,7 @@ typedef struct
 {
     can_number_t   can_id; // can_id
     uint32_t       msg_id;
+    uint32_t       slot_id;
     uint8_t        data[CAN_MAX_DATA_LEN];  
 } can_payload_t;
 
@@ -58,11 +83,11 @@ typedef struct
     uint32_t timestamp;
 } data_record_t;
 
-
 osMessageQueueId_t get_data_record_queue_hndlr(void);
 
 RV_t drs_init(void);
 void drs_deinit(void);
+void drs_dump_prepare(char *buf, uint32_t buf_size);
 
 #ifdef __cplusplus
 }

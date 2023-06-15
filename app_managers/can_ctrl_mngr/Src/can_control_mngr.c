@@ -12,7 +12,7 @@ void create_msg_for_hndl_data(uint8_t *input_array, uint8_t *output_array, int s
 static bool can_slot_setting_validator(can_slot_settings_t settings);
 static RV_t get_can_hndl_data_from_slot(uint16_t slot_number, can_data_hndl_t *hndl_data);
 static RV_t set_can_hndl_data_to_slot(uint16_t slot_number, can_data_hndl_t hndl_data);
-static RV_t set_hndl_data_to_datarecord(can_data_hndl_t hndl_data);
+static RV_t set_hndl_data_to_datarecord(can_data_hndl_t hndl_data, uint16_t setting_idx);
 
 static can_slot_settings_t can_slot_setting[CAN_CTRL_SLOT_LENGH] = {CAN_CTRL_SLOT_SETTINGS_INIT};
 static can_data_hndl_t can_slot_handle[CAN_CTRL_SLOT_LENGH] = {CAN_CTRL_HANDLE_DATA_INIT};
@@ -177,7 +177,7 @@ static RV_t can_setting_init(void)
   can_slot_settings_t can_slot_settings_1 = {
   .can_id = CAN_1,
   .msg_id = 0x622,
-  .start_bit = 9,
+  .start_bit = 0,
   .stop_bit = 55,
   .collection_type = CAN_CTRL_COLLECT_BY_CHANGE,
   .frequency_ms = 1000,
@@ -255,14 +255,14 @@ static RV_t can_setting_init(void)
   // .frequency_ms = 1000,
   // };
 
-  // can_slot_settings_t can_slot_settings_10 = {
-  // .can_id = CAN_1,
-  // .msg_id = 0x681,
-  // .start_bit = 0,
-  // .stop_bit = 8,
-  // .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  // .frequency_ms = 1000,
-  // };
+  can_slot_settings_t can_slot_settings_10 = {
+  .can_id = CAN_1,
+  .msg_id = 0x681,
+  .start_bit = 0,
+  .stop_bit = 8,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 2000,
+  };
 
   //  can_slot_settings_t can_slot_settings_11 = {
   // .can_id = CAN_1,
@@ -278,12 +278,20 @@ static RV_t can_setting_init(void)
   .msg_id = 0x228,
   .start_bit = 0,
   .stop_bit = 8,
-  .collection_type = CAN_CTRL_COLLECT_BY_CHANGE,
-  .frequency_ms = 1000,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 3000,
   };
 
+  can_slot_settings_t can_slot_settings_13 = {
+  .can_id = CAN_1,
+  .msg_id = 0x681,
+  .start_bit = 8,
+  .stop_bit = 23,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 3000,
+  };
 
-  // TODO: add init settings from FLASH memory
+// TODO: add init settings from FLASH memory
 //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_otw);
 //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
 status |= can_ctrl_set_settings_to_slot(can_slot_settings_1);
@@ -295,10 +303,10 @@ status |= can_ctrl_set_settings_to_slot(can_slot_settings_6);
 //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_7);
 //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_8);
 //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_9);
-//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_10);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_10);
 //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_11);
 status |= can_ctrl_set_settings_to_slot(can_slot_settings_12);
-
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_13);
   return status;
 }
 
@@ -308,6 +316,12 @@ static RV_t can_check_receive_bit_lenght(can_data_t can_data, can_slot_settings_
   if (((can_data.msg_len * 8) - 1) >= can_slot_setting.stop_bit)
   {
     status = RV_SUCCESS;
+  }
+  else
+  {
+    #ifdef CAN_CTRL_LOG_ENABLE
+    DBG_LOG(CAN_CTRL_MODULE, "Received data lenght not the same in can slot setting: rx len: %d  set len: %d", ((can_data.msg_len * 8) - 1), can_slot_setting.stop_bit);
+    #endif
   }
   
   return status;
@@ -324,6 +338,11 @@ static RV_t can_processing_data(can_data_t can_rx_data)
   for (size_t i = 0; i < CAN_CTRL_SLOT_LENGH; i++)
   {
     // Finding settings for this can frame
+    if (can_rx_data.msg_id == 0x622)
+    {
+      uint16_t test = can_rx_data.msg_id;
+    }
+    
     if ((can_slot_setting[i].msg_id == can_rx_data.msg_id) 
         && (can_slot_setting[i].can_id == can_rx_data.can_id))
     {
@@ -419,9 +438,9 @@ static RV_t can_processing_data(can_data_t can_rx_data)
           memset(comparing_msg, 0, sizeof(comparing_msg));
         }
         
-        if (RV_SUCCESS != status)
+        if (RV_SUCCESS == status)
         {
-          set_hndl_data_to_datarecord(data_hndl);
+          set_hndl_data_to_datarecord(data_hndl, i);
         }
         memset(&data_hndl, 0 , sizeof(can_data_hndl_t));
       }
@@ -430,7 +449,7 @@ static RV_t can_processing_data(can_data_t can_rx_data)
   return status;
 }
 
-static RV_t set_hndl_data_to_datarecord(can_data_hndl_t hndl_data)
+static RV_t set_hndl_data_to_datarecord(can_data_hndl_t hndl_data, uint16_t setting_idx)
 {
   RV_t status = RV_FAILURE;
   data_record_t datarecord = {0};
@@ -440,7 +459,7 @@ static RV_t set_hndl_data_to_datarecord(can_data_hndl_t hndl_data)
   datarecord.payload.can.can_id = hndl_data.can_id;
   datarecord.payload.can.msg_id = hndl_data.msg_id;
   memcpy(&datarecord.payload.can.data, &hndl_data.msg_data, sizeof(hndl_data.msg_data)); 
-
+  datarecord.payload.can.slot_id = setting_idx;
   status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
 
   return status;
