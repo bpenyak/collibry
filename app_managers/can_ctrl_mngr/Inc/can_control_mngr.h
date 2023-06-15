@@ -43,8 +43,8 @@ extern "C" {
 #define CAN_CTRL_TX_TASK_NAME        "canTxTask"
 #define CAN_CTRL_TX_TASK_DELAY_MS    10
 
-#define CAN_CTRL_RX_TASK_STACK_SIZE  1024 * 4
-#define CAN_CTRL_RX_TASK_PRIORITY    (osPriority_t) osPriorityHigh
+#define CAN_CTRL_RX_TASK_STACK_SIZE  1024 * 5
+#define CAN_CTRL_RX_TASK_PRIORITY    (osPriority_t) osPriorityRealtime
 #define CAN_CTRL_RX_TASK_NAME        "canRxTask"
 #define CAN_CTRL_RX_TASK_DELAY_MS    1
 

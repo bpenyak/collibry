@@ -187,7 +187,7 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     snprintf(buf, DRS_DUMP_BUFFER_SIZE, "START;\r\nlogt=%X;\r\n", first_data_record.timestamp);
     if (DATA_REC_RD_TYPE_CAN == first_data_record.record_type)
     {
-        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "c%X.d%X[%X]=%X%X%X%X%X%X%X%X,td=0;\r\n", first_data_record.payload.can.can_id,
+        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "c%X.d%X[%X]=%X %X %X %X %X %X %X %X,td=0;\r\n", first_data_record.payload.can.can_id,
                                                                                                 first_data_record.payload.can.slot_id,
                                                                                                 first_data_record.payload.can.msg_id,
                                                                                                 first_data_record.payload.can.data[0],
@@ -219,7 +219,7 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
 
         if (DATA_REC_RD_TYPE_CAN == next_data_record.record_type)
         {
-            snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "c%X.d%X[%X]=%X%X%X%X%X%X%X%X,td=%d;\r\n", next_data_record.payload.can.can_id,
+            snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "c%X.d%X[%X]=%X %X %X %X %X %X %X %X,td=%d;\r\n", next_data_record.payload.can.can_id,
                                                                                                      next_data_record.payload.can.slot_id,
                                                                                                      next_data_record.payload.can.msg_id,
                                                                                                      next_data_record.payload.can.data[0],
@@ -331,7 +331,7 @@ static void retreat_pointer(cbuf_handle_t me)
 
 static void circular_buf_put(cbuf_handle_t me, data_record_t data)
 {
-	assert_param(MEMORY0);
+	assert_param(me);
 
     memcpy(&me->buffer[me->head], &data, sizeof(data_record_t));
 

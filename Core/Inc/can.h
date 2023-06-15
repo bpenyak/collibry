@@ -61,8 +61,8 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_MAX_DATA_LEN        8
 
 #define CAN_TX_QUEUE_LENGHT        32
-#define CAN_1_RX_QUEUE_LENGHT      100
-#define CAN_2_RX_QUEUE_LENGHT      100
+#define CAN_1_RX_QUEUE_LENGHT      300
+#define CAN_2_RX_QUEUE_LENGHT      300
 #define CAN_SPEED_QUEUE_LENGHT      2
 #define CAN_SPEED_QUEUE_MSG_TIMEOUT 0
 #define CAN_QUEUE_MSG_PRIOR         0
