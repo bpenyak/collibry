@@ -1297,14 +1297,14 @@ static bool lte_gsm_is_work(void){
 
 static void suspend_lwip(void)
 {
-  http_suspend();
-  suspend_lwip_task();
+  //http_suspend();
+  //suspend_lwip_task();
 }
 
 static void resume_lwip(void)
 {
-  resume_lwip_task();  
-  http_resume();
+  //resume_lwip_task();
+  //http_resume();
 }
 
 static void modem_task(void *argument)

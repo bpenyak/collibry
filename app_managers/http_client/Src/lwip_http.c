@@ -19,19 +19,21 @@
 #include "lwip/sockets.h"
 #include "drs.h"
 
-#define SEND_DATA_TEST                      2000
+#define SEND_DATA_TEST                      1024 * 2
 #define DELAY_TEST                          1000
 #define REQUEST_POST_DELAY                  100
 #define REGULAR_MODE_TASK_DELAY             100
 #define REGULAR_MODE_POST_REQUEST_BUF_SIZE  4096
 #define REQUEST_HEADER_MAX_SIZE             512
+#define SIZE_IP_ADDR			            15
 
-#define SERVER_IP "185.95.21.12"  // Lemberg test server IP address
-#define SERVER_PORT 8001
+#define SERVER_IP_LINK  "colibri1.uat.link"
+#define SERVER_IP       "185.95.21.12"  // Lemberg test server IP address
+#define SERVER_PORT     8001
 
 httpc_connection_t http_settings;
 httpc_state_t *connection;
-static const ip_addr_t * dns_addr;
+static ip_addr_t dns_addr;
 SemaphoreHandle_t http_lte_sem;
 
 #define HTTP_TASK_STACK_SIZE  (1024 * 8)
@@ -60,16 +62,17 @@ void http_resume(void)
 
 void serverFound(const char *name, const ip_addr_t *ipaddr, void *callback_arg)
 {
-  dns_addr = ipaddr;
+  dns_addr = *ipaddr;
 }
 
-void get_ip_addr(char * ip_addr)
+bool get_ip_addr(char * ip_addr)
 {
-  if(ip_addr == NULL)
+  if((ip_addr == NULL) || (dns_addr.addr == 0))
   {
-  	return;
+  	return false;
   }
-  memcpy(ip_addr, ip4addr_ntoa(dns_addr), strlen(ip4addr_ntoa(dns_addr)));
+  memcpy(ip_addr, ip4addr_ntoa((const*)&dns_addr), strlen(ip4addr_ntoa(&dns_addr)));
+  return true;
 }
 
 void init_dns(void)
@@ -86,7 +89,7 @@ void get_ip_to_connect(const char *site)
   
   ip_addr_t resolved;
   
-  switch(dns_gethostbyname("colibri1.uat.link", &resolved, serverFound, NULL))
+  switch(dns_gethostbyname(site, &resolved, serverFound, NULL))
   {
     case ERR_OK:
       printf("numeric or cached, returned in resolved \r\n");
@@ -106,8 +109,12 @@ static char request_buffer[SEND_DATA_TEST + 500];
 static char data[SEND_DATA_TEST + 500] = {'1'};
 static char request[SEND_DATA_TEST + 500];
 
-static void http_get_request_sockets()
+static void http_get_request_sockets(char * ip_addr)
 {
+	if(ip_addr == NULL){
+		perror("Socket GEG IP ADDR error");
+		return;
+	}
     int sockfd;
     struct sockaddr_in server_addr;
     char request[500];
@@ -123,7 +130,7 @@ static void http_get_request_sockets()
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(SERVER_PORT);
-    server_addr.sin_addr.s_addr = inet_addr(SERVER_IP);
+    server_addr.sin_addr.s_addr = inet_addr(ip_addr);
 
     if (connect(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
         perror("Connect error");
@@ -152,8 +159,12 @@ static void http_get_request_sockets()
     close(sockfd);
 }
 
-static void http_post_request_sockets(void)
+static void http_post_request_sockets(char * ip_addr)
 {
+	if(ip_addr == NULL){
+		perror("Socket POST IP ADDR error");
+		return;
+	}
     int sockfd;
     struct sockaddr_in server_addr;
     int bytes_sent, bytes_received;
@@ -169,7 +180,7 @@ static void http_post_request_sockets(void)
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(SERVER_PORT);
-    server_addr.sin_addr.s_addr = inet_addr(SERVER_IP);
+    server_addr.sin_addr.s_addr = inet_addr(ip_addr);
 
     if (connect(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0)
     {
@@ -283,9 +294,19 @@ static void httpc_task(void *param)
 #if HTTP_TEST_MODE
         if (http_work_permission_take())
         {
-            http_post_request_sockets();
-            
-            osDelay(REQUEST_POST_DELAY);
+        	char ip_addr[SIZE_IP_ADDR] = {'\0'};
+        	if(get_ip_addr(ip_addr)){
+
+				http_post_request_sockets(ip_addr);
+				osDelay(REQUEST_POST_DELAY);
+
+				http_post_request_sockets(ip_addr);
+				osDelay(REQUEST_POST_DELAY);
+
+				http_post_request_sockets(ip_addr);
+				osDelay(REQUEST_POST_DELAY);
+
+        	}
 
             http_work_permission_release();
         }
@@ -328,7 +349,7 @@ void http_client_init(void)
   }
   
   init_dns();
-  get_ip_to_connect("colibri1.uat.link");
+  get_ip_to_connect(SERVER_IP_LINK);
 }
 
 bool http_work_permission_init(void)
