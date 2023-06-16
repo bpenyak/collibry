@@ -201,6 +201,12 @@ static void data_record_task(void *arg)
             }
             break;
 
+            default:
+            {
+            	DBG_ERR(DRS_MODULE, "Invalid DRS data dump state -> %d", drs_status.dump_state);
+            }
+            break;
+
         }
         osDelay(DRS_TASK_DELAY);
     }
@@ -259,7 +265,7 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
 
         if (DATA_REC_RD_TYPE_CAN == next_data_record.record_type)
         {
-            snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td=%X;\r\n", (unsigned int)next_data_record.payload.can.slot_id
+            snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td=%X;\r\n", (unsigned int)next_data_record.payload.can.slot_id,
                                                                                                                             (unsigned int)next_data_record.payload.can.can_id,
                                                                                                                             (unsigned int)next_data_record.payload.can.msg_id,
                                                                                                                             (unsigned int)next_data_record.payload.can.data[0],
