@@ -10,6 +10,10 @@
 #define USART_TASK_PRIORITY    (osPriority_t) osPriorityLow
 #define USART_TASK_NAME        "usart_rxTask"
 #define RX_BUFFER_SIZE	       100 * 2
+
+#define DEFAULT_BOUDRATE       115200
+#define FAST_BOUDRATE          115200//115200//230400//460800//921600
+
 //#define RX_BUFFER_SIZE	       160
 
 typedef enum
@@ -30,9 +34,10 @@ void lte_gps_comm_init(void);
 
 bool usart_send(uint8_t* bArray, int size_bArray);
 uint16_t usart_recv_ppp(uint8_t* bArray, uint16_t maxLength);
-uint16_t usart_recv_at(char *resp_buff);
+uint16_t usart_recv_at(char *resp_buff, const char *terminator);
 void usart_switch_rx_buf(uart_rx_buf_type_t buf_type);
 void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart);
+void usart_change_boudrate(uint32_t baudrate);
 // void suspend_usart_task(void);
 // void resume_usart_task(void);
 // void start_uart_dma(void);

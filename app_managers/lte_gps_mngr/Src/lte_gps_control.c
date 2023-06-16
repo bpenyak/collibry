@@ -1,15 +1,14 @@
-#include "stdio.h"
-#include "stdlib.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "drs.h"
 #include "lte_gps_control.h"
 #include "FreeRTOS.h"
 #include "common_types.h"
 #include "cmsis_os.h"
-#include "string.h"
 #include "lte_gps_communication.h"
 #include "print_logs.h"
 #include "semphr.h"
-#include "string.h"
 #include "lwip.h"
 #include "lwip_http.h"
 #include "stream_buffer.h"
@@ -22,6 +21,7 @@
 
 #define AT_RETRY_COUNT      5
 #define AT_RETRY_DELAY      2000
+#define PPP_STATE_DELAY     5000
 
 static gps_parse_data_t gps_data = {0};
 
@@ -90,6 +90,7 @@ typedef enum
   STATE_CHECK_PIN,
   STATE_CONNECT_NETWORK,
   STATE_CONNECT_INTERNET,
+  STATE_RECONNECT_INTERNET,
   STATE_CHECK_GPS,
   STATE_CHECK_SMS,
   STATE_PPP,
@@ -98,8 +99,7 @@ typedef enum
   STATE_ERROR
 } modem_state_t;
 
-static bool send_response_at_raw (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size);
-static bool send_response_at_cmd (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size);
+static bool send_response_at_cmd (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size, const char * resp_terminator);
 static gps_session_status_t get_gps_session_status(void);
 static bool gps_session_control(bool status);
 static bool lte_gsm_connect_to_internet(void);
@@ -137,6 +137,13 @@ static bool state_check_GPS(modem_status_t * status_handle);
 static bool lte_module_check_attached_to_network(void);
 static RV_t set_gps_data_to_datarecord(gps_parse_data_t data);
 static RV_t update_rtc_from_gps(gps_parse_data_t data);
+static bool lte_module_change_boudrate(uint32_t boudrate);
+static bool state_reconnect_internet (modem_status_t * status_handle);
+static bool lte_module_end_call_internet(void);
+static bool lte_module_internet_is_registered(void);
+static void modem_task(void *argument);
+static void suspend_lwip(void);
+static void resume_lwip(void);
 
 
 static void modem_state_machine()
@@ -173,7 +180,7 @@ static void modem_state_machine()
       case STATE_CHECK_PIN:
         if (!state_check_PIN(&modem_status_handle))
         {
-          DBG_WRN(LTE_GPS_MODEM, "Check pin state failure");
+          DBG_WRN(LTE_GPS_MODEM, "Check PIN CODE state failure");
           current_state = STATE_ERROR;
         }
         else
@@ -213,6 +220,21 @@ static void modem_state_machine()
         }
         else
         {
+       	  vTaskDelay(100);
+          current_state = STATE_AT;
+        }
+
+        break;
+
+      case STATE_RECONNECT_INTERNET:
+        if (!state_reconnect_internet(&modem_status_handle))
+        {
+          DBG_WRN(LTE_GPS_MODEM, "Connect internet state failure");
+          current_state = STATE_ERROR;
+        }
+        else
+        {
+       	  vTaskDelay(100);
           current_state = STATE_AT;
         }
 
@@ -235,7 +257,7 @@ static void modem_state_machine()
           modem_status_handle.at_state_error_counter++;
           if (modem_status_handle.at_state_error_counter < AT_RETRY_COUNT)
           {
-            DBG_WRN(LTE_GPS_MODEM, "AT state failure. Will try to enter PPP mode in %d seconds.", AT_RETRY_DELAY / configTICK_RATE_HZ);
+            DBG_WRN(LTE_GPS_MODEM, "AT state failure. Will try to enter PPP mode in %lu seconds.", AT_RETRY_DELAY / configTICK_RATE_HZ);
             vTaskDelay(AT_RETRY_DELAY);
             current_state = STATE_PPP;
           }
@@ -267,8 +289,12 @@ static void modem_state_machine()
 
       case STATE_ERROR:
         state_error(&modem_status_handle);
-        //current_state = STATE_CONNECT_INTERNET;
+        //current_state = STATE_RECONNECT_INTERNET;
         break;
+
+      default:
+    	current_state = STATE_ERROR;
+    	break;
     }
   }
 }
@@ -350,6 +376,11 @@ static bool state_check_modem (modem_status_t * status_handle)
         continue;
       }
 
+      if(lte_module_change_boudrate(FAST_BOUDRATE)){
+    	  DBG_LOG(LTE_GPS_MODEM, "Change BaudRate to %d", FAST_BOUDRATE);
+    	  usart_change_boudrate(FAST_BOUDRATE);
+      }
+
       DBG_LOG(LTE_GPS_MODEM,"Modem responded is true");
       status_handle->modem_responded = true;
       ret_val = true;
@@ -412,19 +443,52 @@ static bool state_connect_internet(modem_status_t * status_handle)
     {
         usart_switch_rx_buf(UART_RX_BUF_PPP);
 
-        osDelay(10);
+        osDelay(20);
 
         MX_LWIP_Init();
 
-        osDelay(10);
+        osDelay(20);
 
-        http_client_init();
-
-        status_handle->internet_connected = true;
-        ret_val = true;
+        if (get_ppp_is_connect_internet())
+        {
+            http_client_init();
+            status_handle->internet_connected = true;
+            ret_val = true;
+        }
+        else
+        {
+            //TODO: Have no internet or ppp connect.
+            // Reconnect the module.
+        	pppDisconnect();
+            DBG_ERR(LTE_GPS_MODEM, "Connect to internet is faled !");
+        }
     }
     return ret_val;
 }
+
+static bool state_reconnect_internet (modem_status_t * status_handle)
+{
+    bool ret_val = false;
+
+    lte_module_end_call_internet();
+
+    if (!lte_module_internet_is_registered())
+    {
+      DBG_ERR(LTE_GPS_MODEM, " Reconnect to internet is faled !");
+      status_handle->internet_connected = false;
+    }
+    else if (lte_gsm_connect_to_internet())
+    {
+        usart_switch_rx_buf(UART_RX_BUF_PPP);
+        pppConnect();
+        vTaskDelay(100);
+        status_handle->internet_connected = true;
+        ret_val = true;
+        DBG_LOG(LTE_GPS_MODEM, " Reconnect is succses !");
+    }
+    return ret_val;
+}
+
 
 static bool check_internet_handler(modem_status_t *modem_status_handle)
 {
@@ -445,6 +509,13 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
             }
         }
     }
+
+    if ((!get_ppp_is_connect_internet()) || (!state))
+    {
+        modem_status_handle->internet_connected = false;
+        DBG_ERR(LTE_GPS_MODEM, "Connect to internet is faled !");
+    }
+
     osDelay(100);
     http_work_permission_release();
   }
@@ -458,17 +529,25 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
 
     if (http_work_permission_take()) 
     {
-        lte_module_switch_to_DATA_mode();
-        usart_switch_rx_buf(UART_RX_BUF_PPP);
-        osDelay(100);
-        resume_lwip();
-        http_work_permission_release();
-        status = true;
-        modem_status_handle->modem_mode = MODEM_DATA_MODE;
+    	  DBG_LOG(LTE_GPS_MODEM," Switch to AT commands ");
+        if (!lte_module_switch_to_DATA_mode())
+        {
+          DBG_ERR(LTE_GPS_MODEM, " Not connect to internet or didn`t call to APN PPP mode ");
+          status = false;
+        }
+        else
+        {
+          usart_switch_rx_buf(UART_RX_BUF_PPP);
+          osDelay(100);
+          resume_lwip();
+          http_work_permission_release();
+          status = true;
+          modem_status_handle->modem_mode = MODEM_DATA_MODE;
+        }
     }
 
-    printf(" Wait 6sec. \r\n");
-    osDelay(6000);
+    DBG_LOG(LTE_GPS_MODEM," Wait %lu sec", PPP_STATE_DELAY / configTICK_RATE_HZ);
+    osDelay(PPP_STATE_DELAY);
 
   return status;
 }
@@ -486,10 +565,9 @@ static bool at_handler(modem_status_t *modem_status_handle)
         if(lte_module_switch_to_AT_mode())
         {
           modem_status_handle->modem_mode = MODEM_AT_MODE;
+
           request_GPS_data();
-          
-          set_gps_data_to_datarecord(gps_data); 
-          
+          set_gps_data_to_datarecord(gps_data);
           update_rtc_from_gps(gps_data);
 
           state_check_SMS(modem_status_handle);
@@ -506,7 +584,7 @@ static void request_GPS_data(void)
 {
     char result[MAX_MESSAGE_LENGTH] = {0};
     uint16_t result_size = 0;
-    if (send_response_at_cmd(MODULE_GET_GPSINFO_DATA, result, &result_size))
+    if (send_response_at_cmd(MODULE_GET_GPSINFO_DATA TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR))
     {
         if (strstr(result, MODULE_RESPONSE_OK) != NULL)
         {
@@ -516,7 +594,7 @@ static void request_GPS_data(void)
             }
             else
             {
-                DBG_LOG(LTE_GPS_MODEM, "GPS Data -> lat %.6f, long %.6f, time %d, alt %.1f, speed %.1f, course %.1f", gps_data.latitude,
+                DBG_LOG(LTE_GPS_MODEM, "GPS Data -> lat %.6f, long %.6f, time %lu, alt %.1f, speed %.1f, course %.1f", gps_data.latitude,
                                                                                                                         gps_data.longtitude,
                                                                                                                         gps_data.timestamp,
                                                                                                                         gps_data.altitude,
@@ -655,7 +733,7 @@ bool lte_gps_drv_init(void){
   bool ret_val = true;
   
   //create LTE task
-  modemTaskHandle = osThreadNew(modemTask, NULL, &modemTask_attributes);
+  modemTaskHandle = osThreadNew(modem_task, NULL, &modemTask_attributes);
   if (modemTaskHandle == NULL){
     //Task not created
     return false;
@@ -684,7 +762,6 @@ bool lte_gps_drv_deinit(void){
     // Thread was not terminated successfully
     ret_val = false;
   }
-  usart_close(&huart2);
   
   return ret_val;
 }
@@ -695,7 +772,7 @@ static gps_session_status_t get_gps_session_status(void){
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
 
-  if(send_response_at_cmd(MODULE_READ_AT_CMD_CGPS, result, &result_size)){
+  if(send_response_at_cmd(MODULE_READ_AT_CMD_CGPS TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
     if( strstr (result, MODULE_RESPONSE_OK) != NULL ){
 
       int get_count_param = 0;
@@ -711,24 +788,6 @@ static gps_session_status_t get_gps_session_status(void){
   return ret_val;
 }
 
-static bool get_gps_raw_data(uint8_t* raw_data, uint16_t* size_raw_data){
-
-  if((raw_data == NULL) || (size_raw_data == NULL)){
-    return false;
-  }
-  bool ret_val = false;
-  char result[MAX_MESSAGE_LENGTH] = {0};
-  uint16_t result_size = 0;
-  
-  if (send_response_at_cmd(MODULE_EXECUTION_AT_CMD_CGPSINFO, result, &result_size)){
-    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
-      memcpy(raw_data, result, result_size);
-      ret_val = true;
-    }
-  }
-  return ret_val;
-}
-
 static bool gps_session_control(bool status){
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
@@ -738,12 +797,12 @@ static bool gps_session_control(bool status){
     strcpy( l_at_cmd, MODULE_WRITE_AT_CMD_CGPS);
   
   if(status){
-    strcat( l_at_cmd, "1"); //GPS cmd enable
+    strcat( l_at_cmd, "1" TERMINATOR); //GPS cmd enable
   }else{
-    strcat( l_at_cmd, "0"); //GPS cmd dissable
+    strcat( l_at_cmd, "0" TERMINATOR); //GPS cmd dissable
   }
   
-  if (send_response_at_cmd(l_at_cmd, result, &result_size)){
+  if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR)){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
       ret_val	= true;
     }else{
@@ -759,11 +818,29 @@ static bool lte_module_echo(bool status){
   uint16_t result_size = 0;
   
   if(status){
-    ret_val = send_response_at_cmd(MODULE_WRITE_ENABLE_ECHO, result, &result_size);
+    ret_val = send_response_at_cmd(MODULE_WRITE_ENABLE_ECHO TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR);
   }else{
-    ret_val = send_response_at_cmd(MODULE_WRITE_DISABLE_ECHO, result, &result_size);
+    ret_val = send_response_at_cmd(MODULE_WRITE_DISABLE_ECHO TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR);
   }
   if (ret_val){
+    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+      ret_val	= true;
+    }else{
+      ret_val	= false;
+    }
+  }
+  return ret_val;
+}
+
+static bool lte_module_change_boudrate(uint32_t boudrate){
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  char l_at_cmd[20] = {'\0'};
+
+  sprintf( l_at_cmd, MODULE_WRITE_AT_CMD_IRP TERMINATOR, (int)boudrate);
+
+  if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR)){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
       ret_val	= true;
     }else{
@@ -793,7 +870,7 @@ static bool lte_module_switch_to_AT_mode(void)
   // Trigger pin to exit PPP mode 
   lte_gps_dtr_trig();
 
-  usart_recv_at(result);
+  usart_recv_at(result, MODULE_RESP_TERMINATOR);
 
   if (strstr(result, MODULE_RESPONSE_OK) != NULL)
   {
@@ -809,7 +886,7 @@ static bool lte_module_switch_to_DATA_mode(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_SWITCH_DATA_MODE, result, &result_size))
+  if (send_response_at_cmd(MODULE_WRITE_SWITCH_DATA_MODE TERMINATOR, result, &result_size, MODULE_RESPONSE_CONNECT))
   {
     if (strstr(result, MODULE_RESPONSE_CONNECT) != NULL)
     {
@@ -830,27 +907,27 @@ static bool lte_module_enter_PIN_code(void)
   uint16_t result_size = 0;
 
   memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
-  if (send_response_at_cmd(MODULE_READ_AT_CMD_PIN, result, &result_size))
+  if (send_response_at_cmd(MODULE_READ_AT_CMD_PIN TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR))
   {
     if ( strstr(result, MODULE_RESPONSE_STATE_READY) != NULL )
     {
-      ret_val	= true;
+      ret_val = true;
     }
     else 
     if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN) != NULL )
     {
       //send PIN code
-    	sprintf(write_cmd, MODULE_WRITE_AT_CMD_PIN, MODULE_WRITE_PIN);
+    	sprintf(write_cmd, MODULE_WRITE_AT_CMD_PIN TERMINATOR, MODULE_WRITE_PIN);
 
-    	if (send_response_at_cmd(write_cmd, result, &result_size))
+    	if (send_response_at_cmd(write_cmd, result, &result_size, MODULE_RESP_TERMINATOR))
       {
         if ( strstr(result, MODULE_RESPONSE_OK) != NULL )
         {
           DBG_LOG(LTE_GPS_MODEM,"PIN CODE IS OK - %d", MODULE_WRITE_PIN);
 #if UNLOK_PIN_SIM          
           memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
-          sprintf(write_cmd, MODULE_WRITE_UNLOCK_PIN_CODE, MODULE_WRITE_PIN);
-          if (send_response_at_cmd(write_cmd, result, &result_size))
+          sprintf(write_cmd, MODULE_WRITE_UNLOCK_PIN_CODE TERMINATOR, MODULE_WRITE_PIN);
+          if (send_response_at_cmd(write_cmd, result, &result_size, MODULE_RESP_TERMINATOR))
           {
             if ( strstr(result, MODULE_RESPONSE_OK) != NULL )
             {
@@ -870,36 +947,36 @@ static bool lte_module_enter_PIN_code(void)
           DBG_ERR(LTE_GPS_MODEM,"PIN CODE IS ERROR - %d", MODULE_WRITE_PIN);
           ret_val	= false;
         }
-    	}
+      }
     }
     else 
     if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PUK) != NULL )
     {
-    	DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PUK !!!");
+    	DBG_WRN(LTE_GPS_MODEM,"PLEASE UNLOK PUK !!!");
     	ret_val	= false;
     }
     else 
     if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PHSIM_PIN) != NULL )
     {
-      DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PIN !!!");
+      DBG_WRN(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PIN !!!");
       ret_val	= false;
 
     }
     else 
     if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN2) != NULL )
     {
-      DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PIN2 !!!");
+      DBG_WRN(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PIN2 !!!");
       ret_val	= false;
     }
     else 
     if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PUK2) != NULL )
     {
-      DBG_LOG(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PUK2 !!!");
+      DBG_WRN(LTE_GPS_MODEM,"PLEASE UNLOK PHSIM PUK2 !!!");
       ret_val	= false;
     }
     else
     {
-      DBG_LOG(LTE_GPS_MODEM, "SIN card missing !!!");
+      DBG_ERR(LTE_GPS_MODEM, "SIM card missing !!!");
       ret_val	= false;
     }
   }
@@ -913,11 +990,10 @@ static bool lte_module_respond(void){
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_TEST_AT, result, &result_size)){
+  if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
     if (strstr(result, MODULE_RESPONSE_OK) != NULL ){
         ret_val	= true;
     }else{
-      //send PIN code
       ret_val	= false;
     }
   }
@@ -930,7 +1006,7 @@ static bool lte_module_enable_dtr(void)
     char result[MAX_MESSAGE_LENGTH] = {0};
     uint16_t result_size = 0;
 
-    if (send_response_at_cmd(MODULE_WRITE_ENABLE_DTR, result, &result_size))
+    if (send_response_at_cmd(MODULE_WRITE_ENABLE_DTR TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR))
     {
         if (strstr(result, MODULE_RESPONSE_OK) != NULL)
         {
@@ -941,17 +1017,19 @@ static bool lte_module_enable_dtr(void)
     return ret_val;
 }
 
+// Commented for future use
+#if 0
 static bool lte_module_check_signal(uint16_t* rssi, uint8_t* ber){
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
-  
-  if (send_response_at_cmd(MODULE_EXECUTION_AT_CMD_CSQ, result, &result_size)){
+
+  if (send_response_at_cmd(MODULE_EXECUTION_AT_CMD_CSQ TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
-      
+
       int get_count_param = 0;
       int get_params[2] = {0};
-      
+
       parse_parameters(result, get_params, &get_count_param);
       if(get_count_param == 2){
         *rssi = get_params[0];
@@ -962,13 +1040,14 @@ static bool lte_module_check_signal(uint16_t* rssi, uint8_t* ber){
   }
   return ret_val;
 }
+#endif
 
 static bool lte_module_check_network_register(uint16_t* network, uint8_t* status){
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_READ_AT_CMD_CREG, result, &result_size)){
+  if (send_response_at_cmd(MODULE_READ_AT_CMD_CREG TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
     
       int get_count_param = 0;
@@ -990,7 +1069,7 @@ static bool lte_module_check_gprs_network_register(uint16_t* network, uint8_t* s
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_READ_AT_CMD_CGREG, result, &result_size)){
+  if (send_response_at_cmd(MODULE_READ_AT_CMD_CGREG TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
     
       int get_count_param = 0;
@@ -1012,7 +1091,7 @@ static bool lte_module_check_attached_to_network(void){
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_CHECK_ATTACH_TO_NETWORK, result, &result_size)){
+  if (send_response_at_cmd(MODULE_CHECK_ATTACH_TO_NETWORK TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
     
       int get_count_param = 0;
@@ -1034,7 +1113,7 @@ static bool lte_module_set_identefier(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_AT_CMD_CGTCONT, result, &result_size))
+  if (send_response_at_cmd(MODULE_WRITE_AT_CMD_CGTCONT TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR))
   {
     if (strstr(result, MODULE_RESPONSE_OK) != NULL )
     {
@@ -1051,7 +1130,7 @@ static bool lte_module_call_internet(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_ATD_CMD_APN_CONNECT, result, &result_size))
+  if (send_response_at_cmd(MODULE_WRITE_ATD_CMD_APN_CONNECT TERMINATOR, result, &result_size, MODULE_RESPONSE_CONNECT))
   {
     if (strstr(result, MODULE_RESPONSE_CONNECT) != NULL )
     {
@@ -1059,6 +1138,39 @@ static bool lte_module_call_internet(void)
     }
   }
 
+  return ret_val;
+}
+
+static bool lte_module_end_call_internet(void)
+{
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  
+  if (send_response_at_cmd(MODULE_WRITE_DISABLE_PPP_INTERNET TERMINATOR, result, &result_size, MODULE_RESPONSE_OK))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL )
+    {
+      ret_val = true;
+    }
+  }
+
+  return ret_val;
+}
+
+static bool lte_module_internet_is_registered(void)
+{
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  
+  if (send_response_at_cmd(MODULE_WRITE_AT_CMD_CGTCONT TERMINATOR, result, &result_size, MODULE_RESPONSE_OK))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL )
+    {
+      ret_val = true;
+    }
+  }
   return ret_val;
 }
 
@@ -1183,19 +1295,19 @@ static bool lte_gsm_is_work(void){
 }
 #endif
 
-void suspend_lwip(void)
+static void suspend_lwip(void)
 {
-  suspend_lwip_task();
   http_suspend();
+  suspend_lwip_task();
 }
 
-void resume_lwip(void)
+static void resume_lwip(void)
 {
   resume_lwip_task();  
   http_resume();
 }
 
-void modemTask(void *argument)
+static void modem_task(void *argument)
 {
   DBG_LOG(LTE_GPS_MODEM, "Start Task MODEM LTE");
 
@@ -1208,7 +1320,7 @@ void modemTask(void *argument)
   }
 }
 
-static bool send_response_at_raw (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size){
+static bool send_response_at_cmd (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size, const char * resp_terminator){
 
   bool ret_val = false;
 
@@ -1226,12 +1338,12 @@ static bool send_response_at_raw (char * send_at_cmd, char * resp_data, uint16_t
   //semaphore enable
     if( xSemaphoreTake( xSemaphore, ( TickType_t ) 100 ) == pdTRUE ) {
       
-      if (usart_send(send_at_cmd, strlen(send_at_cmd)) == true){
+      if (usart_send((uint8_t *)send_at_cmd, strlen(send_at_cmd)) == true){
 
 #if DBG_AT_CMD
         printf("SEND - %s \r\n", send_at_cmd);
 #endif //DBG_AT_CMD
-        l_resp_data_size = usart_recv_at(resp_data);
+        l_resp_data_size = usart_recv_at(resp_data, resp_terminator);
 
         if(l_resp_data_size != 0)
         {
@@ -1266,27 +1378,27 @@ static bool send_response_at_raw (char * send_at_cmd, char * resp_data, uint16_t
 }
 
 
-static bool send_response_at_cmd (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size){
+// static bool send_response_at_cmd (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size){
   
-  bool ret_val = false;
+//   bool ret_val = false;
   
-  if ((send_at_cmd == NULL )||
-     (resp_data == NULL)  ||
-     (resp_data_size == NULL)){
+//   if ((send_at_cmd == NULL )||
+//      (resp_data == NULL)  ||
+//      (resp_data_size == NULL)){
   
-    //Invalid value
-    return ret_val;
-  }
+//     //Invalid value
+//     return ret_val;
+//   }
   
-  char l_at_cmd[MAX_MESSAGE_LENGTH] = {0};
+//   char l_at_cmd[MAX_MESSAGE_LENGTH] = {0};
   
-  strcpy( l_at_cmd, send_at_cmd);
-  strcat( l_at_cmd, MODULE_SIGN_AFTER_CMD);
+//   strcpy( l_at_cmd, send_at_cmd);
+//   strcat( l_at_cmd, MODULE_SIGN_AFTER_CMD);
   
-  ret_val = send_response_at_raw (l_at_cmd, resp_data, resp_data_size);
+//   ret_val = send_response_at_raw (l_at_cmd, resp_data, resp_data_size);
   
-  return ret_val;
-}
+//   return ret_val;
+// }
 
 
 //Processes the raw data and saves the result into it’s own internal buffer

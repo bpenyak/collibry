@@ -26,6 +26,7 @@
 #include "lwip/netif.h"
 #include "lwip/timeouts.h"
 #include "ethernetif.h"
+#include "stdbool.h"
 
 /* Includes for RTOS ---------------------------------------------------------*/
 #if WITH_RTOS
@@ -38,10 +39,12 @@ extern ETH_HandleTypeDef heth;
 /* LWIP init function */	
 void MX_LWIP_Init(void);
 void pppCreate(void);
+void pppConnect(void);
 void pppDisconnect(void);
 void suspend_lwip_task(void);
 void resume_lwip_task(void);
 void send_sys_thread_handle(osThreadId_t sys_thread_id);
+bool get_ppp_is_connect_internet(void);
 #if !WITH_RTOS
 /* USER CODE BEGIN 1 */
 /* Function defined in lwip.c to:

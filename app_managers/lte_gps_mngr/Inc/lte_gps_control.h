@@ -18,15 +18,15 @@
 #define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
 #define MODEM_TASK_NAME        "modemTask"
 
-#define MAX_MESSAGE_LENGTH 100 * 2
+#define MAX_MESSAGE_LENGTH 100 * 3
 //#define MAX_MESSAGE_LENGTH 160
 #define MAX_NMEA_MESSAGE_LENGTH 100 * 2
 //#define MAX_NMEA_MESSAGE_LENGTH 160
 #define NUMBER_OF_ATTEMPTS_WAIT_RESPONCE 10
 #define MODULE_HW_RESET_DELAY_MS 100
 
-#define MODULE_SPLIT_BETWEEN_RESP      "\r\r\n"
-#define MODULE_SIGN_AFTER_CMD          "\r\n"
+#define MODULE_RESP_TERMINATOR      "\r\nOK\r\n"
+#define TERMINATOR                   "\r\n"
 #define MODULE_TOKEN_BETWEEN_VALUE     ":,"
 
 /******** TEST CMD ************/
@@ -48,6 +48,8 @@
 #define MODULE_READ_AT_CMD_CGPSAUTO    "AT+CGPSAUTO?"
 #define MODULE_CHECK_ATTACH_TO_NETWORK "AT+CGATT?"
 #define MODULE_GET_GPSINFO_DATA        "AT+CGPSINFO"
+#define MODULE_READ_REGISTERED_IN_NETWORK "AT+CGDCONT?"
+#define MODULE_CHECK_REGISTERED_IN_NETWORK "+CGDCONT=1,\"IP\",\"internet\""
 
 /******** WRITE CMD ************/
 #define MODULE_WRITE_DISABLE_ECHO      "ATE0" // Disable echo mode
@@ -59,9 +61,12 @@
 #define MODULE_WRITE_AT_CMD_CGPS       "AT+CGPS="
 #define MODULE_WRITE_AT_CMD_CGPSINFO   "AT+CGPSINFO="
 #define MODULE_WRITE_AT_CMD_CGPSAUTO   "AT+CGPSAUTO="
+#define MODULE_WRITE_AT_CMD_IRP        "AT+IPR=%d"
 
-#define MODULE_WRITE_AT_CMD_CGTCONT        "AT+CGDCONT=1,\"IP\",\"internet\""//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
-#define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD*99***1#"					  //APN call
+#define MODULE_WRITE_AT_CMD_CGTCONT        MODULE_TEST_AT MODULE_CHECK_REGISTERED_IN_NETWORK//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
+#define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD*99***1#"					  //APN call and enable PPP connect
+#define MODULE_WRITE_DISABLE_PPP_INTERNET  "ATH0"                   //Close PPP connect
+
 
 #define MODULE_WRITE_SWITCH_AT_MODE        "+++"
 #define MODULE_WRITE_SWITCH_DATA_MODE      "ATO"
@@ -77,7 +82,7 @@
 /******** RESPONSE CMD ************/
 #define MODULE_RESPONSE_OK             "OK"
 #define MODULE_RESPONSE_ERROR          "ERROR"
-#define MODULE_RESPONSE_CONNECT        "CONNECT"
+#define MODULE_RESPONSE_CONNECT        "\r\nCONNECT"
 
 /******** PIN CODE STATE ************/
 #define MODULE_RESPONSE_STATE_READY       "READY" 	//ME is not pending for any password

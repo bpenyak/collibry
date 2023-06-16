@@ -16,83 +16,78 @@
 #include "api.h"
 #include "lwip_http.h"
 #include "logs.h"
+#include "lwip/sockets.h"
+#include "drs.h"
 
-#define SEND_DATA_TEST 2000
-#define DELAY_TEST 2000
+#define SEND_DATA_TEST                      2000
+#define DELAY_TEST                          1000
+#define REQUEST_POST_DELAY                  100
+#define REGULAR_MODE_TASK_DELAY             100
+#define REGULAR_MODE_POST_REQUEST_BUF_SIZE  4096
+#define REQUEST_HEADER_MAX_SIZE             512
+
+#define SERVER_IP "185.95.21.12"  // Lemberg test server IP address
+#define SERVER_PORT 8001
 
 httpc_connection_t http_settings;
 httpc_state_t *connection;
 static const ip_addr_t * dns_addr;
 SemaphoreHandle_t http_lte_sem;
 
-#define HTTP_TASK_STACK_SIZE  (1024 * 6)
-#define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
+#define HTTP_TASK_STACK_SIZE  (1024 * 8)
+#define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityBelowNormal
 #define HTTP_TASK_NAME        "httpTask"
 
 #define HTTP_MODULE           "HTTP"
 
 osThreadId_t httpTaskHandle;
-/* Definitions for Task */
+// Definitions for Task
 const osThreadAttr_t httpTask_attributes = {
   .name = HTTP_TASK_NAME,
   .stack_size = HTTP_TASK_STACK_SIZE,
   .priority = HTTP_TASK_PRIORITY,
 };
 
-
-void http_post_recv(void);
-void http_get_recv(void);
-
-void http_suspend(void){
+void http_suspend(void)
+{
   vTaskSuspend(httpTaskHandle);
 }
 
-void http_resume(void){
+void http_resume(void)
+{
   vTaskResume(httpTaskHandle);
 }
 
-static err_t my_http_cb(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err)
-{
-  printf("tcp_recv_fn:\n");
-  for(uint16_t i=0;i<p->len;i++)
-    printf("%c", ((char*) p->payload)[i]);
-  printf("\n");
-  return ERR_OK;
-}
-
-static void my_httpc_result_fn(void *arg, httpc_result_t httpc_result, u32_t rx_content_len, u32_t srv_res, err_t err)
-{
-   printf("my_httpc_result_fn %d %ld %ld\n", httpc_result, rx_content_len, srv_res);
-   // if the download succeeds srv_res should be 200, httpc_result 0 (HTTPC_RESULT_OK) and rx_content_len!=0
-}
-
-void smtp_serverFound(const char *name, const ip_addr_t *ipaddr, void *callback_arg)
+void serverFound(const char *name, const ip_addr_t *ipaddr, void *callback_arg)
 {
   dns_addr = ipaddr;
 }
 
-void get_ip_addr(char * ip_addr){
-
-  if(ip_addr == NULL){
+void get_ip_addr(char * ip_addr)
+{
+  if(ip_addr == NULL)
+  {
   	return;
   }
   memcpy(ip_addr, ip4addr_ntoa(dns_addr), strlen(ip4addr_ntoa(dns_addr)));
 }
 
-void init_dns(void){
+void init_dns(void)
+{
   dns_init();
   dns_tmr();
 }
-void get_ip_to_connect(const char *site){
-  
-  if(site == NULL){
+void get_ip_to_connect(const char *site)
+{
+  if(site == NULL)
+  {
   	return;
   }
   
   ip_addr_t resolved;
   
-  //switch(dns_gethostbyname(site, &resolved, smtp_serverFound, NULL)){
-  switch(dns_gethostbyname("colibri1.uat.link", &resolved, smtp_serverFound, NULL)){
+  switch(dns_gethostbyname("colibri1.uat.link", &resolved, serverFound, NULL))
+  {
     case ERR_OK:
       printf("numeric or cached, returned in resolved \r\n");
       break;
@@ -105,209 +100,234 @@ void get_ip_to_connect(const char *site){
   }
 }
 
-//void try_http_conn(void)
-//{
-//	//wait to return ip addr
-//
-////	ip4_addr_t host;
-////	IP4_ADDR(&host, 18,236,36,28);
-////	http_settings.use_proxy = 0;
-////	http_settings.headers_done_fn = NULL;
-////	http_settings.result_fn = my_httpc_result_fn;
-////	httpc_get_file(&host, 80, "www.testingmcafeesites.com//testcat_ac.html", &http_settings, my_http_cb, 0, &connection);
-//
-//
-//	//http://colibri1.uat.link:8001/
-//
-//	init_dns();
-//	get_ip_to_connect("colibri1.uat.link");
-//
-//while(1){
-//
-//	osDelay(1000 * 30);
-//	http_post_recv();
-//	osDelay(1000 * 30);
-//	http_get_recv();
-//}
-//
-//}
+#if HTTP_TEST_MODE
 
-//static int counter = 0;
+static char request_buffer[SEND_DATA_TEST + 500];
+static char data[SEND_DATA_TEST + 500] = {'1'};
+static char request[SEND_DATA_TEST + 500];
 
+static void http_get_request_sockets()
+{
+    int sockfd;
+    struct sockaddr_in server_addr;
+    char request[500];
+    int bytes_sent, bytes_received;
+    char response[1000];
 
-
-void http_get_recv(void){
-  
-  struct netconn *conn = netconn_new(NETCONN_TCP);
-  if (conn == NULL) {
-  	return;
-  }
-
-  err_t err;
-  ip_addr_t server_ip;
-  IP4_ADDR(&server_ip, 185,95,21,12);//172,67,69,149);//18,236,36,28);
-  
-  err = netconn_connect(conn, &server_ip, 8001);
-  if (err != ERR_OK) {
-  	netconn_delete(conn);
-  	return;
-  }
-  
-  const char *request = "GET / HTTP/1.1\r\nHost: colibri1.uat.link\r\n\r\n";
-  printf("Write - %s", request);
-  err = netconn_write(conn, request, strlen(request), NETCONN_COPY);
-  if (err != ERR_OK) {
-    netconn_delete(conn);
-    return;
-  }
-  
-  struct netbuf *response;
-  err = netconn_recv(conn, &response);
-  if (err != ERR_OK) {
-    netconn_delete(conn);
-    return;
-  }
-  
-  char *buffer;
-  u16_t length;
-  
-  netbuf_data(response, (void**)&buffer, &length);
-  buffer[length] = '\0';
-  printf("%s", buffer);
-  
-  netbuf_delete(response);
-  netconn_delete(conn);
-}
-
-char request_buffer[SEND_DATA_TEST + 500];
-char data[SEND_DATA_TEST + 500] = {'1'};
-
-
-void http_post_recv(void){
-
-  err_t err;
-  ip_addr_t server_ip;
-
-  struct netconn *conn = netconn_new(NETCONN_TCP);
-  if (conn == NULL) {
-    return;
-  }
-
-  IP4_ADDR(&server_ip, 185,95,21,12);//172,67,69,149);//18,236,36,28);
-  
-  err = netconn_connect(conn, &server_ip, 8001);
-  if (err != ERR_OK) {
-    netconn_delete(conn);
-    return;
-  }
-//  char *data = "{"
-//		  	  	  	  	"\"userId\": 1,\""
-//  						"\"id\": 3,"
-//  						"\"title\": \"HI\","
-//  						"\"completed\": false"
-//  				"}";
-
-
-
-  memset(data, '1', SEND_DATA_TEST);
-
-  data[0] = '{';
-  data[1] = '\"';
-
-  data[SEND_DATA_TEST - 2] = '\"';
-  data[SEND_DATA_TEST - 1] = '}';
-  
-  //counter ++;
-
-  const char *request = "POST /data_dump HTTP/1.1\r\nHost: colibri1.uat.link\r\n"
-  						"Content-Type: text/html; charset=utf-8\r\n"
-  						"Content-Length: %d\r\n\r\n%s";
-  
-
-  snprintf(request_buffer, sizeof(request_buffer), request, strlen(data), data);
-  
-  //printf("%s \r\n", request_buffer);
-  
-  printf("\n SEND DATA TO SERVER \n");
-
-
-  TickType_t start = xTaskGetTickCount();
-
-  if (request_buffer != NULL)
-  {
-    err = netconn_write(conn, request_buffer, strlen(request_buffer), NETCONN_COPY);
-    if (err != ERR_OK) {
-      netconn_delete(conn);
-      return;
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0) {
+        perror("Socket error");
+        return;
     }
-  }
-  
 
+    memset(&server_addr, 0, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(SERVER_PORT);
+    server_addr.sin_addr.s_addr = inet_addr(SERVER_IP);
 
-  
+    if (connect(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
+        perror("Connect error");
+        close(sockfd);
+        return;
+    }
 
-  TickType_t end = xTaskGetTickCount();
+    sprintf(request, "GET / HTTP/1.1\r\nHost: colibri1.uat.link\r\n\r\n");
 
-  TickType_t executionTime = end - start;
+    bytes_sent = send(sockfd, request, strlen(request), 0);
+    if (bytes_sent < 0) {
+        perror("Send error");
+        close(sockfd);
+        return;
+    }
 
-  int executionTimeMs = executionTime * portTICK_PERIOD_MS;
+    memset(response, 0, sizeof(response));
+    bytes_received = recv(sockfd, response, sizeof(response) - 1, 0);
+    if (bytes_received < 0) {
+        perror("Receive error");
+    } else {
 
-  printf("Time in ms - %d\r\n", executionTimeMs);
+        printf("Response:\n%s\n", response);
+    }
 
-
-
-  struct netbuf *response;
-  err = netconn_recv(conn, &response);
-  if (err != ERR_OK) {
-    netconn_delete(conn);
-    return;
-  }
-  
-  char *buffer;
-  u16_t length;
-  netbuf_data(response, (void**)&buffer, &length);
-  
-  buffer[length] = '\0';
-
-  printf("%s \r\n", buffer);
-  
-  netbuf_delete(response);
-  netconn_delete(conn);
+    close(sockfd);
 }
+
+static void http_post_request_sockets(void)
+{
+    int sockfd;
+    struct sockaddr_in server_addr;
+    int bytes_sent, bytes_received;
+    char response[1000];
+
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0)
+    {
+        perror("Socket error");
+        return;
+    }
+
+    memset(&server_addr, 0, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(SERVER_PORT);
+    server_addr.sin_addr.s_addr = inet_addr(SERVER_IP);
+
+    if (connect(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0)
+    {
+        perror("Connect error");
+        close(sockfd);
+        return;
+    }
+
+    memset(data, '3', SEND_DATA_TEST);
+
+	data[0] = '{';
+	data[1] = '\"';
+
+	data[SEND_DATA_TEST - 2] = '\"';
+	data[SEND_DATA_TEST - 1] = '}';
+
+	const char *request_ = "POST /data_dump HTTP/1.1\r\nHost: colibri1.uat.link\r\n"
+						"Content-Type: text/html; charset=utf-8\r\n"
+						"Content-Length: %d\r\n\r\n%s";
+	snprintf(request, sizeof(request), request_, strlen(data), data);
+
+    bytes_sent = send(sockfd, request, strlen(request), 0);
+    if (bytes_sent < 0) {
+        perror("Send error");
+        close(sockfd);
+        return;
+    }
+
+    memset(response, 0, sizeof(response));
+    bytes_received = recv(sockfd, response, sizeof(response) - 1, 0);
+    if (bytes_received < 0)
+    {
+        perror("Receive error");
+    }
+    else
+    {
+        printf("Response:\n%s \r\n", response);
+    }
+
+    close(sockfd);
+}
+
+#else
+
+static char post_request[REGULAR_MODE_POST_REQUEST_BUF_SIZE + REQUEST_HEADER_MAX_SIZE];
+
+static void http_post_send_data_dump(char *data_dump_buf)
+{
+    int sockfd;
+    struct sockaddr_in server_addr;
+    int bytes_sent, bytes_received;
+    char response[1000];
+
+    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sockfd < 0)
+    {
+        DBG_ERR(HTTP_MODULE, "Socket create error");
+        return;
+    }
+
+    memset(&server_addr, 0, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(SERVER_PORT);
+    server_addr.sin_addr.s_addr = inet_addr(SERVER_IP);
+
+    if (connect(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0)
+    {
+        DBG_ERR(HTTP_MODULE, "Socket connect error");
+        close(sockfd);
+        return;
+    }
+
+	const char *request_header = "POST /data_dump HTTP/1.1\r\nHost: colibri1.uat.link\r\n"
+						            "Content-Type: text/html; charset=utf-8\r\n"
+						            "Content-Length: %d\r\n\r\n%s";
+	snprintf(post_request, sizeof(post_request), request_header, strlen(data_dump_buf), data_dump_buf);
+
+    bytes_sent = send(sockfd, post_request, strlen(post_request), 0);
+    if (bytes_sent < 0)
+    {
+        DBG_ERR(HTTP_MODULE, "Socket send error");
+        close(sockfd);
+        return;
+    }
+
+    memset(response, 0, sizeof(response));
+    bytes_received = recv(sockfd, response, sizeof(response) - 1, 0);
+    if (bytes_received < 0)
+    {
+        DBG_ERR(HTTP_MODULE, "Socket receive error");
+    }
+    else
+    {
+        printf("Response:\n%s \r\n", response);
+    }
+
+    close(sockfd);
+}
+
+#endif // HTTP_TEST_MODE
 
 static void httpc_task(void *param)
 {
+    char *data_dump_buf;
+
     DBG_LOG(HTTP_MODULE, "HTTP Client task started!");
 
     for(;;)
     {
-
-        if (http_work_permission_take()) 
+#if HTTP_TEST_MODE
+        if (http_work_permission_take())
         {
-            http_post_recv();
-            osDelay(DELAY_TEST);// * 30);
-                
-            http_get_recv();
-            osDelay(DELAY_TEST);// * 30);
-                
+            http_post_request_sockets();
+            
+            osDelay(REQUEST_POST_DELAY);
+
             http_work_permission_release();
         }
 
-        osDelay(60);
+        osDelay(DELAY_TEST);
+#else
+        if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
+        {
+            if (http_work_permission_take())
+            {
+                drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
+
+                data_dump_buf = drs_get_data_dump_str_buffer();
+                http_post_send_data_dump(data_dump_buf);
+
+                osDelay(REQUEST_POST_DELAY);
+
+                DBG_LOG(HTTP_MODULE, "Data dump sending complete");
+
+                drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
+
+                http_work_permission_release();
+            }
+        }
+        osDelay(REGULAR_MODE_TASK_DELAY);
+#endif // HTTP_TEST_MODE
     }
 }
 
-void http_client_init(void){
-
-  //create LTE task
+void http_client_init(void)
+{
+  // create LTE task
   httpTaskHandle = osThreadNew(httpc_task, NULL, &httpTask_attributes);
-  if (httpTaskHandle == NULL){
-	  for(;;){} /* error */
+  if (httpTaskHandle == NULL)
+  {
+	  for(;;)
+      {
+        // error
+      }
   }
-  //http_suspend();
+  
   init_dns();
   get_ip_to_connect("colibri1.uat.link");
-
 }
 
 bool http_work_permission_init(void)

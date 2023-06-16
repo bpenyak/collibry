@@ -252,7 +252,7 @@ void Error_Handler(void)
 void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */
-  DBG_ERR(MAIN_MODULE, "Wrong parameters value: file %s on line %d", file, line);
+  DBG_ERR(MAIN_MODULE, "Wrong parameters value: file %s on line %u", (char *)file, (unsigned int)line);
   Error_Handler();
   /* USER CODE END 6 */
 }

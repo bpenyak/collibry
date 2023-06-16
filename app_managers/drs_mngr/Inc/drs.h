@@ -38,17 +38,28 @@ typedef enum
     DRS_DATA_DUMP_TYPE_COUNT
 } drs_data_dump_type_t;
 
+typedef enum
+{
+    DRS_DATA_DUMP_IDLE = 0,
+    DRS_DATA_DUMP_READY,
+    DRS_DATA_DUMP_SENDING,
+    DRS_DATA_DUMP_SENT,
+
+    DRS_DATA_DUMP_COUNT
+} drs_data_dump_state_t;
+
 typedef struct 
 {
-    drs_data_dump_type_t dump_type;
+    drs_data_dump_type_t  dump_type;
 
     // Fields for tracking how often we should dump data records
-    uint32_t max_records;
-    uint32_t dump_time_period; //WARNING: functionality is not implemented yet
+    uint32_t              max_records;
+    uint32_t              dump_time_period; //WARNING: functionality is not implemented yet
 
     // Status fields
-    uint32_t failed_attempt_count; //WARNING: functionality is not implemented yet
-    uint32_t last_failed_attempt_timestamp; //WARNING: functionality is not implemented yet
+    drs_data_dump_state_t dump_state;
+    uint32_t              failed_attempt_count; //WARNING: functionality is not implemented yet
+    uint32_t              last_failed_attempt_timestamp; //WARNING: functionality is not implemented yet
     
 } drs_status_t;
 
@@ -88,6 +99,9 @@ osMessageQueueId_t get_data_record_queue_hndlr(void);
 RV_t drs_init(void);
 void drs_deinit(void);
 void drs_dump_prepare(char *buf, uint32_t buf_size);
+drs_data_dump_state_t drs_get_data_dump_state(void);
+void drs_set_data_dump_state(drs_data_dump_state_t state);
+char *drs_get_data_dump_str_buffer(void);
 
 #ifdef __cplusplus
 }
