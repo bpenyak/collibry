@@ -80,7 +80,7 @@ void PppGetTask(void * argument)
       pppos_input(ppp, recv, length);
       //printf("read - PppGetTask() len = %d\r\n", length);
     }
-    osDelay(1); //10
+    osDelay(10); //10
   }
 }
 

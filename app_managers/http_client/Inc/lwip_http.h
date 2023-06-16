@@ -4,7 +4,7 @@
 #include "http_client.h"
 
 // 0 - enable sending data to server by regular mode only
-// 1 - enable test mode with ignoring events of regular omde
+// 1 - enable test mode with ignoring events of regular mode
 #define HTTP_TEST_MODE      0
 
 void http_client_init(void);
