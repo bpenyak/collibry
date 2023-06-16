@@ -263,7 +263,8 @@ static void http_post_send_data_dump(char *data_dump_buf)
     }
     else
     {
-        printf("Response:\n%s \r\n", response);
+        //printf("Response:\n%s \r\n", response);
+        printf("Server Response:\n");
     }
 
     close(sockfd);
