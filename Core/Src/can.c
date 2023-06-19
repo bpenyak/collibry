@@ -108,7 +108,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
       can_rx_data.msg_id = RxHeader.StdId;
       can_rx_data.msg_len = RxHeader.DLC;
 
-      memcpy(can_rx_data.msg_data, RxData, strlen(RxData));
+      memcpy(can_rx_data.msg_data, RxData, can_rx_data.msg_len);
       get_datetime(&datetime);
       memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
@@ -132,7 +132,7 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
       can_rx_data.msg_id = RxHeader.StdId;
       can_rx_data.msg_len = RxHeader.DLC;
 
-      memcpy(can_rx_data.msg_data, RxData, strlen(RxData));
+      memcpy(can_rx_data.msg_data, RxData, can_rx_data.msg_len);
       get_datetime(&datetime);
       memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
