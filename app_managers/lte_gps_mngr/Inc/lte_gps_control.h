@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <math.h>
 #include "common_types.h"
+#include "device_cfg.h"
 
 //#define LTE_LOG_ENABLE  1
 #define DBG_AT_CMD 			0 //0 - disable, 1 - enable.
@@ -64,7 +65,7 @@
 #define MODULE_WRITE_AT_CMD_IRP        "AT+IPR=%d"
 
 #define MODULE_WRITE_AT_CMD_CGTCONT        MODULE_TEST_AT MODULE_CHECK_REGISTERED_IN_NETWORK//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
-#define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD*99***1#"					  //APN call and enable PPP connect
+#define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD" TM_CALL_INTERNET_NUMBER
 #define MODULE_WRITE_DISABLE_PPP_INTERNET  "ATH0"                   //Close PPP connect
 
 
@@ -94,7 +95,7 @@
 
 #define MODULE_WRITE_UNLOCK_PIN_CODE   "AT+CLCK=\"SC\",0,\"%d\""
 
-#define MODULE_WRITE_PIN    			5924 //for "+380938666365 pin-8845"
+#define MODULE_WRITE_PIN    			TM_SIM_CARD_PIN
 #define MODULE_WRITE_PUK 	  			1234
 #define MODULE_WRITE_PHSIM_PIN  		1234
 #define MODULE_WRITE_PIN2   			1234

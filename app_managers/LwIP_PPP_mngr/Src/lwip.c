@@ -96,7 +96,6 @@ static void setup_static_dns_servers(void)
 static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
 {
   struct netif *pppif = ppp_netif(pcb);
-  //gnetif = *pppif;
   LWIP_UNUSED_ARG(ctx);
   ppp_connect_state = err_code;
   switch(err_code)
@@ -216,7 +215,8 @@ void pppConnect(void)
   }
 }
 
-void pppCreate(void){
+void pppCreate(void)
+{
 //****************************************************************************** 
   ipaddr.addr = 0;
   netmask.addr = 0;

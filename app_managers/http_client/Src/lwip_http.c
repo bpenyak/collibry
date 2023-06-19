@@ -18,6 +18,7 @@
 #include "logs.h"
 #include "lwip/sockets.h"
 #include "drs.h"
+#include "device_cfg.h"
 
 #define SEND_DATA_TEST                      1024 * 2
 #define DELAY_TEST                          1000
@@ -28,8 +29,8 @@
 #define SIZE_IP_ADDR			            15
 
 #define SERVER_IP_LINK  "colibri1.uat.link"
-#define SERVER_IP       "185.95.21.12"  // Lemberg test server IP address
-#define SERVER_PORT     8001
+#define SERVER_IP       TM_WEBSERVER_IP
+#define SERVER_PORT     TM_WEBSERVER_PORT
 
 httpc_connection_t http_settings;
 httpc_state_t *connection;
@@ -274,8 +275,7 @@ static void http_post_send_data_dump(char *data_dump_buf)
     }
     else
     {
-        //printf("Response:\n%s \r\n", response);
-        printf("Server Response:\n");
+        DBG_LOG(HTTP_MODULE, "Server Response:\n %s", response);
     }
 
     close(sockfd);

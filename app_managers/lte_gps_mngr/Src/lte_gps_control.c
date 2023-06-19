@@ -457,7 +457,7 @@ static bool state_connect_internet(modem_status_t * status_handle)
         }
         else
         {
-            //TODO: Have no internet or ppp connect.
+            // TODO: Have no internet or ppp connect.
             // Reconnect the module.
         	pppDisconnect();
             DBG_ERR(LTE_GPS_MODEM, "Connect to internet is faled !");
@@ -470,11 +470,16 @@ static bool state_reconnect_internet (modem_status_t * status_handle)
 {
     bool ret_val = false;
 
+    // TODO: verify our current mode - AT or DATA
+    // for instance -> send "AT\r\n"
+
+    // check whether we have active internet call
+
     lte_module_end_call_internet();
 
     if (!lte_module_internet_is_registered())
     {
-      DBG_ERR(LTE_GPS_MODEM, " Reconnect to internet is faled !");
+      DBG_ERR(LTE_GPS_MODEM, "Reconnect to internet is faled!");
       status_handle->internet_connected = false;
     }
     else if (lte_gsm_connect_to_internet())
@@ -484,7 +489,7 @@ static bool state_reconnect_internet (modem_status_t * status_handle)
         vTaskDelay(100);
         status_handle->internet_connected = true;
         ret_val = true;
-        DBG_LOG(LTE_GPS_MODEM, " Reconnect is succses !");
+        DBG_LOG(LTE_GPS_MODEM, "Reconnect success!");
     }
     return ret_val;
 }
@@ -529,10 +534,10 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
 
     if (http_work_permission_take()) 
     {
-    	  DBG_LOG(LTE_GPS_MODEM," Switch to AT commands ");
+    	  DBG_LOG(LTE_GPS_MODEM, "Switch to AT commands ");
         if (!lte_module_switch_to_DATA_mode())
         {
-          DBG_ERR(LTE_GPS_MODEM, " Not connect to internet or didn`t call to APN PPP mode ");
+          DBG_ERR(LTE_GPS_MODEM, "Not connect to internet or didn`t call to APN PPP mode ");
           status = false;
         }
         else
@@ -546,7 +551,7 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
         }
     }
 
-    DBG_LOG(LTE_GPS_MODEM," Wait %lu sec", PPP_STATE_DELAY / configTICK_RATE_HZ);
+    DBG_LOG(LTE_GPS_MODEM, "Wait %lu sec", PPP_STATE_DELAY / configTICK_RATE_HZ);
     osDelay(PPP_STATE_DELAY);
 
   return status;
@@ -624,12 +629,14 @@ static bool state_check_GPS(modem_status_t * status_handle)
   return ret_val;
 }
 
-static bool state_check_SMS(modem_status_t * status_handle){
+static bool state_check_SMS(modem_status_t * status_handle)
+{
     bool ret_val = false;
     ret_val = true;
     return ret_val;
 }
-static bool state_error(modem_status_t * status_handle){
+static bool state_error(modem_status_t * status_handle)
+{
     bool ret_val = false;
     status_handle->modem_mode = MODEM_ERROR_COMMON;
     show_modem_status(status_handle);
@@ -637,18 +644,18 @@ static bool state_error(modem_status_t * status_handle){
     return ret_val;
 }
 
-static void show_modem_status(modem_status_t * status_handle){
-
-  DBG_LOG(LTE_GPS_MODEM,"Modem status is_valid            - <%d>", status_handle->is_valid);
-  DBG_LOG(LTE_GPS_MODEM,"Modem status modem_power         - <%d>", status_handle->modem_power);
-  DBG_LOG(LTE_GPS_MODEM,"Modem status modem_responded     - <%d>", status_handle->modem_responded);
-  DBG_LOG(LTE_GPS_MODEM,"Modem status pin_code_verified   - <%d>", status_handle->pin_code_verified);
-  DBG_LOG(LTE_GPS_MODEM,"Modem status network_connected   - <%d>", status_handle->network_connected);
-  DBG_LOG(LTE_GPS_MODEM,"Modem status internet_connected  - <%d>", status_handle->internet_connected);
-  DBG_LOG(LTE_GPS_MODEM,"Modem status gps_session         - <%d>", status_handle->gps_session);
-  DBG_LOG(LTE_GPS_MODEM,"Modem status sms_available       - <%d>", status_handle->sms_available);
-  DBG_LOG(LTE_GPS_MODEM,"Modem status modem_mode          - <%d>", status_handle->modem_mode);
-  DBG_LOG(LTE_GPS_MODEM,"Modem status error_code          - <%d>", status_handle->error_code);
+static void show_modem_status(modem_status_t * status_handle)
+{
+    DBG_LOG(LTE_GPS_MODEM,"Modem status is_valid            - <%d>", status_handle->is_valid);
+    DBG_LOG(LTE_GPS_MODEM,"Modem status modem_power         - <%d>", status_handle->modem_power);
+    DBG_LOG(LTE_GPS_MODEM,"Modem status modem_responded     - <%d>", status_handle->modem_responded);
+    DBG_LOG(LTE_GPS_MODEM,"Modem status pin_code_verified   - <%d>", status_handle->pin_code_verified);
+    DBG_LOG(LTE_GPS_MODEM,"Modem status network_connected   - <%d>", status_handle->network_connected);
+    DBG_LOG(LTE_GPS_MODEM,"Modem status internet_connected  - <%d>", status_handle->internet_connected);
+    DBG_LOG(LTE_GPS_MODEM,"Modem status gps_session         - <%d>", status_handle->gps_session);
+    DBG_LOG(LTE_GPS_MODEM,"Modem status sms_available       - <%d>", status_handle->sms_available);
+    DBG_LOG(LTE_GPS_MODEM,"Modem status modem_mode          - <%d>", status_handle->modem_mode);
+    DBG_LOG(LTE_GPS_MODEM,"Modem status error_code          - <%d>", status_handle->error_code);
 }
 
 extern UART_HandleTypeDef huart2;

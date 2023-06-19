@@ -111,7 +111,7 @@ uint16_t usart_recv_ppp(uint8_t* bArray, uint16_t maxLength)
 
 uint16_t usart_recv_at(char *resp_buff, const char *terminator)
 {
-    //TODO: add assert for -> if (resp_buff == NULL)
+    // TODO: add assert for -> if (resp_buff == NULL)
 
     uint16_t timeout_counter = 0;
     uint16_t recv_data_len = 0;
