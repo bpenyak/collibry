@@ -41,8 +41,6 @@ void MX_LWIP_Init(void);
 void pppCreate(void);
 void pppConnect(void);
 void pppDisconnect(void);
-void suspend_lwip_task(void);
-void resume_lwip_task(void);
 void send_sys_thread_handle(osThreadId_t sys_thread_id);
 bool get_ppp_is_connect_internet(void);
 #if !WITH_RTOS

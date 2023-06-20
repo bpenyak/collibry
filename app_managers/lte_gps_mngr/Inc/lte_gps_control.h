@@ -15,8 +15,8 @@
 #define DBG_AT_CMD 			0 //0 - disable, 1 - enable.
 #define CONNECT_TO_INTERNET 1 //0 - disable, 1 - enable.
 
-#define MODEM_TASK_STACK_SIZE  (1024 * 7)
-#define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
+#define MODEM_TASK_STACK_SIZE  (1024 * 12)
+#define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityHigh
 #define MODEM_TASK_NAME        "modemTask"
 
 #define MAX_MESSAGE_LENGTH 100 * 3
