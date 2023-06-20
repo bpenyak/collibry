@@ -16,15 +16,48 @@
 #endif
 
 /* Includes ------------------------------------------------------------------*/
+#include "cmsis_os.h"
+#include "queue.h"
 #include "main.h"
 #include "qspi.h"
 #include <stdbool.h>
 #include "common_types.h"
+#include "logs.h"
+#include "can.h"
+
+#define QSPI_CTRL_TASK_STACK_SIZE  1024 * 4
+#define QSPI_CTRL_TASK_PRIORITY    (osPriority_t) osPriorityNormal
+#define QSPI_CTRL_TASK_NAME        "qspiTask"
+#define QSPI_CTRL_TASK_DELAY_MS    5
+
+#define QSPI_CTRL_QUEUE_LENGHT      100
+#define QSPI_CTRL_QUEUE_MSG_PRIOR   0
+#define QSPI_CTRL_QUEUE_MSG_TIMEOUT 0
+
+typedef enum 
+{
+  QSPI_READ_DATA = 0,
+  QSPI_WRITE_DATA,
+}qspi_operation_t;
+
+typedef struct 
+{
+  qspi_operation_t operation;
+  uint8_t  *data;
+  uint16_t address;
+  uint16_t len;
+}qspi_data_t;
 
 RV_t qspi_mngr_init(void);
 RV_t qspi_mngr_deinit(void);
+RV_t qspi_mngr_erase_all(void);
+RV_t qspi_mngr_set_data_to_queue(qspi_data_t data);
+void qspiTaskHndlr(void *argument);
+osMessageQueueId_t get_qspiQueueHandler(void);
+
 
 void test(void);
+void test_queue(void);
 
 #ifdef __cplusplus
 }

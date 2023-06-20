@@ -27,7 +27,8 @@
     "limits": "c",
     "dns.h": "c",
     "n25q512a.h": "c",
-    "quadspi.h": "c"
+    "quadspi.h": "c",
+    "qspi.h": "c"
   },
 "C_Cpp.errorSquiggles": "disabled"
 }
