@@ -17,7 +17,7 @@
 #define AT_RETRY_COUNT                          5
 #define AT_RETRY_DELAY                          2000
 #define PPP_STATE_DELAY                         5000
-#define ERROR_STATE_DELAY                       5000
+#define ERROR_STATE_DELAY                       2000
 #define INITIAL_INTERNET_CONNECT_DELAY          20
 #define INTERNET_CONNECT_EXTRA_DELAY            200
 #define INTERNET_CONNECT_RETRY_DELAY            2000
@@ -473,7 +473,19 @@ static bool state_reconnect_internet(modem_status_t * status_handle)
         // verify current mode
         if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, resp_result, &resp_result_size, MODULE_RESP_TERMINATOR))
         {
-            // we are in AT mode. nothing to do here
+            // we are in AT. have to go back to PPP
+            if (false == lte_module_switch_to_DATA_mode())
+            {
+                // we failed with switching to AT mode
+                DBG_ERR(LTE_GPS_MODEM, "Failure when switching to AT mode");
+                break;
+            }
+            else
+            {
+                // switch Rx buffer back to PPP 
+                usart_switch_rx_buf(UART_RX_BUF_PPP);
+                status_handle->modem_mode = MODEM_DATA_MODE;
+            }
         }
         else
         {
@@ -485,19 +497,35 @@ static bool state_reconnect_internet(modem_status_t * status_handle)
                 break;
             }
             else
-            {
+            { 
+                // we successfully switched to AT, now we can go back to PPP to close the connection
                 status_handle->modem_mode = MODEM_AT_MODE;
+                if (false == lte_module_switch_to_DATA_mode())
+                {
+                    // we failed with switching to AT mode
+                    DBG_ERR(LTE_GPS_MODEM, "Failure when switching to AT mode");
+                    break;
+                }
+                else
+                {
+                    // switch Rx buffer back to PPP 
+                    usart_switch_rx_buf(UART_RX_BUF_PPP);
+                    status_handle->modem_mode = MODEM_DATA_MODE;
+                }
             }
         }
 
+        // end PPP session. remove task, clear all internal flags
+        pppDisconnect();
+
+        osDelay(500);
+
+        usart_switch_rx_buf(UART_RX_BUF_AT);
+        
         // end call internet to be sure that we have no active PPP connection at the modem side
         // we don't care if this functions fails. just need to be sure that there is no active call
         lte_module_end_call_internet();
 
-        // end PPP session. remove task, clear all internal flags
-        pppDisconnect();
-        osDelay(PPP_CONNECT_DISCONNECT_DELAY);
-        
         if (false == lte_module_internet_is_registered())
         {
             DBG_ERR(LTE_GPS_MODEM, "Reconnect to Internet is failed!");
@@ -511,6 +539,11 @@ static bool state_reconnect_internet(modem_status_t * status_handle)
 
             status_handle->internet_connected = true;
             ret_val = true;
+
+            if (false == http_work_permission_get_state())
+            {
+                http_work_permission_release();
+            }
 
             DBG_LOG(LTE_GPS_MODEM, "Reconnect success!");
         }
@@ -663,6 +696,8 @@ static modem_state_t state_error(modem_status_t * status_handle)
     {
         DBG_LOG(LTE_GPS_MODEM, "Next state -> STATE_RECONNECT_INTERNET");
     }
+
+    http_client_task_suspend();
 
     show_modem_status(status_handle);
     

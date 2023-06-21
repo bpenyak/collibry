@@ -22,7 +22,7 @@
 
 #define SEND_DATA_TEST                      1024 * 2
 #define DELAY_TEST                          1000
-#define REQUEST_POST_DELAY                  500
+#define REQUEST_POST_DELAY                  200
 #define REGULAR_MODE_TASK_DELAY             100
 #define REGULAR_MODE_POST_REQUEST_BUF_SIZE  4096
 #define REQUEST_HEADER_MAX_SIZE             512
@@ -120,6 +120,8 @@ static void http_post_request_sockets(char * ip_addr)
     struct sockaddr_in server_addr;
     int bytes_sent, bytes_received;
     char response[1000];
+    char temp_str[20] = {0};
+    static int send_counter = 0;
 
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd < 0)
@@ -144,6 +146,14 @@ static void http_post_request_sockets(char * ip_addr)
 
 	data[0] = '{';
 	data[1] = '\"';
+
+    // create device ID
+    snprintf(temp_str, 20, "ID - %d |  ", TM_DEVICE_ID);
+    memcpy(&data[2], temp_str, strlen(temp_str));
+
+    // create packed send counter
+    snprintf(temp_str, 20, "counter - %d ", send_counter);
+    memcpy(&data[12], temp_str, strlen(temp_str));
 
 	data[SEND_DATA_TEST - 2] = '\"';
 	data[SEND_DATA_TEST - 1] = '}';
@@ -172,6 +182,8 @@ static void http_post_request_sockets(char * ip_addr)
     }
 
     close(sockfd);
+
+    send_counter++;
 }
 
 #else
@@ -263,7 +275,7 @@ static void httpc_task(void *param)
             drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
         }
 
-        osDelay(REGULAR_MODE_TASK_DELAY);
+        osDelay(100);
 #else
         if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
         {
@@ -304,6 +316,32 @@ void http_client_init(void)
   get_ip_to_connect(SERVER_IP_LINK);
 }
 
+void http_client_task_suspend(void)
+{
+    TaskStatus_t taskDetails;
+    if (NULL != httpTaskHandle)
+    {
+        vTaskGetInfo(httpTaskHandle, &taskDetails, pdTRUE, eInvalid);
+        if (eRunning == taskDetails.eCurrentState)
+        {
+            vTaskSuspend(httpTaskHandle);
+        }
+    }
+}
+
+void http_client_task_resume(void)
+{
+    TaskStatus_t taskDetails;
+    if (NULL != httpTaskHandle)
+    {
+        vTaskGetInfo(httpTaskHandle, &taskDetails, pdTRUE, eInvalid);
+        if (eSuspended == taskDetails.eCurrentState)
+        {
+            vTaskResume(httpTaskHandle);
+        }
+    }
+}
+
 bool http_work_permission_init(void)
 {
   bool status = false;
@@ -340,6 +378,17 @@ void http_work_permission_release(void)
   {
     xSemaphoreGive( http_lte_sem );
   }
+}
+
+bool http_work_permission_get_state(void)
+{
+    bool status = false;
+    if (NULL != http_lte_sem)
+    {
+        status = (bool) uxSemaphoreGetCount(http_lte_sem);
+    }
+
+    return status;
 }
 
 // Unused function. Comment for now

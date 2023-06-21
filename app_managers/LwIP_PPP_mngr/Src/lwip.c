@@ -107,6 +107,8 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
       ppp_set_usepeerdns(pcb, 1);
 
       setup_static_dns_servers();
+
+      http_client_task_resume();
     }
     break;
 
