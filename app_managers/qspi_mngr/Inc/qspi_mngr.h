@@ -28,7 +28,7 @@
 #define QSPI_CTRL_TASK_STACK_SIZE  1024 * 4
 #define QSPI_CTRL_TASK_PRIORITY    (osPriority_t) osPriorityNormal
 #define QSPI_CTRL_TASK_NAME        "qspiTask"
-#define QSPI_CTRL_TASK_DELAY_MS    5
+#define QSPI_CTRL_TASK_DELAY_MS    1
 
 #define QSPI_CTRL_QUEUE_LENGHT      100
 #define QSPI_CTRL_QUEUE_MSG_PRIOR   0
@@ -36,13 +36,13 @@
 
 typedef enum 
 {
-  QSPI_READ_DATA = 0,
-  QSPI_WRITE_DATA,
-}qspi_operation_t;
+  QSPI_IDLE = 0,
+  QSPI_READING,
+  QSPI_WRITING,
+}qspi_operation_status_t;
 
 typedef struct 
 {
-  qspi_operation_t operation;
   uint8_t  *data;
   uint16_t address;
   uint16_t len;
@@ -51,12 +51,12 @@ typedef struct
 RV_t qspi_mngr_init(void);
 RV_t qspi_mngr_deinit(void);
 RV_t qspi_mngr_erase_all(void);
-RV_t qspi_mngr_set_data_to_queue(qspi_data_t data);
 void qspiTaskHndlr(void *argument);
 osMessageQueueId_t get_qspiQueueHandler(void);
 
+RV_t qspi_mngr_set_data(qspi_data_t *data);
+RV_t qspi_mngr_get_data(uint8_t *data, uint32_t addr, uint32_t len);
 
-void test(void);
 void test_queue(void);
 
 #ifdef __cplusplus

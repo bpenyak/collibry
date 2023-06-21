@@ -124,7 +124,6 @@ int main(void)
 
   otwc_init(cann_comm_otwc_cb);
   cli_mngr_init();
-  test();
   /* USER CODE END 2 */
 
   /* Init scheduler */

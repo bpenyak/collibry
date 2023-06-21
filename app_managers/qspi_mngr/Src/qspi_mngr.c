@@ -3,7 +3,11 @@
 
 static void qspi_queue_deinit(void);
 static RV_t qspi_queue_init(void);
+static void check_erase_reason(uint32_t adr);
+static qspi_operation_status_t get_qspi_status(void);
+static void set_qspi_status(qspi_operation_status_t status);
 
+qspi_operation_status_t qspi_status = QSPI_IDLE;
 
 /* Definitions for qspiTask */
 const osThreadAttr_t qspiTask_attributes = {
@@ -66,16 +70,34 @@ static void qspi_queue_deinit(void)
   
 }
 
+static void check_erase_reason(uint32_t adr)
+{
+  if(!(adr % N25Q512A_SUBSECTOR_SIZE))
+  {
+    QSPI_Erase_Block(adr);
+  }
+}
+
 osMessageQueueId_t get_qspiQueueHandler(void)
 {
   return qspiQueueHandle;
 }
 
-RV_t qspi_mngr_set_data_to_queue(qspi_data_t data)
+RV_t qspi_mngr_set_data(qspi_data_t *data)
 {
   RV_t status;
-  status = set_msg_to_queue(get_qspiQueueHandler(), &data, QSPI_CTRL_QUEUE_MSG_PRIOR, QSPI_CTRL_QUEUE_MSG_TIMEOUT);
+  status = set_msg_to_queue(get_qspiQueueHandler(), data, QSPI_CTRL_QUEUE_MSG_PRIOR, QSPI_CTRL_QUEUE_MSG_TIMEOUT);
   return status;
+}
+
+static qspi_operation_status_t get_qspi_status(void)
+{
+  return qspi_status;
+}
+
+static void set_qspi_status(qspi_operation_status_t status)
+{
+  qspi_status = status;
 }
 
 RV_t qspi_mngr_init(void)
@@ -154,76 +176,78 @@ RV_t qspi_mngr_erase_all(void)
   return status;
 }
 
+RV_t qspi_mngr_get_data(uint8_t *data, uint32_t addr, uint32_t len)
+{
+  RV_t status = RV_FAILURE;
+  configASSERT(data);
+  
+  if (QSPI_IDLE == get_qspi_status())
+  {
+    set_qspi_status(QSPI_READING);
+    if (QSPI_OK == QSPI_Read(data, addr, len))
+    {
+      status = RV_SUCCESS;
+    }
+    set_qspi_status(QSPI_IDLE);
+  }
+  return status;  
+}
+
 void qspiTaskHndlr(void *argument)
 {
-  qspi_data_t data = {0};
-  qspi_data_t rx_data = {0};
-  char test_rx[512] = {0x00};
+  qspi_data_t tx_data = {0};
+  uint8_t rx_test[256] = {0};
 
   for (;;)
   {
-    RV_t status = get_msg_from_queue(get_qspiQueueHandler(), &data, NULL, QSPI_CTRL_QUEUE_MSG_TIMEOUT);
+    RV_t status = get_msg_from_queue(get_qspiQueueHandler(), &tx_data, NULL, QSPI_CTRL_QUEUE_MSG_TIMEOUT);
     if (status == RV_SUCCESS)
     {
-        switch (data.operation)
-        {
-        case QSPI_READ_DATA:
-          /* code */
-          break;
+      while (QSPI_IDLE != get_qspi_status())
+      {
+        osDelay(QSPI_CTRL_TASK_DELAY_MS);
+      }
 
-        case QSPI_WRITE_DATA:
-          QSPI_Erase_Block(data.address);
-          QSPI_Write((uint8_t*)data.data, data.address, data.len);
-          QSPI_Read(test_rx, data.address, data.len);
-        	//test();
-          break;
+      set_qspi_status(QSPI_WRITING);
+      check_erase_reason(tx_data.address);
+      QSPI_Write((uint8_t*)tx_data.data, tx_data.address, tx_data.len);
+      set_qspi_status(QSPI_IDLE);
 
-        default:
-          break;
-        }
+      /* test */
+      qspi_mngr_get_data(rx_test, tx_data.address, tx_data.len);
+      /* end test */
     }
-
     osDelay(QSPI_CTRL_TASK_DELAY_MS);
   }
 }
 
 
-
-
-
-void test(void)
-{
-  uint32_t address = 0;
-  char * writeData = "123456Hello world!";
-  char test_tx[512] = {0x00};
-  char test_rx[512] = {0x00};
-  char data[50] = {};
-  size_t size = strlen(writeData);
-  
-  memcpy(test_tx, 'A', 512);
-  // Erase sector
-  QSPI_Erase_Block(address);
-  
-  // Write data
-  //QSPI_Write((uint8_t*)writeData, address, size);
-  QSPI_Write((uint8_t*)writeData, address, 512);
-
-  // Read data
-  QSPI_Read((uint8_t*)test_rx, address, 512);
-  
-  printf("Read %s from QSPI\r\n", test_rx); // prints: "Hello world!" instead of "123456Hello world!"
-
-}
-
 void test_queue(void)
 {
-  qspi_data_t data = {0};
-  char * writeData = "123456Hello world!";
+  qspi_data_t data_1 = {0};
+  qspi_data_t data_2 = {0};
+  qspi_data_t data_3 = {0};
 
-  data.operation = QSPI_WRITE_DATA;
-  data.data = writeData;
-  data.address = 0;
-  data.len = strlen(writeData);
+  uint8_t *writeData_1 = "test test addr 0";
+  uint8_t *writeData_2 = "test test addr 550";
+  uint8_t *writeData_3 = "test test addr 4096";
 
-  qspi_mngr_set_data_to_queue(data);
+  data_1.data = writeData_1;
+  data_1.address = 0;
+  data_1.len = strlen(writeData_1);
+
+  qspi_mngr_set_data(&data_1);
+
+  data_2.data = writeData_2;
+  data_2.address = 550;
+  data_2.len = strlen(writeData_2);
+
+  qspi_mngr_set_data(&data_2);
+
+  data_3.data = writeData_3;
+  data_3.address = 4096;
+  data_3.len = strlen(writeData_3);
+
+  qspi_mngr_set_data(&data_3);
+
 }
