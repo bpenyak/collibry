@@ -19,6 +19,7 @@
 #endif /* MDK ARM Compiler */
 
 /* USER CODE BEGIN 0 */
+#include <string.h>
 #include "usart.h"
 #include "pppos.h"
 #include "sio.h"
@@ -255,7 +256,19 @@ void Error_Handler(void);
 void pppDisconnect(void)
 {
   ppp_close(ppp, 0);
+
+  for(int i = 0; i < PPP_CONNECT_RERTY_COUNT; i++)
+  {
+    osDelay(PPP_CONNECT_RERTY_DELAY);
+    if (ppp->phase == PPP_PHASE_DEAD)
+    {
+      break;
+    }  
+  }
+  
   ppp_free(ppp);
+  
+  memset(&pppos_netif, 0, sizeof(pppos_netif));
   
   if (ppp_task_handle != NULL)
   {

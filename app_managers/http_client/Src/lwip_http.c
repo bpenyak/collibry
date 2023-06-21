@@ -107,7 +107,7 @@ void get_ip_to_connect(const char *site)
 
 #if HTTP_TEST_MODE
 
-static char data[SEND_DATA_TEST + 500] = {'5'};
+static char data[SEND_DATA_TEST + 500] = { 0 };
 static char request[SEND_DATA_TEST + 500];
 
 static void http_post_request_sockets(char * ip_addr)
@@ -140,7 +140,7 @@ static void http_post_request_sockets(char * ip_addr)
         return;
     }
 
-    memset(data, '3', SEND_DATA_TEST);
+    memset(data, 'F', SEND_DATA_TEST);
 
 	data[0] = '{';
 	data[1] = '\"';
@@ -263,7 +263,7 @@ static void httpc_task(void *param)
             drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
         }
 
-        osDelay(500);
+        osDelay(REGULAR_MODE_TASK_DELAY);
 #else
         if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
         {

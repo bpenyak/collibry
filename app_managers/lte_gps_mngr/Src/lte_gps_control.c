@@ -153,7 +153,7 @@ static void modem_state_machine(void)
         case STATE_INIT:
         if (!state_init(&modem_status_handle))
         {
-            DBG_WRN(LTE_GPS_MODEM, "Init state failure");
+            DBG_WRN(LTE_GPS_MODEM, "Initialize state failure");
             current_state = STATE_ERROR;
         }
          else
@@ -233,11 +233,8 @@ static void modem_state_machine(void)
         }
         else
         {
-            // // this delay is needed to give PPP task enough time to process it's internal stuff
-            // osDelay(INTERNET_CONNECT_EXTRA_DELAY);
-            current_state = STATE_PPP;
+            current_state = STATE_AT;
         }
-
         break;
 
         case STATE_PPP:
@@ -250,6 +247,7 @@ static void modem_state_machine(void)
         {
             current_state = STATE_AT;
         }
+        break;
 
         case STATE_AT:
         if (!at_handler(&modem_status_handle))
@@ -271,7 +269,6 @@ static void modem_state_machine(void)
             modem_status_handle.at_state_error_counter = 0;
             current_state = STATE_CHECK_INTERNET;
         }
-
         break;
 
         case STATE_CHECK_INTERNET:
@@ -470,6 +467,9 @@ static bool state_reconnect_internet(modem_status_t * status_handle)
 
     do
     {
+        // switch Rx buffer to AT 
+        usart_switch_rx_buf(UART_RX_BUF_AT);
+
         // verify current mode
         if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, resp_result, &resp_result_size, MODULE_RESP_TERMINATOR))
         {
@@ -556,13 +556,12 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
     if (!lte_module_switch_to_DATA_mode())
     {
         http_work_permission_take();
-        DBG_ERR(LTE_GPS_MODEM, "Not connect to internet or didn`t call to APN PPP mode ");
-        status = false;
+        DBG_ERR(LTE_GPS_MODEM, "Not connect to internet or didn`t call to APN PPP mode");
     }
     else
     {
         usart_switch_rx_buf(UART_RX_BUF_PPP);
-        osDelay(100);
+        osDelay(PPP_CONNECT_DISCONNECT_DELAY);
         
         status = true;
         modem_status_handle->modem_mode = MODEM_DATA_MODE;
@@ -1206,7 +1205,6 @@ static bool lte_gsm_connect_to_internet(void)
         if (lte_module_set_identefier() == true)
         {
             DBG_LOG(LTE_GPS_MODEM, "OK");
-            check_times = 0;
         }
         else
         {
@@ -1220,7 +1218,6 @@ static bool lte_gsm_connect_to_internet(void)
         if (lte_module_call_internet() == true)
         {
             DBG_LOG(LTE_GPS_MODEM, "OK");
-            check_times = 0;
         }
         else
         {
