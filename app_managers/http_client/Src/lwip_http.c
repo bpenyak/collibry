@@ -28,7 +28,7 @@
 #define REQUEST_HEADER_MAX_SIZE             512
 #define SIZE_IP_ADDR			            15
 
-#define SERVER_IP_LINK  "colibri1.uat.link"
+#define SERVER_IP_LINK  TM_WEBSERVER_IP_LINK
 #define SERVER_IP       TM_WEBSERVER_IP
 #define SERVER_PORT     TM_WEBSERVER_PORT
 
@@ -190,7 +190,7 @@ static void http_post_request_sockets(char * ip_addr)
 
 static char post_request[REGULAR_MODE_POST_REQUEST_BUF_SIZE + REQUEST_HEADER_MAX_SIZE];
 
-static void http_post_send_data_dump(char *data_dump_buf)
+static void http_post_send_data_dump(char *ip_addr, char *data_dump_buf)
 {
     int sockfd;
     struct sockaddr_in server_addr;
@@ -207,7 +207,7 @@ static void http_post_send_data_dump(char *data_dump_buf)
     memset(&server_addr, 0, sizeof(server_addr));
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(SERVER_PORT);
-    server_addr.sin_addr.s_addr = inet_addr(SERVER_IP);
+    server_addr.sin_addr.s_addr = inet_addr(ip_addr);
 
     if (connect(sockfd, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0)
     {
@@ -247,6 +247,7 @@ static void http_post_send_data_dump(char *data_dump_buf)
 
 static void httpc_task(void *param)
 {
+    char ip_addr[SIZE_IP_ADDR] = {'\0'};
 #if (0 == HTTP_TEST_MODE)
     char *data_dump_buf;
 #endif // HTTP_TEST_MODE
@@ -256,9 +257,10 @@ static void httpc_task(void *param)
     for(;;)
     {
 #if HTTP_TEST_MODE
-        if (http_work_permission_take())
+        if (http_work_permission_get_state())
         {
-        	char ip_addr[SIZE_IP_ADDR] = {'\0'};
+            http_work_permission_take();
+                    	
         	if(get_ip_addr(ip_addr))
             {
                 http_post_request_sockets(ip_addr);
@@ -275,7 +277,7 @@ static void httpc_task(void *param)
             drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
         }
 
-        osDelay(100);
+        osDelay(REGULAR_MODE_TASK_DELAY);
 #else
         if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
         {
@@ -283,12 +285,18 @@ static void httpc_task(void *param)
             {
                 drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
 
-                data_dump_buf = drs_get_data_dump_str_buffer();
-                http_post_send_data_dump(data_dump_buf);
+                if (get_ip_addr(ip_addr))
+                {
+                    data_dump_buf = drs_get_data_dump_str_buffer();
+                    http_post_send_data_dump(ip_addr, data_dump_buf);
 
-                osDelay(REQUEST_POST_DELAY);
-
-                DBG_LOG(HTTP_MODULE, "Data dump sending complete");
+                    osDelay(REQUEST_POST_DELAY);
+                    DBG_LOG(HTTP_MODULE, "Data dump sending complete");
+                }
+                else
+                {
+                    DBG_ERR(HTTP_MODULE, "Can not get webserver IP address");
+                }
 
                 drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
 

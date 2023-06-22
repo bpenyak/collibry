@@ -23,8 +23,7 @@
 #define INTERNET_CONNECT_RETRY_DELAY            2000
 #define MODEM_STATE_MACHINE_DELAY               100
 #define PPP_CONNECT_DISCONNECT_DELAY            100
-
-static gps_parse_data_t gps_data = {0};
+#define PPP_REINITIALIZE_DELAY                  300
 
 #define RETRY_TIMES 10
 #define RETRY_TIMEAUT_MS_WAIT 3000
@@ -99,6 +98,8 @@ typedef enum
   STATE_ERROR
 } modem_state_t;
 
+static gps_parse_data_t gps_data = {0};
+
 static bool send_response_at_cmd (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size, const char * resp_terminator);
 static gps_session_status_t get_gps_session_status(void);
 static bool gps_session_control(bool status);
@@ -115,8 +116,10 @@ static bool state_connect_lte_network(modem_status_t * status_handle);
 static bool state_connect_internet(modem_status_t * status_handle);
 static bool state_check_GPS(modem_status_t * status_handle);
 static bool state_check_SMS(modem_status_t * status_handle);
+static bool state_reconnect_internet(modem_status_t * status_handle);
 static modem_state_t state_error(modem_status_t * status_handle);
 
+static bool establish_ppp_connection(modem_status_t * status_handle);
 static void show_modem_status(modem_status_t * status_handle);
 
 static bool lte_gps_hw_reboot(void);
@@ -138,7 +141,6 @@ static bool lte_module_check_attached_to_network(void);
 static RV_t set_gps_data_to_datarecord(gps_parse_data_t data);
 static RV_t update_rtc_from_gps(gps_parse_data_t data);
 static bool lte_module_change_boudrate(uint32_t boudrate);
-static bool state_reconnect_internet(modem_status_t * status_handle);
 static bool lte_module_end_call_internet(void);
 static bool lte_module_internet_is_registered(void);
 static void modem_task(void *argument);
@@ -462,63 +464,23 @@ static bool state_connect_internet(modem_status_t * status_handle)
 static bool state_reconnect_internet(modem_status_t * status_handle)
 {
     bool ret_val = false;
-    char resp_result[MAX_MESSAGE_LENGTH] = {0};
-    uint16_t resp_result_size = 0;
 
     do
     {
-        // switch Rx buffer to AT 
-        usart_switch_rx_buf(UART_RX_BUF_AT);
-
-        // verify current mode
-        if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, resp_result, &resp_result_size, MODULE_RESP_TERMINATOR))
+        DBG_LOG(LTE_GPS_MODEM, "Trying to re-establish PPP connection with modem");
+        if (false == establish_ppp_connection(status_handle))
         {
-            // we are in AT. have to go back to PPP
-            if (false == lte_module_switch_to_DATA_mode())
-            {
-                // we failed with switching to AT mode
-                DBG_ERR(LTE_GPS_MODEM, "Failure when switching to AT mode");
-                break;
-            }
-            else
-            {
-                // switch Rx buffer back to PPP 
-                usart_switch_rx_buf(UART_RX_BUF_PPP);
-                status_handle->modem_mode = MODEM_DATA_MODE;
-            }
+            DBG_ERR(LTE_GPS_MODEM, "Failed. Will try next iteration...");
+            break;
         }
-        else
-        {
-            // switch to AT mode
-            if (false == lte_module_switch_to_AT_mode())
-            {
-                // we failed with switching to AT mode
-                DBG_ERR(LTE_GPS_MODEM, "Failure when switching to AT mode");
-                break;
-            }
-            else
-            { 
-                // we successfully switched to AT, now we can go back to PPP to close the connection
-                status_handle->modem_mode = MODEM_AT_MODE;
-                if (false == lte_module_switch_to_DATA_mode())
-                {
-                    // we failed with switching to AT mode
-                    DBG_ERR(LTE_GPS_MODEM, "Failure when switching to AT mode");
-                    break;
-                }
-                else
-                {
-                    // switch Rx buffer back to PPP 
-                    usart_switch_rx_buf(UART_RX_BUF_PPP);
-                    status_handle->modem_mode = MODEM_DATA_MODE;
-                }
-            }
-        }
+        
+        DBG_LOG(LTE_GPS_MODEM, "Success. Performing PPP interface re-initialization...");
 
         // end PPP session. remove task, clear all internal flags
         pppDisconnect();
+        // after pppDisconnect modem will automatically go into the AT mode, so there is no need to switch it manually
 
-        osDelay(500);
+        osDelay(PPP_REINITIALIZE_DELAY);
 
         usart_switch_rx_buf(UART_RX_BUF_AT);
         
@@ -551,7 +513,6 @@ static bool state_reconnect_internet(modem_status_t * status_handle)
 
     return ret_val;
 }
-
 
 static bool check_internet_handler(modem_status_t *modem_status_handle)
 {
@@ -625,6 +586,40 @@ static bool at_handler(modem_status_t *modem_status_handle)
         state_check_SMS(modem_status_handle);
 
         status = true;
+    }
+
+    return status;
+}
+
+static bool establish_ppp_connection(modem_status_t * status_handle)
+{
+    // the main purpose of this function is to re-establish PPP connection.
+    // this is done due to LTE module internal buffer overflow and possible loose/freezing UART connection
+    // to do this, we entering AT mode, verifying it and then entering DATA mode again
+
+    bool status = false;
+    char resp_result[MAX_MESSAGE_LENGTH] = {0};
+    uint16_t resp_result_size = 0;
+
+    // switch Rx buffer to AT 
+    usart_switch_rx_buf(UART_RX_BUF_AT);
+
+    // don't care about the result. just need to trigger DTR pin and do some delay
+    lte_module_switch_to_AT_mode();
+
+    if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, resp_result, &resp_result_size, MODULE_RESP_TERMINATOR))
+    {
+        // we successfully entered AT mode. can switch back to PPP
+        if (false == lte_module_switch_to_DATA_mode())
+        {
+            DBG_ERR(LTE_GPS_MODEM, "Failure when switching to AT mode");
+        }
+        else
+        {
+            usart_switch_rx_buf(UART_RX_BUF_PPP);
+            status_handle->modem_mode = MODEM_DATA_MODE;
+            status = true;
+        }
     }
 
     return status;
