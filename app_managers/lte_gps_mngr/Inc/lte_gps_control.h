@@ -15,8 +15,8 @@
 #define DBG_AT_CMD 			0 //0 - disable, 1 - enable.
 #define CONNECT_TO_INTERNET 1 //0 - disable, 1 - enable.
 
-#define MODEM_TASK_STACK_SIZE  (1024 * 7)
-#define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityAboveNormal7
+#define MODEM_TASK_STACK_SIZE  (1024 * 12)
+#define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityRealtime
 #define MODEM_TASK_NAME        "modemTask"
 
 #define MAX_MESSAGE_LENGTH 100 * 3
@@ -83,7 +83,7 @@
 /******** RESPONSE CMD ************/
 #define MODULE_RESPONSE_OK             "OK"
 #define MODULE_RESPONSE_ERROR          "ERROR"
-#define MODULE_RESPONSE_CONNECT        "\r\nCONNECT"
+#define MODULE_RESPONSE_CONNECT        "CONNECT"
 
 /******** PIN CODE STATE ************/
 #define MODULE_RESPONSE_STATE_READY       "READY" 	//ME is not pending for any password

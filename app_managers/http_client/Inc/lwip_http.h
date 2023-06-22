@@ -13,5 +13,8 @@ void http_resume(void);
 bool http_work_permission_init(void);
 bool http_work_permission_take(void);
 void http_work_permission_release(void);
+bool http_work_permission_get_state(void);
+void http_client_task_suspend(void);
+void http_client_task_resume(void);
 
 #endif /* LWIP_HTTP_H_ */
