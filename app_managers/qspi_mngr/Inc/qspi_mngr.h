@@ -33,6 +33,7 @@
 #define QSPI_CTRL_QUEUE_LENGHT      100
 #define QSPI_CTRL_QUEUE_MSG_PRIOR   0
 #define QSPI_CTRL_QUEUE_MSG_TIMEOUT 0
+#define QSPI_CTRL_SEM_WAIT          10
 
 typedef enum 
 {

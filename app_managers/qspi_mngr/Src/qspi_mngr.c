@@ -1,13 +1,13 @@
 #include "qspi_mngr.h"
 #include "string.h"
+#include "semphr.h"
 
 static void qspi_queue_deinit(void);
 static RV_t qspi_queue_init(void);
 static void check_erase_reason(uint32_t adr);
-static qspi_operation_status_t get_qspi_status(void);
-static void set_qspi_status(qspi_operation_status_t status);
-
-qspi_operation_status_t qspi_status = QSPI_IDLE;
+static RV_t qspi_sem_init(void);
+static bool qspi_work_permission_take(uint32_t timeout);
+static void qspi_work_permission_release(void);
 
 /* Definitions for qspiTask */
 const osThreadAttr_t qspiTask_attributes = {
@@ -17,6 +17,7 @@ const osThreadAttr_t qspiTask_attributes = {
 };
 
 osThreadId_t qspiTaskHandle;
+SemaphoreHandle_t qspi_sem;
 
 /* Definitions for qspi queue */
 static osMessageQueueId_t qspiQueueHandle;
@@ -24,6 +25,40 @@ static osMessageQueueId_t qspiQueueHandle;
 const osMessageQueueAttr_t qspiQueue_attributes = {
   .name = "qspiQueue"
 };
+
+static RV_t qspi_sem_init(void)
+{
+  RV_t status = RV_FAILURE;
+
+  qspi_sem = xSemaphoreCreateMutex();
+  if( qspi_sem != NULL ) 
+  {
+    status = RV_SUCCESS;
+  }
+  return status;
+}
+
+static bool qspi_work_permission_take(uint32_t timeout)
+{ 
+  bool status = false;
+  configASSERT(qspi_sem);
+    if (xSemaphoreTake( qspi_sem, ( TickType_t ) timeout ) == pdTRUE)
+    {
+      status = true;
+    }
+    else
+    {
+      status = false;
+    }
+    
+  return status;
+}
+
+static void qspi_work_permission_release(void)
+{
+  configASSERT(qspi_sem);
+  xSemaphoreGive( qspi_sem );
+}
 
 static RV_t qspi_queue_init(void)
 {
@@ -90,16 +125,6 @@ RV_t qspi_mngr_set_data(qspi_data_t *data)
   return status;
 }
 
-static qspi_operation_status_t get_qspi_status(void)
-{
-  return qspi_status;
-}
-
-static void set_qspi_status(qspi_operation_status_t status)
-{
-  qspi_status = status;
-}
-
 RV_t qspi_mngr_init(void)
 {
   RV_t status = RV_FAILURE;
@@ -120,6 +145,11 @@ RV_t qspi_mngr_init(void)
     }
 
     if (RV_SUCCESS != qspi_queue_init())
+    {
+      break;
+    }
+
+    if (RV_SUCCESS != qspi_sem_init())
     {
       break;
     }
@@ -181,14 +211,13 @@ RV_t qspi_mngr_get_data(uint8_t *data, uint32_t addr, uint32_t len)
   RV_t status = RV_FAILURE;
   configASSERT(data);
   
-  if (QSPI_IDLE == get_qspi_status())
+  if (qspi_work_permission_take(QSPI_CTRL_SEM_WAIT))
   {
-    set_qspi_status(QSPI_READING);
     if (QSPI_OK == QSPI_Read(data, addr, len))
     {
       status = RV_SUCCESS;
     }
-    set_qspi_status(QSPI_IDLE);
+    qspi_work_permission_release();
   }
   return status;  
 }
@@ -203,25 +232,23 @@ void qspiTaskHndlr(void *argument)
     RV_t status = get_msg_from_queue(get_qspiQueueHandler(), &tx_data, NULL, QSPI_CTRL_QUEUE_MSG_TIMEOUT);
     if (status == RV_SUCCESS)
     {
-      while (QSPI_IDLE != get_qspi_status())
+      
+      if (qspi_work_permission_take(portMAX_DELAY))
       {
-        osDelay(QSPI_CTRL_TASK_DELAY_MS);
+        check_erase_reason(tx_data.address);
+        QSPI_Write((uint8_t*)tx_data.data, tx_data.address, tx_data.len);
+        qspi_work_permission_release();
+        
+        /* test */
+        qspi_mngr_get_data(rx_test, tx_data.address, tx_data.len);
+        /* end test */
       }
-
-      set_qspi_status(QSPI_WRITING);
-      check_erase_reason(tx_data.address);
-      QSPI_Write((uint8_t*)tx_data.data, tx_data.address, tx_data.len);
-      set_qspi_status(QSPI_IDLE);
-
-      /* test */
-      qspi_mngr_get_data(rx_test, tx_data.address, tx_data.len);
-      /* end test */
     }
     osDelay(QSPI_CTRL_TASK_DELAY_MS);
   }
 }
 
-
+/* testing function */
 void test_queue(void)
 {
   qspi_data_t data_1 = {0};
