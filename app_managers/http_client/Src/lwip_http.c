@@ -230,7 +230,8 @@ static void http_post_send_data_dump(char *ip_addr, char *data_dump_buf)
     }
 
     memset(response, 0, sizeof(response));
-    bytes_received = recv(sockfd, response, sizeof(response) - 1, 0);
+    // MSG_DONTWAIT is temporary workaround to skip recv part since we don't need it yet
+    bytes_received = recv(sockfd, response, sizeof(response) - 1, MSG_DONTWAIT);
     if (bytes_received < 0)
     {
         DBG_ERR(HTTP_MODULE, "Socket receive error");

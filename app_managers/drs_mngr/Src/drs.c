@@ -7,7 +7,7 @@
 #define DRS_DUMP_BUFFER_SIZE            4096
 #define DRS_TEMP_DUMP_BUFFER_SIZE       100
 
-#define DRS_TEST_RECORDS_TO_DUMP_COUNT  30
+#define DRS_TEST_RECORDS_TO_DUMP_COUNT  50
 
 #define DRS_MODULE    "DRSM"
 
@@ -218,7 +218,6 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     assert_param(buf);
 
     static unsigned int txn_id = 0;
-    uint32_t num_of_next_records;
     char tmp_buf[DRS_TEMP_DUMP_BUFFER_SIZE];
     data_record_t first_data_record;
     data_record_t next_data_record;
@@ -255,8 +254,7 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     }
     strcat(buf, tmp_buf);
 
-    num_of_next_records = circular_buf_size(cbuf);
-    for (uint32_t i = 0; i < num_of_next_records; i++)
+    for (uint32_t i = 0; i < (drs_status.max_records - 1); i++)
     {
         if (0 != circular_buf_get(cbuf, &next_data_record))
         {
