@@ -36,6 +36,7 @@ httpc_connection_t http_settings;
 httpc_state_t *connection;
 static ip_addr_t dns_addr;
 SemaphoreHandle_t http_lte_sem;
+static bool m_server_found = false;
 
 #define HTTP_TASK_STACK_SIZE  (1024 * 8)
 #define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityBelowNormal
@@ -64,6 +65,7 @@ void http_resume(void)
 void serverFound(const char *name, const ip_addr_t *ipaddr, void *callback_arg)
 {
   dns_addr = *ipaddr;
+  m_server_found = true;
 }
 
 bool get_ip_addr(char * ip_addr)
@@ -257,55 +259,59 @@ static void httpc_task(void *param)
 
     for(;;)
     {
+        if (true == m_server_found)
+        {
+            // do network stuff only in case if we discovered webserver IP via DNS
 #if HTTP_TEST_MODE
-        if (http_work_permission_get_state())
-        {
-            http_work_permission_take();
-                    	
-        	if(get_ip_addr(ip_addr))
+            if (http_work_permission_get_state())
             {
-                http_post_request_sockets(ip_addr);
-                osDelay(REQUEST_POST_DELAY);
-        	}
-
-            http_work_permission_release();
-        }
-
-        // dummy code to prevent DRS buffer from overflow
-        if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
-        {
-            drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
-            drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
-        }
-
-        osDelay(REGULAR_MODE_TASK_DELAY);
-#else
-        if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
-        {
-            if (http_work_permission_take())
-            {
-                drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
-
-                if (get_ip_addr(ip_addr))
+                http_work_permission_take();
+                            
+                if(get_ip_addr(ip_addr))
                 {
-                    data_dump_buf = drs_get_data_dump_str_buffer();
-                    http_post_send_data_dump(ip_addr, data_dump_buf);
-
+                    http_post_request_sockets(ip_addr);
                     osDelay(REQUEST_POST_DELAY);
-                    DBG_LOG(HTTP_MODULE, "Data dump sending complete");
                 }
-                else
-                {
-                    DBG_ERR(HTTP_MODULE, "Can not get webserver IP address");
-                }
-
-                drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
 
                 http_work_permission_release();
             }
+
+            // dummy code to prevent DRS buffer from overflow
+            if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
+            {
+                drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
+                drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
+            }
+
+            osDelay(REGULAR_MODE_TASK_DELAY);
+#else
+            if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
+            {
+                if (http_work_permission_take())
+                {
+                    drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
+
+                    if (get_ip_addr(ip_addr))
+                    {
+                        data_dump_buf = drs_get_data_dump_str_buffer();
+                        http_post_send_data_dump(ip_addr, data_dump_buf);
+
+                        osDelay(REQUEST_POST_DELAY);
+                        DBG_LOG(HTTP_MODULE, "Data dump sending complete");
+                    }
+                    else
+                    {
+                        DBG_ERR(HTTP_MODULE, "Can not get webserver IP address");
+                    }
+
+                    drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
+
+                    http_work_permission_release();
+                }
+            }
+            osDelay(REGULAR_MODE_TASK_DELAY);
+#endif // HTTP_TEST_MODE   
         }
-        osDelay(REGULAR_MODE_TASK_DELAY);
-#endif // HTTP_TEST_MODE
     }
 }
 
