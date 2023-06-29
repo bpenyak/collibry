@@ -102,7 +102,7 @@ typedef enum
 static gps_parse_data_t gps_data = {0};
 static uint8_t m_reconnect_retry_count = 0;
 
-static bool send_response_at_cmd (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size, const char * resp_terminator);
+static bool send_response_at_cmd(char * send_at_cmd, char * resp_data, uint16_t * resp_data_size, const char * resp_terminator, uint32_t timeout);
 static gps_session_status_t get_gps_session_status(void);
 static bool gps_session_control(bool status);
 static bool lte_gsm_connect_to_internet(void);
@@ -552,13 +552,13 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
             }
             else
             {
-                (void) state;
+                DBG_WRN(LTE_GPS_MODEM, "Check attach failed");
             }
         }
     }
     else
     {
-        (void) state;
+        DBG_WRN(LTE_GPS_MODEM, "Check GPRS network failed");
     }
 
     if ((!get_ppp_is_connect_internet()) || (!state))
@@ -636,7 +636,7 @@ static bool establish_ppp_connection(modem_status_t * status_handle)
     // don't care about the result. just need to trigger DTR pin and do some delay
     lte_module_switch_to_AT_mode();
 
-    if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, resp_result, &resp_result_size, MODULE_RESP_TERMINATOR))
+    if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, resp_result, &resp_result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
     {
         // we successfully entered AT mode. can switch back to PPP
         if (false == lte_module_switch_to_DATA_mode())
@@ -658,7 +658,7 @@ static void request_GPS_data(void)
 {
     char result[MAX_MESSAGE_LENGTH] = {0};
     uint16_t result_size = 0;
-    if (send_response_at_cmd(MODULE_GET_GPSINFO_DATA TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR))
+    if (send_response_at_cmd(MODULE_GET_GPSINFO_DATA TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
     {
         if (strstr(result, MODULE_RESPONSE_OK) != NULL)
         {
@@ -886,8 +886,10 @@ static gps_session_status_t get_gps_session_status(void){
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
 
-  if(send_response_at_cmd(MODULE_READ_AT_CMD_CGPS TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
-    if( strstr (result, MODULE_RESPONSE_OK) != NULL ){
+  if (send_response_at_cmd(MODULE_READ_AT_CMD_CGPS TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL)
+    {
 
       int get_count_param = 0;
       int get_params[2] = {0};
@@ -917,10 +919,14 @@ static bool gps_session_control(bool status)
     strcat( l_at_cmd, "0" TERMINATOR); //GPS cmd dissable
   }
   
-  if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR)){
-    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+  if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL)
+    {
       ret_val	= true;
-    }else{
+    }
+    else
+    {
       ret_val	= false;
     }
   }
@@ -933,9 +939,9 @@ static bool lte_module_echo(bool status){
   uint16_t result_size = 0;
   
   if(status){
-    ret_val = send_response_at_cmd(MODULE_WRITE_ENABLE_ECHO TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR);
+    ret_val = send_response_at_cmd(MODULE_WRITE_ENABLE_ECHO TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT);
   }else{
-    ret_val = send_response_at_cmd(MODULE_WRITE_DISABLE_ECHO TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR);
+    ret_val = send_response_at_cmd(MODULE_WRITE_DISABLE_ECHO TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT);
   }
   if (ret_val){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
@@ -953,12 +959,16 @@ static bool lte_module_change_boudrate(uint32_t boudrate){
   uint16_t result_size = 0;
   char l_at_cmd[20] = {'\0'};
 
-  sprintf( l_at_cmd, MODULE_WRITE_AT_CMD_IRP TERMINATOR, (int)boudrate);
+  sprintf(l_at_cmd, MODULE_WRITE_AT_CMD_IRP TERMINATOR, (int)boudrate);
 
-  if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR)){
-    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
+  if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL)
+    {
       ret_val	= true;
-    }else{
+    }
+    else
+    {
       ret_val	= false;
     }
   }
@@ -973,7 +983,7 @@ static bool lte_module_switch_to_AT_mode(void)
   // Trigger pin to exit PPP mode 
   lte_gps_dtr_trig();
 
-  usart_recv_at(result, MODULE_RESP_TERMINATOR);
+  usart_recv_at(result, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT);
 
   if (strstr(result, MODULE_RESPONSE_OK) != NULL)
   {
@@ -989,7 +999,7 @@ static bool lte_module_switch_to_DATA_mode(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_SWITCH_DATA_MODE TERMINATOR, result, &result_size, MODULE_RESPONSE_CONNECT))
+  if (send_response_at_cmd(MODULE_WRITE_SWITCH_DATA_MODE TERMINATOR, result, &result_size, MODULE_RESPONSE_CONNECT, UART_AT_RX_DEFAULT_TIMEOUT))
   {
     ret_val = true;
   }
@@ -1007,7 +1017,7 @@ static bool lte_module_enter_PIN_code(void)
   uint16_t result_size = 0;
 
   memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
-  if (send_response_at_cmd(MODULE_READ_AT_CMD_PIN TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR))
+  if (send_response_at_cmd(MODULE_READ_AT_CMD_PIN TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
   {
     if ( strstr(result, MODULE_RESPONSE_STATE_READY) != NULL )
     {
@@ -1018,7 +1028,7 @@ static bool lte_module_enter_PIN_code(void)
       //send PIN code
       sprintf(write_cmd, MODULE_WRITE_AT_CMD_PIN TERMINATOR, MODULE_WRITE_PIN);
 
-      if (send_response_at_cmd(write_cmd, result, &result_size, MODULE_RESP_TERMINATOR))
+      if (send_response_at_cmd(write_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
       {
         if ( strstr(result, MODULE_RESPONSE_OK) != NULL )
         {
@@ -1026,7 +1036,7 @@ static bool lte_module_enter_PIN_code(void)
 #if UNLOK_PIN_SIM          
           memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
           sprintf(write_cmd, MODULE_WRITE_UNLOCK_PIN_CODE TERMINATOR, MODULE_WRITE_PIN);
-          if (send_response_at_cmd(write_cmd, result, &result_size, MODULE_RESP_TERMINATOR))
+          if (send_response_at_cmd(write_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
           {
             if (strstr(result, MODULE_RESPONSE_OK) != NULL )
             {
@@ -1085,7 +1095,7 @@ static bool lte_module_respond(void){
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
+  if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT)){
     if (strstr(result, MODULE_RESPONSE_OK) != NULL ){
         ret_val	= true;
     }else{
@@ -1101,7 +1111,7 @@ static bool lte_module_enable_dtr(void)
     char result[MAX_MESSAGE_LENGTH] = {0};
     uint16_t result_size = 0;
 
-    if (send_response_at_cmd(MODULE_WRITE_ENABLE_DTR TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR))
+    if (send_response_at_cmd(MODULE_WRITE_ENABLE_DTR TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
     {
         if (strstr(result, MODULE_RESPONSE_OK) != NULL)
         {
@@ -1119,7 +1129,7 @@ static bool lte_module_check_signal(uint16_t* rssi, uint8_t* ber){
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
 
-  if (send_response_at_cmd(MODULE_EXECUTION_AT_CMD_CSQ TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
+  if (send_response_at_cmd(MODULE_EXECUTION_AT_CMD_CSQ TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT)){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
 
       int get_count_param = 0;
@@ -1142,7 +1152,7 @@ static bool lte_module_check_network_register(uint16_t* network, uint8_t* status
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_READ_AT_CMD_CREG TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
+  if (send_response_at_cmd(MODULE_READ_AT_CMD_CREG TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT)){
     if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
     
       int get_count_param = 0;
@@ -1164,9 +1174,10 @@ static bool lte_module_check_gprs_network_register(uint16_t* network, uint8_t* s
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_READ_AT_CMD_CGREG TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
-    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
-    
+  if (send_response_at_cmd(MODULE_READ_AT_CMD_CGREG TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT * 5))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL )
+    {
       int get_count_param = 0;
       int get_params[2] = {0};
     
@@ -1179,12 +1190,12 @@ static bool lte_module_check_gprs_network_register(uint16_t* network, uint8_t* s
       }
       else
       {
-    	 DBG_WRN(LTE_GPS_MODEM, "Incorrect gprs network params");
+    	  DBG_WRN(LTE_GPS_MODEM, "Incorrect gprs network params");
       }
     }
     else
     {
-    	DBG_WRN(LTE_GPS_MODEM, "No strstr on gprs network reg");
+      DBG_WRN(LTE_GPS_MODEM, "No strstr on gprs network reg");
     }
   }
   else
@@ -1200,7 +1211,7 @@ static bool lte_module_check_attached_to_network(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_CHECK_ATTACH_TO_NETWORK TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR))
+  if (send_response_at_cmd(MODULE_CHECK_ATTACH_TO_NETWORK TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT * 5))
   {
     if (strstr(result, MODULE_RESPONSE_OK) != NULL)
     {
@@ -1237,7 +1248,7 @@ static bool lte_module_set_identefier(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_AT_CMD_CGTCONT TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR))
+  if (send_response_at_cmd(MODULE_WRITE_AT_CMD_CGTCONT TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
   {
     if (strstr(result, MODULE_RESPONSE_OK) != NULL )
     {
@@ -1434,8 +1445,8 @@ static void modem_task(void *argument)
   }
 }
 
-static bool send_response_at_cmd(char * send_at_cmd, char * resp_data, uint16_t * resp_data_size, const char * resp_terminator){
-
+static bool send_response_at_cmd(char * send_at_cmd, char * resp_data, uint16_t * resp_data_size, const char * resp_terminator, uint32_t timeout)
+{
   bool ret_val = false;
 
   if ((send_at_cmd == NULL )||
@@ -1457,7 +1468,7 @@ static bool send_response_at_cmd(char * send_at_cmd, char * resp_data, uint16_t 
 #if DBG_AT_CMD
         printf("SEND - %s \r\n", send_at_cmd);
 #endif //DBG_AT_CMD
-        l_resp_data_size = usart_recv_at(resp_data, resp_terminator);
+        l_resp_data_size = usart_recv_at(resp_data, resp_terminator, timeout);
 
         if(l_resp_data_size != 0)
         {
