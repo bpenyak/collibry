@@ -229,7 +229,11 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     // Get first data record to know the very first timestamp
     circular_buf_get(cbuf, &first_data_record);
 
-    snprintf(buf, DRS_DUMP_BUFFER_SIZE, "dev=%X;\r\ntxn=%X;\r\nSTART;\r\nlogt=%X;\r\n", TM_DEVICE_ID, txn_id, (unsigned int)first_data_record.timestamp);
+    snprintf(buf, DRS_DUMP_BUFFER_SIZE, "dev=%X;\r\nfw=%X.%X.%X;\r\ntxn=%X;\r\nSTART;\r\nlogt=%X;\r\n", TM_DEVICE_ID,
+                                                                                                        TM_FW_VERSION_MAJOR,
+                                                                                                        TM_FW_VERSION_MINOR,
+                                                                                                        TM_FW_VERSION_BUILD,
+                                                                                                        txn_id, (unsigned int)first_data_record.timestamp);
     if (DATA_REC_RD_TYPE_CAN == first_data_record.record_type)
     {
         snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td=0;\r\n", (unsigned int)first_data_record.payload.can.slot_id,

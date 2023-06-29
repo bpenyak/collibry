@@ -24,6 +24,7 @@
 #define MODEM_STATE_MACHINE_DELAY               100
 #define PPP_CONNECT_DISCONNECT_DELAY            100
 #define PPP_REINITIALIZE_DELAY                  300
+#define INTERNET_RECONNECT_RETRY_COUNT          5
 
 #define RETRY_TIMES 10
 #define RETRY_TIMEAUT_MS_WAIT 3000
@@ -99,6 +100,7 @@ typedef enum
 } modem_state_t;
 
 static gps_parse_data_t gps_data = {0};
+static uint8_t m_reconnect_retry_count = 0;
 
 static bool send_response_at_cmd (char * send_at_cmd, char * resp_data, uint16_t * resp_data_size, const char * resp_terminator);
 static gps_session_status_t get_gps_session_status(void);
@@ -434,6 +436,7 @@ static bool state_connect_lte_network(modem_status_t * status_handle)
 
 static bool state_connect_internet(modem_status_t * status_handle)
 {
+    static bool initial_setup = false;
     bool ret_val = false;
 
     lte_gsm_connect_to_internet();
@@ -442,14 +445,26 @@ static bool state_connect_internet(modem_status_t * status_handle)
 
     osDelay(INITIAL_INTERNET_CONNECT_DELAY);
 
-    // initialize LwIP stack...
-    MX_LWIP_Init();
+    if (false == initial_setup)
+    {
+        // initialize LwIP stack...
+        MX_LWIP_Init();
+    }
+    else
+    {
+        // initialize PPP only...
+        pppConnect();
+    }
 
     osDelay(INITIAL_INTERNET_CONNECT_DELAY);
 
     if (get_ppp_is_connect_internet())
     {
-        http_client_init();
+        if (false == initial_setup)
+        {
+            http_client_init();
+            initial_setup = true;
+        }
         status_handle->internet_connected = true;
         ret_val = true;
     }
@@ -508,6 +523,12 @@ static bool state_reconnect_internet(modem_status_t * status_handle)
             }
 
             DBG_LOG(LTE_GPS_MODEM, "Reconnect success!");
+
+            // clear reconnect counter if needed
+            if (m_reconnect_retry_count > 0)
+            {
+                m_reconnect_retry_count = 0;
+            }
         }
     } while (0);
 
@@ -529,7 +550,15 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
             {
                 state = true;
             }
+            else
+            {
+                (void) state;
+            }
         }
+    }
+    else
+    {
+        (void) state;
     }
 
     if ((!get_ppp_is_connect_internet()) || (!state))
@@ -683,7 +712,28 @@ static modem_state_t state_error(modem_status_t * status_handle)
 
     if ((false == status_handle->gsm_network_connected) || (false == status_handle->internet_connected))
     {
-        next_state = STATE_RECONNECT_INTERNET;
+        m_reconnect_retry_count++;
+        if (m_reconnect_retry_count >= INTERNET_RECONNECT_RETRY_COUNT)
+        {
+            m_reconnect_retry_count = 0;
+
+            pppDisconnect();
+
+            // reboot modem to do a full reinitialization
+            lte_gps_hw_reboot();
+
+            
+            if (false == http_work_permission_get_state())
+            {
+                http_work_permission_release();
+            }
+
+            next_state = STATE_CHECK_MODEM;
+        }
+        else
+        {
+            next_state = STATE_RECONNECT_INTERNET;
+        }
     }
 
     DBG_ERR(LTE_GPS_MODEM, "STATE_ERROR...");
@@ -1121,34 +1171,63 @@ static bool lte_module_check_gprs_network_register(uint16_t* network, uint8_t* s
       int get_params[2] = {0};
     
       parse_parameters(result, get_params, &get_count_param);
-      if(get_count_param == 2){
+      if(get_count_param == 2)
+      {
         *network = get_params[0];
         *status = get_params[1];
         ret_val = true;
       }
+      else
+      {
+    	 DBG_WRN(LTE_GPS_MODEM, "Incorrect gprs network params");
+      }
     }
+    else
+    {
+    	DBG_WRN(LTE_GPS_MODEM, "No strstr on gprs network reg");
+    }
+  }
+  else
+  {
+	  DBG_WRN(LTE_GPS_MODEM, "Timeout on gprs network reg check");
   }
   return ret_val;
 }
 
-static bool lte_module_check_attached_to_network(void){
+static bool lte_module_check_attached_to_network(void)
+{
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_CHECK_ATTACH_TO_NETWORK TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR)){
-    if( strstr(result, MODULE_RESPONSE_OK) != NULL ){
-    
-      int get_count_param = 0;
-      int get_params[2] = {0};
+  if (send_response_at_cmd(MODULE_CHECK_ATTACH_TO_NETWORK TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL)
+    {
+        int get_count_param = 0;
+        int get_params[2] = {0};
 
-      parse_parameters(result, get_params, &get_count_param);
+        parse_parameters(result, get_params, &get_count_param);
 
-      if(get_params[0] < GPS_SESSION_ERROR){
-      ret_val = get_params[0];
+        if(get_params[0] < GPS_SESSION_ERROR)
+        {
+            ret_val = get_params[0];
+        }
+        else
+        {
+        	DBG_WRN(LTE_GPS_MODEM, "Incorrect params in check attached to network");
+        }
     }
+    else
+    {
+    	DBG_WRN(LTE_GPS_MODEM, "No strstr in check attached to network");
     }
   }
+  else
+  {
+	  DBG_WRN(LTE_GPS_MODEM, "Timeout occurred when requesting check attached to network");
+  }
+
   return ret_val;
 }
 
