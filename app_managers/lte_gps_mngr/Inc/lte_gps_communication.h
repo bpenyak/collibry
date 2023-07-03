@@ -14,6 +14,8 @@
 #define DEFAULT_BOUDRATE       115200
 #define FAST_BOUDRATE          115200//115200//230400//460800//921600
 
+#define UART_AT_RX_DEFAULT_TIMEOUT   1000
+
 //#define RX_BUFFER_SIZE	       160
 
 typedef enum
@@ -34,7 +36,7 @@ void lte_gps_comm_init(void);
 
 bool usart_send(uint8_t* bArray, int size_bArray);
 uint16_t usart_recv_ppp(uint8_t* bArray, uint16_t maxLength);
-uint16_t usart_recv_at(char *resp_buff, const char *terminator);
+uint16_t usart_recv_at(char *resp_buff, const char *terminator, uint32_t timeout);
 void usart_switch_rx_buf(uart_rx_buf_type_t buf_type);
 void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart);
 void usart_change_boudrate(uint32_t baudrate);

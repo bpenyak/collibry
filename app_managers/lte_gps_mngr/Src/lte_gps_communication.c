@@ -18,7 +18,6 @@
 
 #define UART_TX_TIMEOUT             200
 #define UART_PPP_RX_TIMEOUT         200
-#define UART_AT_RX_TIMEOUT          1000
 #define UART_AT_RX_MIN_DELAY        1
 #define UART_BAUDRATE_CFG_DELAY     20
 
@@ -109,14 +108,17 @@ uint16_t usart_recv_ppp(uint8_t* bArray, uint16_t maxLength)
 	return length;
 }
 
-uint16_t usart_recv_at(char *resp_buff, const char *terminator)
+uint16_t usart_recv_at(char *resp_buff, const char *terminator, uint32_t timeout)
 {
     // TODO: add assert for -> if (resp_buff == NULL)
 
     uint16_t timeout_counter = 0;
     uint16_t recv_data_len = 0;
 
-    while (timeout_counter <  UART_AT_RX_TIMEOUT)
+    // workaround to avoid clearing USART_CR1_RXNEIE by some error
+    HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
+
+    while (timeout_counter < timeout)
     {
         vTaskDelay(UART_AT_RX_MIN_DELAY);
 
@@ -135,7 +137,7 @@ uint16_t usart_recv_at(char *resp_buff, const char *terminator)
         timeout_counter ++;
     }
 
-    if (timeout_counter >= UART_AT_RX_TIMEOUT)
+    if (timeout_counter >= timeout)
     {
         recv_data_len = 0;
     }

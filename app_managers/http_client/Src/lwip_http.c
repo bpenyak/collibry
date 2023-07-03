@@ -231,6 +231,8 @@ static void http_post_send_data_dump(char *ip_addr, char *data_dump_buf)
         return;
     }
 
+    // We don't need any response from web-server now
+#if 0
     memset(response, 0, sizeof(response));
     // MSG_DONTWAIT is temporary workaround to skip recv part since we don't need it yet
     bytes_received = recv(sockfd, response, sizeof(response) - 1, MSG_DONTWAIT);
@@ -242,6 +244,7 @@ static void http_post_send_data_dump(char *ip_addr, char *data_dump_buf)
     {
         DBG_LOG(HTTP_MODULE, "Server Response:\n %s", response);
     }
+#endif
 
     close(sockfd);
 }
@@ -282,8 +285,6 @@ static void httpc_task(void *param)
                 drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
                 drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
             }
-
-            osDelay(REGULAR_MODE_TASK_DELAY);
 #else
             if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
             {
@@ -309,9 +310,9 @@ static void httpc_task(void *param)
                     http_work_permission_release();
                 }
             }
-            osDelay(REGULAR_MODE_TASK_DELAY);
 #endif // HTTP_TEST_MODE   
         }
+        osDelay(REGULAR_MODE_TASK_DELAY);
     }
 }
 
