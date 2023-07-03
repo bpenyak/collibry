@@ -115,6 +115,9 @@ uint16_t usart_recv_at(char *resp_buff, const char *terminator, uint32_t timeout
     uint16_t timeout_counter = 0;
     uint16_t recv_data_len = 0;
 
+    // workaround to avoid clearing USART_CR1_RXNEIE by some error
+    HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
+
     while (timeout_counter < timeout)
     {
         vTaskDelay(UART_AT_RX_MIN_DELAY);

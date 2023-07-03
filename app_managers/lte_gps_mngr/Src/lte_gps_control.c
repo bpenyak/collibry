@@ -1265,7 +1265,7 @@ static bool lte_module_call_internet(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_ATD_CMD_APN_CONNECT TERMINATOR, result, &result_size, MODULE_RESPONSE_CONNECT))
+  if (send_response_at_cmd(MODULE_WRITE_ATD_CMD_APN_CONNECT TERMINATOR, result, &result_size, MODULE_RESPONSE_CONNECT, UART_AT_RX_DEFAULT_TIMEOUT))
   {
     if (strstr(result, MODULE_RESPONSE_CONNECT) != NULL )
     {
@@ -1282,7 +1282,7 @@ static bool lte_module_end_call_internet(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_DISABLE_PPP_INTERNET TERMINATOR, result, &result_size, MODULE_RESPONSE_OK))
+  if (send_response_at_cmd(MODULE_WRITE_DISABLE_PPP_INTERNET TERMINATOR, result, &result_size, MODULE_RESPONSE_OK, UART_AT_RX_DEFAULT_TIMEOUT))
   {
     if (strstr(result, MODULE_RESPONSE_OK) != NULL )
     {
@@ -1299,7 +1299,7 @@ static bool lte_module_internet_is_registered(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_READ_REGISTERED_IN_NETWORK TERMINATOR, result, &result_size, MODULE_RESPONSE_OK))
+  if (send_response_at_cmd(MODULE_READ_REGISTERED_IN_NETWORK TERMINATOR, result, &result_size, MODULE_RESPONSE_OK, UART_AT_RX_DEFAULT_TIMEOUT))
   {
     // TODO: check actual response payload
     if (strstr(result, "+CGDCONT") != NULL)
