@@ -73,7 +73,7 @@ static RV_t otwc_request_hndlr(void)
     status = RV_SUCCESS;
 
     #ifdef OTWC_LOGS_ENABLE
-      DBG_LOG(OTWC_MODULE, "OTWC Request ID: %x, Request data:", otwc_handle.config_data->request_descr.msg_id);
+      DBG_LOG(OTWC_MODULE, "OTWC Request ID: %x, Request data:", (unsigned int)otwc_handle.config_data->request_descr.msg_id);
       for (size_t i = 0; i < otwc_handle.config_data->request_descr.msg_len; i++)
       {
         DBG_LOG(OTWC_MODULE, "[%d]: %x", i, otwc_handle.config_data->request_descr.msg_data[i])

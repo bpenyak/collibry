@@ -8,19 +8,18 @@
 #include "lte_gps_control.h"
 #include "logs.h"
 
-#define LTE_GPS_COM    "LGCM"
+#define LTE_GPS_COM                 "LGCM"
 
-#define TIMEOUT_MS     1000
-#define BUFF_GET_SIZE  2048
+#define TIMEOUT_MS                  1000
+#define BUFF_GET_SIZE               2048
 
-#define PPP_STREAM_BUF_SIZE   2048
-#define AT_STREAM_BUF_SIZE    2048
+#define PPP_STREAM_BUF_SIZE         2048
+#define AT_STREAM_BUF_SIZE          2048
 
-#define UART_TX_TIMEOUT       200
-#define UART_PPP_RX_TIMEOUT   200
-#define UART_AT_RX_TIMEOUT    1000
-#define UART_AT_RX_MIN_DELAY  1
-
+#define UART_TX_TIMEOUT             200
+#define UART_PPP_RX_TIMEOUT         200
+#define UART_AT_RX_MIN_DELAY        1
+#define UART_BAUDRATE_CFG_DELAY     20
 
 
 static uint8_t uart_rx_data;
@@ -109,14 +108,17 @@ uint16_t usart_recv_ppp(uint8_t* bArray, uint16_t maxLength)
 	return length;
 }
 
-uint16_t usart_recv_at(char *resp_buff, const char *terminator)
+uint16_t usart_recv_at(char *resp_buff, const char *terminator, uint32_t timeout)
 {
     // TODO: add assert for -> if (resp_buff == NULL)
 
     uint16_t timeout_counter = 0;
     uint16_t recv_data_len = 0;
 
-    while (timeout_counter <  UART_AT_RX_TIMEOUT)
+    // workaround to avoid clearing USART_CR1_RXNEIE by some error
+    HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
+
+    while (timeout_counter < timeout)
     {
         vTaskDelay(UART_AT_RX_MIN_DELAY);
 
@@ -135,7 +137,7 @@ uint16_t usart_recv_at(char *resp_buff, const char *terminator)
         timeout_counter ++;
     }
 
-    if (timeout_counter >= UART_AT_RX_TIMEOUT)
+    if (timeout_counter >= timeout)
     {
         recv_data_len = 0;
     }
@@ -145,47 +147,46 @@ uint16_t usart_recv_at(char *resp_buff, const char *terminator)
 
 void usart_switch_rx_buf(uart_rx_buf_type_t buf_type)
 {
-		// TODO: add assert to validate buf_type
+    // TODO: add assert to validate buf_type
 
-		uart_rx_buf_type = buf_type;
+    uart_rx_buf_type = buf_type;
 }
 
 void usart_change_boudrate(uint32_t baudrate)
 {
+    osDelay(UART_BAUDRATE_CFG_DELAY);
+    HAL_UART_Abort(&huart2);
+    HAL_UART_AbortTransmit(&huart2);
+    HAL_UART_AbortReceive(&huart2);
+    HAL_UART_Abort_IT(&huart2);
+    HAL_UART_AbortTransmit_IT(&huart2);
+    HAL_UART_DeInit(&huart2);
+    HAL_UART_AbortReceive_IT(&huart2);
 
-	osDelay(20);
-	HAL_UART_Abort(&huart2);
-	HAL_UART_AbortTransmit(&huart2);
-	HAL_UART_AbortReceive(&huart2);
-	HAL_UART_Abort_IT(&huart2);
-	HAL_UART_AbortTransmit_IT(&huart2);
-	HAL_UART_DeInit(&huart2);
-	HAL_UART_AbortReceive_IT(&huart2);
+    osDelay(UART_BAUDRATE_CFG_DELAY);
+    huart2.Init.BaudRate = baudrate;
+    huart2.Instance = USART2;
+    huart2.Init.WordLength = UART_WORDLENGTH_8B;
+    huart2.Init.StopBits = UART_STOPBITS_1;
+    huart2.Init.Parity = UART_PARITY_NONE;
+    huart2.Init.Mode = UART_MODE_TX_RX;
+    huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+    huart2.Init.OverSampling = UART_OVERSAMPLING_16;
+    huart2.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
+    huart2.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
 
-	osDelay(20);
-	huart2.Init.BaudRate = baudrate;
-	huart2.Instance = USART2;
-	huart2.Init.WordLength = UART_WORDLENGTH_8B;
-	huart2.Init.StopBits = UART_STOPBITS_1;
-	huart2.Init.Parity = UART_PARITY_NONE;
-	huart2.Init.Mode = UART_MODE_TX_RX;
-	huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-	huart2.Init.OverSampling = UART_OVERSAMPLING_16;
-	huart2.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
-	huart2.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
+    osDelay(UART_BAUDRATE_CFG_DELAY);
+    if (HAL_UART_Init(&huart2) != HAL_OK)
+    {
+        Error_Handler();
+    }
 
-	osDelay(20);
-	if (HAL_UART_Init(&huart2) != HAL_OK)
-	{
-		Error_Handler();
-	}
-
-	osDelay(20);
-	if (HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1) != HAL_OK) {
-		Error_Handler();
-	}
-
+    osDelay(UART_BAUDRATE_CFG_DELAY);
+    if (HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1) != HAL_OK) {
+        Error_Handler();
+    }
 }
+
 #if 0
 // There is no need in these functions anymore
 HAL_StatusTypeDef get_at_answer(char *resp_buff, uint16_t *resp_buff_size)

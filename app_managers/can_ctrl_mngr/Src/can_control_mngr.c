@@ -273,6 +273,15 @@ static RV_t can_setting_init(void)
   .frequency_ms = 2000,
   };
 
+  can_slot_settings_t can_slot_settings_13 = {
+   .can_id = CAN_2,
+   .msg_id = 0x228,
+   .start_bit = 0,
+   .stop_bit = 63,
+   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+   .frequency_ms = 1000,
+   };
+
 // TODO: add init settings from FLASH memory
 //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_otw);
 //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
@@ -288,6 +297,7 @@ status |= can_ctrl_set_settings_to_slot(can_slot_settings_9);
 status |= can_ctrl_set_settings_to_slot(can_slot_settings_10);
 status |= can_ctrl_set_settings_to_slot(can_slot_settings_11);
 status |= can_ctrl_set_settings_to_slot(can_slot_settings_12);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_13);
 //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_13);
   return status;
 }

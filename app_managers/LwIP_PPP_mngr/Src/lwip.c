@@ -19,6 +19,7 @@
 #endif /* MDK ARM Compiler */
 
 /* USER CODE BEGIN 0 */
+#include <string.h>
 #include "usart.h"
 #include "pppos.h"
 #include "sio.h"
@@ -34,6 +35,10 @@
 #undef  USE_HAL_ETH_REGISTER_CALLBACKS
 #define USE_HAL_ETH_REGISTER_CALLBACKS 1U
 #endif
+
+#define PPP_TASK_STACK_SIZE            (1024 * 4)
+#define PPP_CONNECT_RERTY_COUNT        (40)
+#define PPP_CONNECT_RERTY_DELAY        (500)
 
 static ppp_pcb *ppp;
 struct netif pppos_netif;
@@ -52,16 +57,6 @@ bool state_data_mode = 0;
 static TaskHandle_t ppp_task_handle = NULL;
 static TaskHandle_t tcp_task_Handle = NULL;
 osThreadId_t pppTaskHandle;
-
-void suspend_lwip_task(void){
-  vTaskSuspend(tcp_task_Handle);
-  vTaskSuspend(ppp_task_handle);
-}
-
-void resume_lwip_task(void){
-  vTaskResume(ppp_task_handle);
-  vTaskResume(tcp_task_Handle);
-}
 
 void send_sys_thread_handle(osThreadId_t sys_thread_id){
   tcp_task_Handle = (TaskHandle_t)sys_thread_id;
@@ -97,7 +92,9 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
 {
   struct netif *pppif = ppp_netif(pcb);
   LWIP_UNUSED_ARG(ctx);
+  
   ppp_connect_state = err_code;
+  
   switch(err_code)
   {
     case PPPERR_NONE:               /* No error. */
@@ -110,58 +107,61 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
       ppp_set_usepeerdns(pcb, 1);
 
       setup_static_dns_servers();
+
+      http_client_task_resume();
     }
     break;
 
     case PPPERR_PARAM:             /* Invalid parameter. */
-      printf("ppp_link_status_cb: PPPERR_PARAM\r\n");
+        printf("ppp_link_status_cb: PPPERR_PARAM\r\n");
         break;
 
     case PPPERR_OPEN:              /* Unable to open PPP session. */
-      printf("ppp_link_status_cb: PPPERR_OPEN\r\n");
+        printf("ppp_link_status_cb: PPPERR_OPEN\r\n");
         break;
 
     case PPPERR_DEVICE:            /* Invalid I/O device for PPP. */
-      printf("ppp_link_status_cb: PPPERR_DEVICE\r\n");
+        printf("ppp_link_status_cb: PPPERR_DEVICE\r\n");
         break;
 
     case PPPERR_ALLOC:             /* Unable to allocate resources. */
-      printf("ppp_link_status_cb: PPPERR_ALLOC\r\n");
+        printf("ppp_link_status_cb: PPPERR_ALLOC\r\n");
         break;
 
     case PPPERR_USER:              /* User interrupt. */
-      printf("ppp_link_status_cb: PPPERR_USER\r\n");
+        printf("ppp_link_status_cb: PPPERR_USER\r\n");
         break;
 
     case PPPERR_CONNECT:           /* Connection lost. */
-      printf("ppp_link_status_cb: PPPERR_CONNECT\r\n");
+        printf("ppp_link_status_cb: PPPERR_CONNECT\r\n");
         break;
 
     case PPPERR_AUTHFAIL:          /* Failed authentication challenge. */
-      printf("ppp_link_status_cb: PPPERR_AUTHFAIL\r\n");
+        printf("ppp_link_status_cb: PPPERR_AUTHFAIL\r\n");
         break;
 
     case PPPERR_PROTOCOL:          /* Failed to meet protocol. */
-      printf("ppp_link_status_cb: PPPERR_PROTOCOL\r\n");
+        printf("ppp_link_status_cb: PPPERR_PROTOCOL\r\n");
         break;
 
     case PPPERR_PEERDEAD:          /* Connection timeout. */
-      printf("ppp_link_status_cb: PPPERR_PEERDEAD\r\n");
+        printf("ppp_link_status_cb: PPPERR_PEERDEAD\r\n");
         break;
 
     case PPPERR_IDLETIMEOUT:       /* Idle Timeout. */
-      printf("ppp_link_status_cb: PPPERR_IDLETIMEOUT\r\n");
+        printf("ppp_link_status_cb: PPPERR_IDLETIMEOUT\r\n");
         break;
 
     case PPPERR_CONNECTTIME:       /* PPPERR_CONNECTTIME. */
-      printf("ppp_link_status_cb: PPPERR_CONNECTTIME\r\n");
+        printf("ppp_link_status_cb: PPPERR_CONNECTTIME\r\n");
         break;
 
     case PPPERR_LOOPBACK:          /* Connection timeout. */
       printf("ppp_link_status_cb: PPPERR_LOOPBACK\r\n");
         break;
+    
     default:
-      printf("ppp_link_status_cb: unknown errCode %d\n", err_code);
+        printf("ppp_link_status_cb: unknown errCode %d\n", err_code);
         break;
   }
 }
@@ -196,20 +196,21 @@ void pppConnect(void)
   ppp = pppos_create(&pppos_netif, ppp_output_cb, ppp_link_status_cb, NULL);
   ppp_set_default(ppp);
 
-  xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", 1024*4, NULL, osPriorityLow, &ppp_task_handle ); //128*20
+  xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", PPP_TASK_STACK_SIZE, NULL, osPriorityLow, &ppp_task_handle ); //128*20
 
   printf("Create PPP_GET_TASK_NAME\r\n");
 
-  err_t err = ppp_connect(ppp,0);
+  err_t err = ppp_connect(ppp, 0);
   if (err == ERR_ALREADY)
   {
     printf("Connected successfully\r\n");
   }
 
-  for(int i=0;i<40;i++)
+  for(int i = 0; i < PPP_CONNECT_RERTY_COUNT; i++)
   {
-    osDelay(500); //500
-    if (ppp->phase >= PPP_PHASE_RUNNING){
+    osDelay(PPP_CONNECT_RERTY_DELAY);
+    if (ppp->phase >= PPP_PHASE_RUNNING)
+    {
       break;
     }  
   }
@@ -254,18 +255,27 @@ void Error_Handler(void);
 /* USER CODE END 1 */
 
 /* USER CODE BEGIN 2 */
-void pppDisconnect(void){
-
-  //netif_set_down(&gnetif);
+void pppDisconnect(void)
+{
   ppp_close(ppp, 0);
-  ppp_free(ppp);
-  
-  if( ppp_task_handle != NULL )
+
+  for(int i = 0; i < PPP_CONNECT_RERTY_COUNT; i++)
   {
-    vTaskDelete( ppp_task_handle );
+    osDelay(PPP_CONNECT_RERTY_DELAY);
+    if (ppp->phase == PPP_PHASE_DEAD)
+    {
+      break;
+    }  
   }
   
-  //netif_remove(&gnetif);
+  ppp_free(ppp);
+  
+  memset(&pppos_netif, 0, sizeof(pppos_netif));
+  
+  if (ppp_task_handle != NULL)
+  {
+    vTaskDelete(ppp_task_handle);
+  }
 }
 /* USER CODE END 2 */
 
@@ -304,6 +314,7 @@ void MX_LWIP_Init(void)
 
 /* USER CODE BEGIN 3 */
   printf("Start pppConnect() \r\n");
+  
   pppConnect();  
 /* USER CODE END 3 */
 }
