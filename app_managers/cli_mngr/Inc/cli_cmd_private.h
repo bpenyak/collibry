@@ -27,6 +27,9 @@
 /******************************************************************************/
 // BSP LED
 int cli_led(int argc, char **argv);
+int cli_sys_reset(int argc, char **argv);
+int cli_sys_nop(int argc, char **argv);
+int cli_can_dataslot_filter(int argc, char **argv);
 
 
 #endif //CLI_CMD_PRIVATE_H

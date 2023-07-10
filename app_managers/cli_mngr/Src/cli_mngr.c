@@ -42,7 +42,7 @@ static const cli_cmd_t * cli_find_by_name(const char *name);
 void usb_cdc_write_str(const char *str)
 {
   HAL_UART_Transmit_IT(&huart3, str, strlen (str));
-  osDelay (1);
+  osDelay (10);
 }
 
 void cli_init(const cli_cmd_t *cmd, size_t count)

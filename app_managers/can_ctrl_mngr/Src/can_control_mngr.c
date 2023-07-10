@@ -619,6 +619,25 @@ RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings)
   return status;
 }
 
+RV_t can_ctrl_set_settings_to_slot_for_number(uint16_t slot_number, can_slot_settings_t datasettings)
+{
+  RV_t status = RV_FAILURE;
+  int32_t empty_slot = -1;
+
+  if (slot_number < CAN_CTRL_SLOT_LENGH)
+  {  
+    if (RV_SUCCESS == can_slot_setting_validator(datasettings))
+    {
+        memcpy(&can_slot_setting[slot_number], &datasettings, sizeof(can_slot_settings_t));
+        can_slot_setting[slot_number].is_init = true;
+        status = RV_SUCCESS;
+    }
+  }
+
+  return status;
+}
+
+
 RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
 {
   RV_t status = RV_FAILURE;
