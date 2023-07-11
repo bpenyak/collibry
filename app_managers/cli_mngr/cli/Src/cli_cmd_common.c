@@ -135,7 +135,7 @@ int cli_can_dataslot_filter(int argc, char **argv)
         cli_printf("CAN slot setting number incorrect \n");
       }
     }
-  }else if(!strcmp(argv[0], "GET"))
+  } else if(!strcmp(argv[0], "GET"))
   {
     if(2 == argc) 
     { //should be 2 parameters in cmd
@@ -163,6 +163,17 @@ int cli_can_dataslot_filter(int argc, char **argv)
       {
         cli_printf("CAN slot setting number incorrect \n");
       }
+    }
+  }
+  else if (!strcmp(argv[0], "ERASE_ALL"))
+  {
+    if(1 == argc) 
+    {
+      can_ctrl_delete_all_settings_from_slots();
+      cli_printf("All CAN slot setting erased\n");
+    }else
+    {
+      cli_printf("CAN slot setting command incorrect argument\n");
     }
   }
   else 
