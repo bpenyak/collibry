@@ -745,3 +745,15 @@ RV_t can_ctrl_deinit(void)
    
   return status;
 }
+
+RV_t can_ctrl_get_settings_from_slot(uint16_t slot_number, can_slot_settings_t *datasettings)
+{
+  RV_t status = RV_FAILURE;
+
+  if (can_slot_setting[slot_number].is_init)
+  {
+    memcpy(datasettings, &can_slot_setting[slot_number], sizeof(can_slot_settings_t));
+    status = RV_SUCCESS;
+  }
+  return status;
+}

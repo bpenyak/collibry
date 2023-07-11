@@ -30,6 +30,12 @@ int cli_led(int argc, char **argv);
 int cli_sys_reset(int argc, char **argv);
 int cli_sys_nop(int argc, char **argv);
 int cli_can_dataslot_filter(int argc, char **argv);
-
+int cli_can_set_speed(int argc, char **argv);
+int cli_sim_pin_set(int argc, char **argv);
+int cli_gps_coll_freq(int argc, char **argv);
+int cli_apn_set(int argc, char **argv);
+int cli_internet_number_set(int argc, char **argv);
+int cli_device_id_set(int argc, char **argv);
+int cli_get_data_record(int argc, char **argv);
 
 #endif //CLI_CMD_PRIVATE_H

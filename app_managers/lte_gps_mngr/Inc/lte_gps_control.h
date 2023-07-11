@@ -56,7 +56,7 @@
 #define MODULE_WRITE_DISABLE_ECHO      "ATE0" // Disable echo mode
 #define MODULE_WRITE_ENABLE_ECHO       "ATE1" // Enable echo mode
 #define MODULE_WRITE_ENABLE_DTR        "AT&D1" // Enable DTR feature
-#define MODULE_WRITE_AT_CMD_PIN        "AT+CPIN=%d"
+#define MODULE_WRITE_AT_CMD_PIN        "AT+CPIN=%s"
 #define MODULE_WRITE_AT_CMD_CREG       "AT+CREG="
 #define MODULE_WRITE_AT_CMD_CGREG      "AT+CGREG="
 #define MODULE_WRITE_AT_CMD_CGPS       "AT+CGPS="
@@ -93,13 +93,14 @@
 #define MODULE_RESPONSE_STATE_WAIT_PIN2   "SIM PIN2" //ME is waiting SIM PIN2 to be given
 #define MODULE_RESPONSE_STATE_WAIT_PUK2    "SIM PUK2" //ME is waiting SIM PUK2 to be givenPH-NET PIN – ME is waiting network personalization
 
-#define MODULE_WRITE_UNLOCK_PIN_CODE   "AT+CLCK=\"SC\",0,\"%d\""
+#define MODULE_WRITE_UNLOCK_PIN_CODE   "AT+CLCK=\"SC\",0,\"%s\""
 
+#define MODULE_SIM_NUMBER_LEN     4
 #define MODULE_WRITE_PIN    			TM_SIM_CARD_PIN
-#define MODULE_WRITE_PUK 	  			1234
-#define MODULE_WRITE_PHSIM_PIN  		1234
-#define MODULE_WRITE_PIN2   			1234
-#define MODULE_WRITE_PUK2  				1234
+#define MODULE_WRITE_PUK 	  			"1234"
+#define MODULE_WRITE_PHSIM_PIN  	"1234"
+#define MODULE_WRITE_PIN2   			"1234"
+#define MODULE_WRITE_PUK2  				"1234"
 
 /********* Default value ************/
 #define MODULE_DEFAULT_VALUE_CMD_CSQ      "+CSQ: 20,0"

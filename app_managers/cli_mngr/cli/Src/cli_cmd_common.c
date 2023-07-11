@@ -1,7 +1,21 @@
 #include "cli_cmd_private.h"
 #include "usart.h"
 #include "can_control_mngr.h"
+#include "can.h"
+#include "lte_gps_control.h"
+#include "drs.h"
 
+/******************************************************************************/ 
+/*                          PRIVATE FUNCTIONS                                  */ 
+/******************************************************************************/
+bool isNumeric(const char* s){
+    while(*s){
+        if(*s < '0' || *s > '9')
+            return false;
+        ++s;
+    }
+    return true;
+}
 /******************************************************************************/ 
 /*                          PUBLIC FUNCTIONS                                  */ 
 /******************************************************************************/
@@ -102,7 +116,7 @@ int cli_can_dataslot_filter(int argc, char **argv)
   } else if(!strcmp(argv[0], "ERASE")) 
   {
     if(2 == argc) 
-    { //should be 3 parameters in cmd
+    { //should be 2 parameters in cmd
       int16_t slot_nm = atoi(argv[1]);
       if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
       {
@@ -121,6 +135,136 @@ int cli_can_dataslot_filter(int argc, char **argv)
         cli_printf("CAN slot setting number incorrect \n");
       }
     }
+  }else if(!strcmp(argv[0], "GET"))
+  {
+    if(2 == argc) 
+    { //should be 2 parameters in cmd
+      int16_t slot_nm = atoi(argv[1]);
+      if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
+      {
+        status = can_ctrl_get_settings_from_slot((uint16_t)slot_nm, &datasettings);
+        if(RV_SUCCESS == status)
+        {
+          cli_printf("CAN slot setting %d is setted: \n", slot_nm);
+          cli_printf("Slot number: %d \n", slot_nm);
+          cli_printf("CAN_ID: %d \n", datasettings.can_id);
+          cli_printf("Message ID: %X \n", datasettings.msg_id);
+          cli_printf("Start bit: %d \n", datasettings.start_bit);
+          cli_printf("Stop bit: %d \n", datasettings.stop_bit);
+          cli_printf("Collections type: %d \n", datasettings.collection_type);
+          cli_printf("Collections frequency: %d \n", datasettings.frequency_ms);
+        }
+        else
+        {
+          cli_printf("CAN slot get setting error \n");
+        }
+      }
+      else
+      {
+        cli_printf("CAN slot setting number incorrect \n");
+      }
+    }
+  }
+  else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+int cli_can_set_speed(int argc, char **argv)
+{
+  can_settings_t can_setting = {0};
+  uint16_t can_speed = 0;
+  uint16_t t1 = strtol(argv[0], NULL, 10);
+  uint16_t t2 = strtol(argv[1], NULL, 10);
+  
+  if(3 == argc) 
+  { //should be 3 parameters in cmd
+    if(!strcmp(argv[0], "SET")) 
+    {
+      can_setting.can_id = (can_number_t)strtol(argv[1], NULL, 10);
+      if ((can_setting.can_id > CAN_UNDEF) && (can_setting.can_id < CAN_MAX_VAL))
+      {
+        can_setting.can_speed = (uint16_t)strtol(argv[2], NULL, 10);
+        if (RV_SUCCESS == can_check_speed_setting(can_setting.can_speed))
+        {
+          set_msg_to_queue(get_canSpeedQueueHandler(), &can_setting, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
+        }
+        else
+        {
+          cli_printf("CAN speed incorrect \n");
+        }
+      }
+      else
+      {
+        cli_printf("CAN number incorrect \n");
+      }
+    }
+  } 
+  else if (2 == argc)
+  {
+    if(!strcmp(argv[0], "GET")) 
+    {
+      can_setting.can_id = (can_number_t)strtol(argv[1], NULL, 10);
+      if ((can_setting.can_id > CAN_UNDEF) && (can_setting.can_id < CAN_MAX_VAL))
+      {
+        // TODO: get current CAN speed
+      }
+      else
+      {
+        cli_printf("CAN number incorrect \n");
+      }
+    }
+  }
+  else
+  {
+    return -1;
+  }
+  
+	return 0;
+}
+
+int cli_sim_pin_set(int argc, char **argv)
+{
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(2 == argc) 
+    { 
+      // should be 2 parameters in cmd
+      // check PIN to correct lenght
+      if (MODULE_SIM_NUMBER_LEN == strlen(argv[1]))
+      {
+        // check string to the digits
+        if (isNumeric(argv[1])) 
+        {
+          // TODO: change PIN code in memory
+        }
+        else
+        {
+          cli_printf("PIN number has a symbols \n");
+        }
+      }
+      else
+      {
+        cli_printf("PIN number number incorrect lenght \n");
+      }
+    }
+    else
+    {
+      cli_printf("SCP SET command: argument incorrect \n");
+    }
+  } else if(!strcmp(argv[0], "GET")) 
+  {
+    if(1 == argc) 
+    { 
+      //should be 1 parameters in cmd
+      //TODO: GET PIN code from memory
+    }
+    else
+    {
+      cli_printf("SCP GET command: argument incorrect \n");
+    }
   }else 
   {
     return -1;
@@ -128,3 +272,193 @@ int cli_can_dataslot_filter(int argc, char **argv)
 	return 0;
 }
 
+int cli_gps_coll_freq(int argc, char **argv)
+{
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(2 == argc) 
+    { 
+      // should be 2 parameters in cmd
+      // TODO: set GPS freq to memory
+    }
+    else
+    {
+      cli_printf("CGC SET command: argument incorrect \n");
+    }
+  } else if(!strcmp(argv[0], "GET")) 
+  {
+    if(1 == argc) 
+    { 
+      //should be 1 parameters in cmd
+      //TODO: GET Freq from memory
+    }
+    else
+    {
+      cli_printf("CGC GET command: argument incorrect \n");
+    }
+  }else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+int cli_apn_set(int argc, char **argv)
+{
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(2 == argc) 
+    { 
+      // should be 2 parameters in cmd
+      // TODO: set apn to memory
+    }
+    else
+    {
+      cli_printf("APN SET command: argument incorrect \n");
+    }
+  } else if(!strcmp(argv[0], "GET")) 
+  {
+    if(1 == argc) 
+    { 
+      //should be 1 parameters in cmd
+      //TODO: GET apn from memory
+    }
+    else
+    {
+      cli_printf("APN GET command: argument incorrect \n");
+    }
+  }else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+int cli_internet_number_set(int argc, char **argv)
+{
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(2 == argc) 
+    { 
+      // should be 2 parameters in cmd
+      // TODO: set internet number to memory
+    }
+    else
+    {
+      cli_printf("CIN SET command: argument incorrect \n");
+    }
+  } else if(!strcmp(argv[0], "GET")) 
+  {
+    if(1 == argc) 
+    { 
+      //should be 1 parameters in cmd
+      //TODO: GET internet number from memory
+    }
+    else
+    {
+      cli_printf("CIN GET command: argument incorrect \n");
+    }
+  }else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+int cli_device_id_set(int argc, char **argv)
+{
+  uint16_t device_id = 0;
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(2 == argc) 
+    { 
+      // should be 2 parameters in cmd
+      device_id = strtol(argv[1], NULL, 16);
+      // TODO: set device ID to memory
+    }
+    else
+    {
+      cli_printf("DID SET command: argument incorrect \n");
+    }
+  } else if(!strcmp(argv[0], "GET")) 
+  {
+    if(1 == argc) 
+    { 
+      //should be 1 parameters in cmd
+      //TODO: GET device ID from memory
+    }
+    else
+    {
+      cli_printf("DID GET command: argument incorrect \n");
+    }
+  }else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+
+int cli_get_data_record(int argc, char **argv)
+{
+  RV_t status = RV_FAILURE;
+  data_record_t data_record = {0};
+  char tmp_buf[DRS_TEMP_DUMP_BUFFER_SIZE] = {0};
+
+  if(2 == argc) 
+  { 
+    //should be 1 parameters in cmd
+    status = drs_get_data_record(strtol(argv[0], NULL, 10), &data_record, strtol(argv[1], NULL, 10));
+    if (RV_SUCCESS == status)
+    {
+      switch (data_record.record_type)
+      {
+      case DATA_REC_RD_TYPE_CAN:
+        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td=0;\r\n", (unsigned int)data_record.payload.can.slot_id,
+                                                                                                                      (unsigned int)data_record.payload.can.can_id,
+                                                                                                                      (unsigned int)data_record.payload.can.msg_id,
+                                                                                                                      (unsigned int)data_record.payload.can.data[0],
+                                                                                                                      (unsigned int)data_record.payload.can.data[1],
+                                                                                                                      (unsigned int)data_record.payload.can.data[2],
+                                                                                                                      (unsigned int)data_record.payload.can.data[3],
+                                                                                                                      (unsigned int)data_record.payload.can.data[4],
+                                                                                                                      (unsigned int)data_record.payload.can.data[5],
+                                                                                                                      (unsigned int)data_record.payload.can.data[6],
+                                                                                                                      (unsigned int)data_record.payload.can.data[7]);
+        cli_printf("GDR data:\n %s \n:", tmp_buf);                                                                                                             
+        break;
+
+      case DATA_REC_RD_TYPE_GPS:
+        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=0;\r\n",  data_record.payload.gps.latitude,
+                                                                                                data_record.payload.gps.longtitude,
+                                                                                                data_record.payload.gps.altitude,
+                                                                                                data_record.payload.gps.speed,
+                                                                                                data_record.payload.gps.course);
+        cli_printf("GDR data:\n %s \n:", tmp_buf);                                                                                        
+        break;
+
+      case DATA_REC_RD_TYPE_GPIO:
+        /* code */
+        break;    
+
+      case DATA_REC_RD_TYPE_ADC:
+        /* code */
+        break; 
+
+      default:
+        cli_printf("GDR command: datatype incorrect \n");
+        break;
+      }
+    }
+    else
+    {
+      cli_printf("GDR get data from %d slot error \n", strtol(argv[0], NULL, 10));
+    }
+  }
+  else
+  {
+    cli_printf("GDR command: argument incorrect \n");
+    return -1;
+  }
+	return 0;
+}

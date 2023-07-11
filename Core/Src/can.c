@@ -28,19 +28,19 @@
 static RV_t can_queue_init(void);
 static void can_queue_deinit(void);
 static can_speed_settings_t can_speed_settings[CAN_SPEED_MAX_VAL] = {
-        CAN_SPEED_SETTINGS_INIT(120, CAN_BS1_4TQ, CAN_BS2_4TQ), //50kb
-        CAN_SPEED_SETTINGS_INIT(75, CAN_BS1_4TQ, CAN_BS2_4TQ),  //80kb
-        CAN_SPEED_SETTINGS_INIT(60, CAN_BS1_4TQ, CAN_BS2_4TQ),  //100kb
-        CAN_SPEED_SETTINGS_INIT(48, CAN_BS1_4TQ, CAN_BS2_4TQ),  //125kb
-        CAN_SPEED_SETTINGS_INIT(40, CAN_BS1_4TQ, CAN_BS2_4TQ),  //150kb
-        CAN_SPEED_SETTINGS_INIT(103, CAN_BS1_1TQ, CAN_BS2_1TQ), //175kb 	//  174757kbps - need to testing
-        CAN_SPEED_SETTINGS_INIT(30, CAN_BS1_4TQ, CAN_BS2_4TQ),  //200kb
-        CAN_SPEED_SETTINGS_INIT(30, CAN_BS1_3TQ, CAN_BS2_4TQ),  //225kb
-        CAN_SPEED_SETTINGS_INIT(24, CAN_BS1_4TQ, CAN_BS2_4TQ),  //250kb
-        CAN_SPEED_SETTINGS_INIT(49, CAN_BS1_1TQ, CAN_BS2_2TQ),  //275kb   //  275510kbps - need to testing
-        CAN_SPEED_SETTINGS_INIT(20, CAN_BS1_4TQ, CAN_BS2_4TQ),  //300kb
-        CAN_SPEED_SETTINGS_INIT(12, CAN_BS1_4TQ, CAN_BS2_4TQ),  //500kb
-        CAN_SPEED_SETTINGS_INIT(6, CAN_BS1_4TQ, CAN_BS2_4TQ),   //1000kb
+        CAN_SPEED_SETTINGS_INIT(50, 120, CAN_BS1_4TQ, CAN_BS2_4TQ), //50kb
+        CAN_SPEED_SETTINGS_INIT(80, 75, CAN_BS1_4TQ, CAN_BS2_4TQ),  //80kb
+        CAN_SPEED_SETTINGS_INIT(100, 60, CAN_BS1_4TQ, CAN_BS2_4TQ),  //100kb
+        CAN_SPEED_SETTINGS_INIT(125, 48, CAN_BS1_4TQ, CAN_BS2_4TQ),  //125kb
+        CAN_SPEED_SETTINGS_INIT(150, 40, CAN_BS1_4TQ, CAN_BS2_4TQ),  //150kb
+        CAN_SPEED_SETTINGS_INIT(175, 103, CAN_BS1_1TQ, CAN_BS2_1TQ), //175kb 	//  174757kbps - need to testing
+        CAN_SPEED_SETTINGS_INIT(200, 30, CAN_BS1_4TQ, CAN_BS2_4TQ),  //200kb
+        CAN_SPEED_SETTINGS_INIT(225, 30, CAN_BS1_3TQ, CAN_BS2_4TQ),  //225kb
+        CAN_SPEED_SETTINGS_INIT(250, 24, CAN_BS1_4TQ, CAN_BS2_4TQ),  //250kb
+        CAN_SPEED_SETTINGS_INIT(275, 49, CAN_BS1_1TQ, CAN_BS2_2TQ),  //275kb   //  275510kbps - need to testing
+        CAN_SPEED_SETTINGS_INIT(300, 20, CAN_BS1_4TQ, CAN_BS2_4TQ),  //300kb
+        CAN_SPEED_SETTINGS_INIT(500, 12, CAN_BS1_4TQ, CAN_BS2_4TQ),  //500kb
+        CAN_SPEED_SETTINGS_INIT(1000, 6, CAN_BS1_4TQ, CAN_BS2_4TQ),   //1000kb
 };
 
 /* end define functions prototypes*/
@@ -604,13 +604,29 @@ RV_t can_set_speed(can_settings_t can_setting)
   switch (can_setting.can_id)
   {
   case CAN_1:
-    status = HAL_CAN_DeInit(&hcan1);
-    can_1_init_with_speed(can_speed_settings[can_setting.speed_seting]);
+    HAL_CAN_DeInit(&hcan1);
+    for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
+    {
+      if (can_speed_settings[i].speed == can_setting.can_speed)
+      {
+        can_1_init_with_speed(can_speed_settings[i]);
+        status = RV_SUCCESS;
+        break;
+      }
+    }
     break;
 
   case CAN_2:
-    status = HAL_CAN_DeInit(&hcan2);
-    can_2_init_with_speed(can_speed_settings[can_setting.speed_seting]);
+    HAL_CAN_DeInit(&hcan2);
+    for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
+    {
+      if (can_speed_settings[i].speed == can_setting.can_speed)
+      {
+        can_2_init_with_speed(can_speed_settings[i]);
+        status = RV_SUCCESS;
+        break;
+      }
+    }
     break;
 
   default:
@@ -621,4 +637,18 @@ RV_t can_set_speed(can_settings_t can_setting)
   return status;
 }
 
+RV_t can_check_speed_setting(uint16_t can_speed)
+{
+  RV_t status = RV_FAILURE;
+
+  for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
+  {
+    if (can_speed_settings[i].speed == can_speed)
+    {
+      status = RV_SUCCESS;
+      break;
+    }
+  }
+  return status;
+}
 /* USER CODE END 1 */

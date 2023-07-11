@@ -5,7 +5,6 @@
 #define DRS_TASK_DELAY                  1
 #define DRS_CIRC_BUFFER_SIZE            500
 #define DRS_DUMP_BUFFER_SIZE            4096
-#define DRS_TEMP_DUMP_BUFFER_SIZE       100
 
 #define DRS_TEST_RECORDS_TO_DUMP_COUNT  50
 
@@ -437,3 +436,20 @@ static bool circular_buf_full(cbuf_handle_t me)
 	return me->full;
 }
 #endif
+
+RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag)
+{
+  RV_t status = RV_FAILURE;
+  cbuf_handle_t cbuf = circular_buf_get_handle();
+
+  if (circular_buf_size(cbuf) >= data_record_num)
+  {
+    memcpy(data_record, &cbuf->buffer[data_record_num] ,sizeof(data_record_t));
+    status = RV_SUCCESS;
+    if (erase_flag)
+    {
+      memset(&cbuf->buffer[data_record_num], 0, sizeof(data_record_t));
+    }
+  }
+  return status;
+}

@@ -1032,7 +1032,7 @@ static bool lte_module_enter_PIN_code(void)
       {
         if ( strstr(result, MODULE_RESPONSE_OK) != NULL )
         {
-          DBG_LOG(LTE_GPS_MODEM, "PIN CODE IS OK - %d", MODULE_WRITE_PIN);
+          DBG_LOG(LTE_GPS_MODEM, "PIN CODE IS OK - %s", MODULE_WRITE_PIN);
 #if UNLOK_PIN_SIM          
           memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
           sprintf(write_cmd, MODULE_WRITE_UNLOCK_PIN_CODE TERMINATOR, MODULE_WRITE_PIN);
@@ -1053,7 +1053,7 @@ static bool lte_module_enter_PIN_code(void)
         }
         else
         {
-          DBG_ERR(LTE_GPS_MODEM, "PIN CODE IS ERROR - %d", MODULE_WRITE_PIN);
+          DBG_ERR(LTE_GPS_MODEM, "PIN CODE IS ERROR - %s", MODULE_WRITE_PIN);
           ret_val = false;
         }
       }
