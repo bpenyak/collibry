@@ -30,6 +30,8 @@
 
 #include "can_control_mngr.h"
 #include "can_comm_otwc.h"
+#include "qspi_mngr.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -149,6 +151,7 @@ void StartDefaultTask(void *argument)
     {
       is_send = true;
       otwc_requested_data(0);
+      test_queue();
     }
   }
   /* USER CODE END StartDefaultTask */
