@@ -1029,16 +1029,16 @@ static bool lte_module_enter_PIN_code(void)
     else if (strstr(result, MODULE_RESPONSE_STATE_WAIT_PIN) != NULL )
     {
       //send PIN code
-      sprintf(write_cmd, MODULE_WRITE_AT_CMD_PIN TERMINATOR, MODULE_WRITE_PIN);
+      sprintf(write_cmd, MODULE_WRITE_AT_CMD_PIN TERMINATOR, sim_code);
 
       if (send_response_at_cmd(write_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
       {
         if ( strstr(result, MODULE_RESPONSE_OK) != NULL )
         {
-          DBG_LOG(LTE_GPS_MODEM, "PIN CODE IS OK - %s", MODULE_WRITE_PIN);
+          DBG_LOG(LTE_GPS_MODEM, "PIN CODE IS OK - %s", sim_code);
 #if UNLOK_PIN_SIM          
           memset(write_cmd,'\0', MAX_MESSAGE_LENGTH);
-          sprintf(write_cmd, MODULE_WRITE_UNLOCK_PIN_CODE TERMINATOR, MODULE_WRITE_PIN);
+          sprintf(write_cmd, MODULE_WRITE_UNLOCK_PIN_CODE TERMINATOR, sim_code);
           if (send_response_at_cmd(write_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
           {
             if (strstr(result, MODULE_RESPONSE_OK) != NULL )
@@ -1056,7 +1056,7 @@ static bool lte_module_enter_PIN_code(void)
         }
         else
         {
-          DBG_ERR(LTE_GPS_MODEM, "PIN CODE IS ERROR - %s", MODULE_WRITE_PIN);
+          DBG_ERR(LTE_GPS_MODEM, "PIN CODE IS ERROR - %s", sim_code);
           ret_val = false;
         }
       }

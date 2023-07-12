@@ -226,6 +226,7 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     data_record_t first_data_record;
     data_record_t next_data_record;
     cbuf_handle_t cbuf = circular_buf_get_handle();
+    uint16_t dev_id = 0;
 
     // Clear buf to be sure that we don't have any artefacts
     memset(buf, 0, buf_size);
@@ -233,7 +234,9 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     // Get first data record to know the very first timestamp
     circular_buf_get(cbuf, &first_data_record);
 
-    snprintf(buf, DRS_DUMP_BUFFER_SIZE, "dev=%X;\r\nfw=%X.%X.%X;\r\ntxn=%X;\r\nSTART;\r\nlogt=%X;\r\n", TM_DEVICE_ID,
+    get_device_id(&dev_id);
+
+    snprintf(buf, DRS_DUMP_BUFFER_SIZE, "dev=%X;\r\nfw=%X.%X.%X;\r\ntxn=%X;\r\nSTART;\r\nlogt=%X;\r\n", dev_id,
                                                                                                         TM_FW_VERSION_MAJOR,
                                                                                                         TM_FW_VERSION_MINOR,
                                                                                                         TM_FW_VERSION_BUILD,
