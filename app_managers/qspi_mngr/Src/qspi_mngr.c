@@ -1,6 +1,7 @@
 #include "qspi_mngr.h"
 #include "string.h"
 #include "semphr.h"
+#include "flash_common.h"
 
 static void qspi_queue_deinit(void);
 static RV_t qspi_queue_init(void);

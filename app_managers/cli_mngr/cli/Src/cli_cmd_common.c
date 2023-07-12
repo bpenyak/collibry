@@ -1,3 +1,4 @@
+
 #include "cli_cmd_private.h"
 #include "usart.h"
 #include "can_control_mngr.h"
@@ -187,8 +188,6 @@ int cli_can_set_speed(int argc, char **argv)
 {
   can_settings_t can_setting = {0};
   uint16_t can_speed = 0;
-  uint16_t t1 = strtol(argv[0], NULL, 10);
-  uint16_t t2 = strtol(argv[1], NULL, 10);
   
   if(3 == argc) 
   { //should be 3 parameters in cmd
@@ -249,7 +248,7 @@ int cli_sim_pin_set(int argc, char **argv)
         // check string to the digits
         if (isNumeric(argv[1])) 
         {
-          // TODO: change PIN code in memory
+          set_sim_code(argv[1]);
         }
         else
         {
@@ -270,7 +269,9 @@ int cli_sim_pin_set(int argc, char **argv)
     if(1 == argc) 
     { 
       //should be 1 parameters in cmd
-      //TODO: GET PIN code from memory
+      uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {0};
+      get_sim_code(sim_code);
+      cli_printf("LTE modem sim code is: %.4s \n", sim_code);
     }
     else
     {
@@ -384,8 +385,14 @@ int cli_device_id_set(int argc, char **argv)
     if(2 == argc) 
     { 
       // should be 2 parameters in cmd
-      device_id = strtol(argv[1], NULL, 16);
-      // TODO: set device ID to memory
+      if (TM_DEVICE_ID_LEN >= strlen(argv[1]))
+      {
+        set_device_id(argv[1]);
+      }
+      else
+      {
+        cli_printf("ID lenght is incorrect. Must contain not more 4 hex digits \n");
+      }
     }
     else
     {
@@ -396,7 +403,9 @@ int cli_device_id_set(int argc, char **argv)
     if(1 == argc) 
     { 
       //should be 1 parameters in cmd
-      //TODO: GET device ID from memory
+      uint16_t device_id = 0;
+      get_device_id(&device_id);
+      cli_printf("Device ID is: %X \n", device_id);
     }
     else
     {

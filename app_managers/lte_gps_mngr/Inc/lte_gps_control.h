@@ -119,6 +119,12 @@
 #define GPS_HOUR_UPDATE_DISABLE 13
 #define GPS_MINUTE_UPDATE_DISABLE 30
 
+#define LTE_MODULE_SIM_LENGHT     4
+#define LTE_MODULE_SIM_MIN        0
+#define LTE_MODULE_SIM_MAX        9999
+
+
+
 void modemTask(void *argument);
 
 bool lte_gps_drv_init(void);
@@ -129,6 +135,10 @@ bool lte_gps_drv_get_date_time(void);
 bool lte_gps_drv_disconnect(void);
 bool lte_gps_drv_send(void);
 bool lte_gps_drv_get_state(void);
+RV_t set_sim_code(uint8_t  *data);
+void get_sim_code(uint8_t  *data);
+RV_t init_sim_code(void);
+
 
 #endif /* __LTE_GPS_CONROL_H__ */
 

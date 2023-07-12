@@ -104,6 +104,9 @@ drs_data_dump_state_t drs_get_data_dump_state(void);
 void drs_set_data_dump_state(drs_data_dump_state_t state);
 RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag);
 char *drs_get_data_dump_str_buffer(void);
+RV_t set_device_id(uint8_t  *data);
+void get_device_id(uint16_t  *dev_id);
+RV_t init_device_id(void);
 
 #ifdef __cplusplus
 }

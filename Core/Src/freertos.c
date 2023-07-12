@@ -151,7 +151,7 @@ void StartDefaultTask(void *argument)
     {
       is_send = true;
       otwc_requested_data(0);
-      test_queue();
+      //test_queue();
     }
   }
   /* USER CODE END StartDefaultTask */

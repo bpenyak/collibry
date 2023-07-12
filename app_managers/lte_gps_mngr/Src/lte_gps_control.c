@@ -13,6 +13,8 @@
 #include "lwip_http.h"
 #include "stream_buffer.h"
 #include "logs.h"
+#include "qspi_mngr.h"
+#include "flash_common.h"
 
 #define AT_RETRY_COUNT                          5
 #define AT_RETRY_DELAY                          2000
@@ -31,6 +33,7 @@
 
 #define LTE_GPS_MODEM "LGMM"
 
+static uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {MODULE_WRITE_PIN};
 typedef enum 
 {
   GPS_SESSION_OFF = 0,
@@ -1617,6 +1620,58 @@ static RV_t update_rtc_from_gps(gps_parse_data_t data)
       rtc_update_datetime(&time, &date);
     }
     
+  }
+  return status;
+}
+
+static RV_t flash_get_sim_code(uint8_t  *data)
+{
+  RV_t status = RV_FAILURE;
+  status = qspi_mngr_get_data(data, FLASH_ADDR_SIM, LTE_MODULE_SIM_LENGHT);
+  return status;
+}
+
+void get_sim_code(uint8_t  *data)
+{
+  memcpy(data, sim_code, LTE_MODULE_SIM_LENGHT);
+}
+
+RV_t set_sim_code(uint8_t  *data)
+{
+  RV_t status = RV_FAILURE;
+  qspi_data_t sim_data = {0};
+
+  if (LTE_MODULE_SIM_LENGHT == strlen(data))
+  {
+    sim_data.len = strlen(data);
+    sim_data.data = data;
+    sim_data.address = FLASH_ADDR_SIM;
+
+    status = qspi_mngr_set_data(&sim_data);
+    memcpy(sim_code, data, LTE_MODULE_SIM_LENGHT);  
+  }
+  return status;
+}
+
+RV_t init_sim_code(void)
+{
+  RV_t status = RV_FAILURE;
+  uint8_t temp_sim_code[LTE_MODULE_SIM_LENGHT] = {0};
+  uint16_t sim_number = 0;
+
+  status = flash_get_sim_code(&temp_sim_code);
+  if (RV_SUCCESS == status)
+  {
+    sim_number = strtol(temp_sim_code, NULL, 10);
+
+    if ((sim_number >= LTE_MODULE_SIM_MIN) && (sim_number <= LTE_MODULE_SIM_MAX))
+    {
+      memcpy(sim_code, temp_sim_code, LTE_MODULE_SIM_LENGHT); 
+    }
+    else
+    {
+      memcpy(sim_code, MODULE_WRITE_PIN, LTE_MODULE_SIM_LENGHT); 
+    }
   }
   return status;
 }

@@ -35,6 +35,7 @@
 #include "cli_mngr.h"
 #include "device_cfg.h"
 #include "qspi_mngr.h"
+#include "flash_common.h"
 
 /* USER CODE END Includes */
 
@@ -108,12 +109,15 @@ int main(void)
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
-
-  DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
-
-  DBG_LOG(MAIN_MODULE, "Device ID - %X", TM_DEVICE_ID);
-
   qspi_mngr_init();
+  flash_data_init();
+  
+  DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
+  
+  uint16_t dev_id = 0;
+  get_device_id(&dev_id);
+  DBG_LOG(MAIN_MODULE, "Device ID - %X", dev_id);
+
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
@@ -125,6 +129,17 @@ int main(void)
 
   otwc_init(cann_comm_otwc_cb);
   cli_mngr_init();
+
+  /* test set SIM code  */
+  uint8_t sim_code[5] = {0};
+  get_sim_code(sim_code);
+  // for (size_t i = 0; i < LTE_MODULE_SIM_LENGHT; i++)
+  // {
+  //   DBG_LOG(MAIN_MODULE, "SIM code from Flash: %X",sim_code[i]);
+  // }
+  DBG_LOG(MAIN_MODULE, "SIM code from Flash: %s",sim_code);
+  
+  /* end test */
   /* USER CODE END 2 */
 
   /* Init scheduler */
