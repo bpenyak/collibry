@@ -175,7 +175,7 @@
  * of keeping it on the stack)
  */
 #if !defined LWIP_MPU_COMPATIBLE || defined __DOXYGEN__
-#define LWIP_MPU_COMPATIBLE             0
+#define LWIP_MPU_COMPATIBLE             1//0
 #endif
 
 /**

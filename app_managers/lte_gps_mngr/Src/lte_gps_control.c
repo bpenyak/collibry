@@ -16,7 +16,7 @@
 
 #define AT_RETRY_COUNT                          5
 #define AT_RETRY_DELAY                          2000
-#define PPP_STATE_DELAY                         5000
+#define PPP_STATE_DELAY                         (60000 * 10)
 #define ERROR_STATE_DELAY                       2000
 #define INITIAL_INTERNET_CONNECT_DELAY          20
 #define INTERNET_CONNECT_EXTRA_DELAY            200

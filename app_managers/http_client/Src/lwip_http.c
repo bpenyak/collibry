@@ -19,6 +19,10 @@
 #include "lwip/sockets.h"
 #include "drs.h"
 #include "device_cfg.h"
+#include "ssl_client.h"
+
+//#include "app_main.h"
+
 
 #define SEND_DATA_TEST                      1024 * 2
 #define DELAY_TEST                          1000
@@ -38,7 +42,7 @@ static ip_addr_t dns_addr;
 SemaphoreHandle_t http_lte_sem;
 static bool m_server_found = false;
 
-#define HTTP_TASK_STACK_SIZE  (1024 * 8)
+#define HTTP_TASK_STACK_SIZE  (1024 * 5)
 #define HTTP_TASK_PRIORITY    (osPriority_t) osPriorityBelowNormal
 #define HTTP_TASK_NAME        "httpTask"
 
@@ -316,20 +320,31 @@ static void httpc_task(void *param)
     }
 }
 
+#define TEST_LINK "a2hueufpq2hwn9-ats.iot.eu-north-1.amazonaws.com"
 void http_client_init(void)
 {
-  // create LTE task
-  httpTaskHandle = osThreadNew(httpc_task, NULL, &httpTask_attributes);
-  if (httpTaskHandle == NULL)
-  {
-	  for(;;)
-      {
-        // error
-      }
-  }
-  
-  init_dns();
-  get_ip_to_connect(SERVER_IP_LINK);
+//   //create LTE task
+//  httpTaskHandle = osThreadNew(httpc_task, NULL, &httpTask_attributes);
+//  if (httpTaskHandle == NULL)
+//  {
+//	  for(;;)
+//      {
+//        // error
+//      }
+//  }
+//
+//  init_dns();
+//  get_ip_to_connect(SERVER_IP_LINK);
+
+//  ssl_http_client_init();
+
+ init_dns();
+ get_ip_to_connect(TEST_LINK);
+
+ osDelay(10000);
+
+ MQTT_demo_start();
+
 }
 
 void http_client_task_suspend(void)
