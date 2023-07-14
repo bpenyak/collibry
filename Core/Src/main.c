@@ -133,11 +133,7 @@ int main(void)
   /* test set SIM code  */
   uint8_t sim_code[5] = {0};
   get_sim_code(sim_code);
-  // for (size_t i = 0; i < LTE_MODULE_SIM_LENGHT; i++)
-  // {
-  //   DBG_LOG(MAIN_MODULE, "SIM code from Flash: %X",sim_code[i]);
-  // }
-  DBG_LOG(MAIN_MODULE, "SIM code from Flash: %s",sim_code);
+  DBG_LOG(MAIN_MODULE, "SIM code: %s",sim_code);
   
   /* end test */
   /* USER CODE END 2 */

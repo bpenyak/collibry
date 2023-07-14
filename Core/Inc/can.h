@@ -35,6 +35,8 @@ extern "C" {
 #include "rtc.h"
 #include <stdbool.h>
 #include "logs.h"
+#include "device_cfg.h"
+#include "qspi_mngr.h"
 /* USER CODE END Includes */
 
 extern CAN_HandleTypeDef hcan1;
@@ -70,6 +72,8 @@ extern CAN_HandleTypeDef hcan2;
 
 #define CAN_MAILBOX_NUM       0
 
+#define CAN1_SPEED_DEF        500
+#define CAN2_SPEED_DEF        125
 
 typedef enum 
 {
@@ -119,9 +123,8 @@ typedef enum
 
 typedef struct 
 {
-  uint16_t        can_speed;
   can_number_t    can_id;
-
+  uint16_t        can_speed;
 }can_settings_t;
 
 #define CAN_SPEED_SETTINGS_INIT(spd, presc, seg_1, seg_2)  {            \
@@ -151,8 +154,10 @@ RV_t can_data_xmtr_init(void);
 RV_t can_data_xmtr_deinit(void);
 RV_t can_transmite_message(CAN_HandleTypeDef *hcan, const CAN_TxHeaderTypeDef *pHeader,const uint8_t aData[], uint32_t *pTxMailbox);
 uint32_t get_tx_mailboxes_level(const CAN_HandleTypeDef *hcan);
-RV_t can_set_speed(can_settings_t can_setting);
 RV_t can_check_speed_setting(uint16_t can_speed);
+
+RV_t can_set_speed(can_settings_t can_setting);
+RV_t init_can_speed(void);
 
 /* USER CODE END Prototypes */
 

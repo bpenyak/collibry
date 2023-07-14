@@ -21,7 +21,7 @@ osThreadId_t qspiTaskHandle;
 SemaphoreHandle_t qspi_sem;
 
 /* Definitions for qspi queue */
-static osMessageQueueId_t qspiQueueHandle;
+osMessageQueueId_t qspiQueueHandle;
 
 const osMessageQueueAttr_t qspiQueue_attributes = {
   .name = "qspiQueue"
@@ -227,16 +227,24 @@ void qspiTaskHndlr(void *argument)
 {
   qspi_data_t tx_data = {0};
   uint8_t rx_test[256] = {0};
+  uint8_t tx_test[256] = {0};
 
   for (;;)
   {
     RV_t status = get_msg_from_queue(get_qspiQueueHandler(), &tx_data, NULL, QSPI_CTRL_QUEUE_MSG_TIMEOUT);
+    //BaseType_t status = xQueueReceive(qspiQueueHandle, &tx_data, portMAX_DELAY);
+    //if (status == pdTRUE)
     if (status == RV_SUCCESS)
     {
       
       if (qspi_work_permission_take(portMAX_DELAY))
       {
         check_erase_reason(tx_data.address);
+
+        //memcpy(tx_test, tx_data.data, 256);
+
+        //qspi_mngr_get_data(rx_test, tx_data.address, tx_data.len);
+
         QSPI_Write((uint8_t*)tx_data.data, tx_data.address, tx_data.len);
         qspi_work_permission_release();
         

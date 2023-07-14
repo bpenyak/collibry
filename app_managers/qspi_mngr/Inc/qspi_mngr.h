@@ -25,15 +25,15 @@
 #include "logs.h"
 #include "can.h"
 
-#define QSPI_CTRL_TASK_STACK_SIZE  1024 * 4
-#define QSPI_CTRL_TASK_PRIORITY    (osPriority_t) osPriorityNormal
+#define QSPI_CTRL_TASK_STACK_SIZE  1024 * 8
+#define QSPI_CTRL_TASK_PRIORITY    (osPriority_t) osPriorityHigh
 #define QSPI_CTRL_TASK_NAME        "qspiTask"
-#define QSPI_CTRL_TASK_DELAY_MS    1
+#define QSPI_CTRL_TASK_DELAY_MS    5
 
 #define QSPI_CTRL_QUEUE_LENGHT      100
 #define QSPI_CTRL_QUEUE_MSG_PRIOR   0
-#define QSPI_CTRL_QUEUE_MSG_TIMEOUT 0
-#define QSPI_CTRL_SEM_WAIT          10
+#define QSPI_CTRL_QUEUE_MSG_TIMEOUT 100
+#define QSPI_CTRL_SEM_WAIT          100
 
 typedef enum 
 {

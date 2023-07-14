@@ -1,3 +1,5 @@
+#include <stdint.h>
+
 #define TM_FW_VERSION_MAJOR             0
 #define TM_FW_VERSION_MINOR             2
 #define TM_FW_VERSION_BUILD             3
@@ -13,3 +15,5 @@
 #define TM_DEVICE_ID_LEN                4
 #define TM_DEVICE_ID_MIN                0x0
 #define TM_DEVICE_ID_MAX                0xFFFF
+
+#define PACKED __attribute__((packed, aligned(1)))

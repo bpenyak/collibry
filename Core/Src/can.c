@@ -23,10 +23,17 @@
 /* USER CODE BEGIN 0 */
 
 #include "string.h"
+#include "flash_common.h"
 /* define functions prototypes*/
+
+extern osMessageQueueId_t qspiQueueHandle;
 
 static RV_t can_queue_init(void);
 static void can_queue_deinit(void);
+static RV_t flash_get_can_speed(can_number_t can_id, can_settings_t *can_setting);
+static void can_1_init_with_speed(can_speed_settings_t speed_setting);
+static void can_2_init_with_speed(can_speed_settings_t speed_setting);
+
 static can_speed_settings_t can_speed_settings[CAN_SPEED_MAX_VAL] = {
         CAN_SPEED_SETTINGS_INIT(50, 120, CAN_BS1_4TQ, CAN_BS2_4TQ), //50kb
         CAN_SPEED_SETTINGS_INIT(80, 75, CAN_BS1_4TQ, CAN_BS2_4TQ),  //80kb
@@ -42,6 +49,9 @@ static can_speed_settings_t can_speed_settings[CAN_SPEED_MAX_VAL] = {
         CAN_SPEED_SETTINGS_INIT(500, 12, CAN_BS1_4TQ, CAN_BS2_4TQ),  //500kb
         CAN_SPEED_SETTINGS_INIT(1000, 6, CAN_BS1_4TQ, CAN_BS2_4TQ),   //1000kb
 };
+
+static can_settings_t can_1_setting = {0};
+static can_settings_t can_2_setting = {0};
 
 /* end define functions prototypes*/
 
@@ -442,6 +452,16 @@ static void can_queue_deinit(void)
   
 }
 
+RV_t init_can_speed(void)
+{
+  RV_t status = RV_FAILURE;
+
+  status = flash_get_can_speed(CAN_1, &can_1_setting);
+  status |= flash_get_can_speed(CAN_2, &can_2_setting);
+
+  return status;
+}
+
 RV_t can_data_xmtr_init(void)
 {
   RV_t status = RV_FAILURE;
@@ -456,8 +476,26 @@ RV_t can_data_xmtr_init(void)
     
     is_init = true;
     status = can_queue_init();
-    MX_CAN1_Init();
-    MX_CAN2_Init();
+
+    for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
+    {
+      if (can_speed_settings[i].speed == can_1_setting.can_speed)
+      {
+        can_1_init_with_speed(can_speed_settings[i]);
+        status = RV_SUCCESS;
+        break;
+      }
+    }
+    
+    for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
+    {
+      if (can_speed_settings[i].speed == can_2_setting.can_speed)
+      {
+        can_2_init_with_speed(can_speed_settings[i]);
+        status = RV_SUCCESS;
+        break;
+      }
+    }
 
   } while (0);
   
@@ -596,6 +634,76 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
 	}
 
 }
+static RV_t flash_set_can_speed(can_settings_t *can_setting)
+{
+  RV_t status = RV_FAILURE;
+  can_settings_t can_set[2] = {0};
+  qspi_data_t data = {0};
+
+  status = qspi_mngr_get_data((uint8_t*)can_set, FLASH_ADDR_CAN_SPEED, sizeof(can_set));
+
+  if (RV_SUCCESS == status)
+  {
+    switch (can_setting->can_id)
+    {
+    case CAN_1:
+      memcpy(&can_set[0], can_setting, sizeof(can_settings_t));
+      break;
+
+    case CAN_2:
+      memcpy(&can_set[1], can_setting, sizeof(can_settings_t));
+      break;
+
+    default:
+      break;
+    }
+  }
+  
+  data.len = sizeof(can_set);
+  data.data = (uint8_t*)can_set;
+  data.address = FLASH_ADDR_CAN_SPEED;
+  //xQueueSend(qspiQueueHandle, &data, pdMS_TO_TICKS(100));
+  status = qspi_mngr_set_data(&data);
+
+  return status;
+}
+
+static RV_t flash_get_can_speed(can_number_t can_id, can_settings_t *can_setting)
+{
+  RV_t status = RV_FAILURE;
+  static can_settings_t can_set[CAN_MAX_VAL - 1] = {0};
+ 
+  status = qspi_mngr_get_data((uint8_t*)can_set, FLASH_ADDR_CAN_SPEED, sizeof(can_set));
+
+  if (RV_SUCCESS == status)
+  {
+    switch (can_id)
+    {
+    case CAN_1:
+      memcpy(can_setting, &can_set[0], sizeof(can_settings_t));
+      if(RV_SUCCESS != can_check_speed_setting(can_setting->can_speed))
+      {
+    	  can_setting->can_id = CAN_1;
+        can_setting->can_speed = CAN1_SPEED_DEF;
+      }
+      break;
+
+    case CAN_2:
+      memcpy(can_setting, &can_set[1], sizeof(can_settings_t));
+      if(RV_SUCCESS != can_check_speed_setting(can_setting->can_speed))
+      {
+        can_setting->can_id = CAN_2;
+        can_setting->can_speed = CAN2_SPEED_DEF;
+      }
+      break;
+
+    default:
+      status = RV_FAILURE;
+      break;
+    }
+  }
+  return status;
+}
 
 RV_t can_set_speed(can_settings_t can_setting)
 {
@@ -610,6 +718,7 @@ RV_t can_set_speed(can_settings_t can_setting)
       if (can_speed_settings[i].speed == can_setting.can_speed)
       {
         can_1_init_with_speed(can_speed_settings[i]);
+        memcpy(&can_1_setting, &can_setting, sizeof(can_settings_t));
         status = RV_SUCCESS;
         break;
       }
@@ -623,6 +732,7 @@ RV_t can_set_speed(can_settings_t can_setting)
       if (can_speed_settings[i].speed == can_setting.can_speed)
       {
         can_2_init_with_speed(can_speed_settings[i]);
+        memcpy(&can_2_setting, &can_setting, sizeof(can_settings_t));
         status = RV_SUCCESS;
         break;
       }
@@ -634,6 +744,8 @@ RV_t can_set_speed(can_settings_t can_setting)
     break;
   }
   
+  flash_set_can_speed(&can_setting);
+
   return status;
 }
 
@@ -651,4 +763,5 @@ RV_t can_check_speed_setting(uint16_t can_speed)
   }
   return status;
 }
+
 /* USER CODE END 1 */
