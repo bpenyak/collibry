@@ -140,6 +140,18 @@ RV_t gps_parse_cgps(char *buf, gps_parse_data_t *gps_data)
 			temp_time.tm_mday = val / 10000;
 			temp_time.tm_mon = (val - (temp_time.tm_mday * 10000)) / 100;
 			temp_time.tm_year = ((val - ((temp_time.tm_mday * 10000))) - (temp_time.tm_mon * 100)) + 100;
+
+			// set other elements of date-time structure to 0
+			temp_time.tm_wday = 0;
+			temp_time.tm_yday = 0;
+			temp_time.tm_isdst = 0;
+
+			if (temp_time.tm_mon > 0)
+			{
+				// subs 1 because tm_mon should start from 0
+				temp_time.tm_mon -= 1;
+			}
+
 			date_present = true;
 			val = 0;
 		}
