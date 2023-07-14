@@ -764,4 +764,27 @@ RV_t can_check_speed_setting(uint16_t can_speed)
   return status;
 }
 
+RV_t can_get_speed(can_settings_t *can_setting)
+{
+  RV_t status = RV_FAILURE;
+  assert_param(can_setting);
+
+  switch (can_setting->can_id)
+  {
+  case CAN_1:
+    can_setting->can_speed = can_1_setting.can_speed;
+    status = RV_SUCCESS;
+    break;
+
+  case CAN_2:
+    can_setting->can_speed = can_2_setting.can_speed;
+    status = RV_SUCCESS;
+    break;
+
+  default:
+    break;
+  }
+
+  return status;
+}
 /* USER CODE END 1 */

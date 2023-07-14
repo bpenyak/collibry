@@ -219,7 +219,8 @@ int cli_can_set_speed(int argc, char **argv)
       can_setting.can_id = (can_number_t)strtol(argv[1], NULL, 10);
       if ((can_setting.can_id > CAN_UNDEF) && (can_setting.can_id < CAN_MAX_VAL))
       {
-        // TODO: get current CAN speed
+        can_get_speed(&can_setting);
+        cli_printf("CAN number: %d, CAN speed: %d \n",can_setting.can_id, can_setting.can_speed);
       }
       else
       {

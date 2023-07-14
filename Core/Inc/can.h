@@ -157,6 +157,7 @@ uint32_t get_tx_mailboxes_level(const CAN_HandleTypeDef *hcan);
 RV_t can_check_speed_setting(uint16_t can_speed);
 
 RV_t can_set_speed(can_settings_t can_setting);
+RV_t can_get_speed(can_settings_t *can_setting);
 RV_t init_can_speed(void);
 
 /* USER CODE END Prototypes */
