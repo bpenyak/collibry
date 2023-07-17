@@ -48,7 +48,7 @@ extern "C" {
 #define CAN_CTRL_RX_TASK_NAME        "canRxTask"
 #define CAN_CTRL_RX_TASK_DELAY_MS    1
 
-#define CAN_CTRL_SLOT_LENGH          50
+#define CAN_CTRL_SLOT_LENGH          256
 #define CAN_CTRL_MIN_DATA_BIT        0
 #define CAN_CTRL_MAX_DATA_BIT        (CAN_MAX_DATA_LEN * 8)
 
@@ -127,8 +127,6 @@ RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number);
 RV_t can_ctrl_get_settings_from_slot(uint16_t slot_number, can_slot_settings_t *datasettings);
 RV_t can_ctrl_delete_all_settings_from_slots(void);
 
-RV_t can_ctrl_set_filter(can_settings_t can_setting);
-RV_t can_ctrl_get_filter(can_settings_t *can_setting);
 RV_t can_ctrl_init_filter(void);
 
 

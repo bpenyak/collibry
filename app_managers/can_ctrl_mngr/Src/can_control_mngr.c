@@ -617,7 +617,7 @@ RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings)
     {
       memcpy(&can_slot_setting[(uint16_t)empty_slot], &datasettings, sizeof(can_slot_settings_t));
       can_slot_setting[(uint16_t)empty_slot].is_init = CAN_CTRL_SLOT_INIT;
-      status = RV_SUCCESS;
+      status = flash_set_can_filter(can_slot_setting);
     }
   }
 
@@ -713,7 +713,6 @@ RV_t can_ctrl_init(void)
     
     is_init = true;
 
-    //status = can_setting_init();
     CanTxTaskHandle = osThreadNew(canTxTaskHndlr, NULL, &canTxTask_attributes);
     CanRxTaskHandle = osThreadNew(canRxTaskHndlr, NULL, &canRxTask_attributes);
 
@@ -735,6 +734,7 @@ RV_t can_ctrl_deinit(void)
 {
   RV_t status = RV_FAILURE;
   static bool is_deinit = false;
+  can_slot_settings_t can_slot_settings_def = CAN_CTRL_SLOT_SETTINGS_INIT;
 
   do
   {
@@ -744,7 +744,12 @@ RV_t can_ctrl_deinit(void)
     }
     
     is_deinit = true;
-    status = can_ctrl_delete_all_settings_from_slots();
+    
+    for (size_t i = 0; i < CAN_CTRL_SLOT_LENGH; i++)
+    {
+      memcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
+    }
+    
     vTaskDelete(CanTxTaskHandle);
     vTaskDelete(CanRxTaskHandle);
   } while (0);
