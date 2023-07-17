@@ -73,7 +73,7 @@ int cli_can_dataslot_filter(int argc, char **argv)
 
   if(!strcmp(argv[0], "SET")) 
   {
-    if(8 == argc) 
+    if(7 <= argc) 
     { //should be 8 parameters in cmd
       // get slot number
       int16_t slot_nm = atoi(argv[1]);
@@ -86,12 +86,12 @@ int cli_can_dataslot_filter(int argc, char **argv)
         if(!strcmp(argv[6], "T"))
         {
           datasettings.collection_type = CAN_CTRL_COLLECT_BY_TIME;
+          datasettings.frequency_ms = (uint16_t)atoi(argv[7]);
         }
         else if (!strcmp(argv[6], "C"))
         {
           datasettings.collection_type = CAN_CTRL_COLLECT_BY_CHANGE;
         }
-        datasettings.frequency_ms = (uint16_t)atoi(argv[7]);
       }
       else
       {

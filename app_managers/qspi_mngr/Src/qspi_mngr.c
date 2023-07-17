@@ -249,7 +249,7 @@ void qspiTaskHndlr(void *argument)
         qspi_work_permission_release();
         
         /* test */
-        qspi_mngr_get_data(rx_test, tx_data.address, tx_data.len);
+        // qspi_mngr_get_data(rx_test, tx_data.address, tx_data.len);
         /* end test */
       }
     }

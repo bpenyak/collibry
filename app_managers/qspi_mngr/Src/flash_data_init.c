@@ -2,6 +2,7 @@
 #include "drs.h"
 #include "lte_gps_control.h"
 #include "can.h"
+#include "can_control_mngr.h"
 
 
 void flash_data_init(void)
@@ -9,4 +10,5 @@ void flash_data_init(void)
   init_device_id();
   init_sim_code();
   init_can_speed();
+  can_ctrl_init_filter();
 }
