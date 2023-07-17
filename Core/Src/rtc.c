@@ -294,7 +294,8 @@ void RTC_FromEpoch(uint32_t epoch, RTC_TimeTypeDef *time, RTC_DateTypeDef *date)
     date->Year    = year - 2000;
     date->Month   = month;
     date->Date    = mday;
-    date->WeekDay = dow;
+    // increment by 1 to meet ST driver enumeration
+    date->WeekDay = dow + 1;
     time->Hours   = hour;
     time->Minutes = min;
     time->Seconds = sec;
