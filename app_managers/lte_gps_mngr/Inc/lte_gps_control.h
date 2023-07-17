@@ -111,7 +111,10 @@
 
 #define GPS_CTRL_QUEUE_MSG_PRIOR    0
 #define GPS_CTRL_QUEUE_MSG_TIMEOUT  0
-#define GPS_SEND_DATARECORD_DELAY_MS  1000
+
+#define GPS_DEF_SEND_DATARECORD_DELAY_MS  1000
+#define GPS_MIN_SEND_DATARECORD_DELAY_MS  1000
+#define GPS_MAX_SEND_DATARECORD_DELAY_MS  60000
 
 #define GPS_HOUR_UPDATE_ENABLE 13
 #define GPS_MINUTE_UPDATE_ENABLE 25
@@ -135,10 +138,14 @@ bool lte_gps_drv_get_date_time(void);
 bool lte_gps_drv_disconnect(void);
 bool lte_gps_drv_send(void);
 bool lte_gps_drv_get_state(void);
+
 RV_t set_sim_code(uint8_t  *data);
 void get_sim_code(uint8_t  *data);
 RV_t init_sim_code(void);
 
+RV_t set_gps_freq(uint32_t  gps_freq);
+void get_gps_freq(uint32_t  *gps_freq);
+RV_t init_gps_freq(void);
 
 #endif /* __LTE_GPS_CONROL_H__ */
 

@@ -287,12 +287,21 @@ int cli_sim_pin_set(int argc, char **argv)
 
 int cli_gps_coll_freq(int argc, char **argv)
 {
+  uint32_t freq_gps;
   if(!strcmp(argv[0], "SET")) 
   {
     if(2 == argc) 
     { 
-      // should be 2 parameters in cmd
-      // TODO: set GPS freq to memory
+      freq_gps = strtol(argv[1], NULL, 10);
+
+      if ((freq_gps >= GPS_MIN_SEND_DATARECORD_DELAY_MS) && (freq_gps <= GPS_MAX_SEND_DATARECORD_DELAY_MS))
+      {
+        set_gps_freq(freq_gps);
+      }      
+      else
+      {
+        cli_printf("GPS Frequency incorrect \n");
+      }
     }
     else
     {
@@ -302,8 +311,8 @@ int cli_gps_coll_freq(int argc, char **argv)
   {
     if(1 == argc) 
     { 
-      //should be 1 parameters in cmd
-      //TODO: GET Freq from memory
+      get_gps_freq(&freq_gps);
+      cli_printf("GPS frequency is: %d\n", freq_gps);
     }
     else
     {

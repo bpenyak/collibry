@@ -33,6 +33,7 @@
 
 #define LTE_GPS_MODEM "LGMM"
 
+uint32_t gps_freq = GPS_DEF_SEND_DATARECORD_DELAY_MS;
 static uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {MODULE_WRITE_PIN};
 typedef enum 
 {
@@ -1564,7 +1565,7 @@ static RV_t set_gps_data_to_datarecord(gps_parse_data_t data)
     {
         curr_time = RTC_ToEpoch(&datetime.time, &datetime.date);
 
-        if ((curr_time * 1000) >= time + GPS_SEND_DATARECORD_DELAY_MS)
+        if ((curr_time * 1000) >= time + gps_freq)
         {
             time = curr_time * 1000;
             datarecord.record_type = DATA_REC_RD_TYPE_GPS;
@@ -1674,4 +1675,42 @@ RV_t init_sim_code(void)
     }
   }
   return status;
+}
+
+RV_t init_gps_freq(void)
+{
+  RV_t status = RV_FAILURE;
+  uint32_t data = 0;
+
+  status = qspi_mngr_get_data(&data, FLASH_ADDR_GPS_FREQ, sizeof(data));
+  gps_freq = data;
+
+  if ((gps_freq <= GPS_MIN_SEND_DATARECORD_DELAY_MS) || (gps_freq >= GPS_MAX_SEND_DATARECORD_DELAY_MS) )
+  {
+    gps_freq = GPS_DEF_SEND_DATARECORD_DELAY_MS;
+  }
+  return status;
+}
+
+RV_t set_gps_freq(uint32_t  gps_freq_data)
+{
+  RV_t status = RV_FAILURE;
+  qspi_data_t data = {0};
+  uint32_t freq = gps_freq_data;
+
+  if ((gps_freq >= GPS_MIN_SEND_DATARECORD_DELAY_MS) && (gps_freq <= GPS_MAX_SEND_DATARECORD_DELAY_MS) )
+  {
+    data.len = sizeof(gps_freq);
+    data.data = &freq;
+    data.address = FLASH_ADDR_GPS_FREQ;
+
+    status = qspi_mngr_set_data(&data);
+    gps_freq = freq;
+  }
+  return status;
+}
+
+void get_gps_freq(uint32_t  *gps_freq_data)
+{
+  *gps_freq_data = gps_freq;
 }
