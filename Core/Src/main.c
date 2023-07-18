@@ -132,7 +132,7 @@ int main(void)
   cli_mngr_init();
 
   /* test set SIM code  */
-  uint8_t sim_code[5] = {0};
+  uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
   get_sim_code(sim_code);
   DBG_LOG(MAIN_MODULE, "SIM code: %s",sim_code);
   

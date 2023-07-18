@@ -13,4 +13,5 @@ void flash_data_init(void)
   can_ctrl_init_filter();
   init_gps_freq();
   init_internet_number();
+  init_apn_address();
 }

@@ -32,10 +32,12 @@
 #define RETRY_TIMEAUT_MS_WAIT 3000
 
 #define LTE_GPS_MODEM "LGMM"
-static uint8_t internet_number[TM_INTERNET_NUMBER_LEN] = {TM_CALL_INTERNET_NUMBER_DEF};
+static uint8_t internet_number[TM_INTERNET_NUMBER_LEN] = {'\0'};
+static uint8_t apn_address[TM_APN_ADDRESS_LEN] = {'\0'};
+static uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
 
 uint32_t gps_freq = GPS_DEF_SEND_DATARECORD_DELAY_MS;
-static uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {MODULE_WRITE_PIN};
+
 typedef enum 
 {
   GPS_SESSION_OFF = 0,
@@ -152,6 +154,16 @@ static bool lte_module_end_call_internet(void);
 static bool lte_module_internet_is_registered(void);
 static void modem_task(void *argument);
 static RV_t flash_get_internet_number(uint8_t  *data);
+
+static bool isNumeric(const char* s)
+{
+    while(*s){
+        if(*s < '0' || *s > '9')
+            return false;
+        ++s;
+    }
+    return true;
+}
 
 static void modem_state_machine(void)
 {
@@ -1254,7 +1266,10 @@ static bool lte_module_set_identefier(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_AT_CMD_CGTCONT TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+  char l_at_cmd[120] = {'\0'};
+  sprintf(l_at_cmd, MODULE_WRITE_AT_CMD_CGTCONT TERMINATOR, apn_address);
+
+  if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
   {
     if (strstr(result, MODULE_RESPONSE_OK) != NULL )
     {
@@ -1629,6 +1644,16 @@ static RV_t update_rtc_from_gps(gps_parse_data_t data)
   }
   return status;
 }
+////////////////////////////////
+RV_t sim_code_validator(char *data)
+{
+  RV_t status = RV_FAILURE;
+  if (isNumeric(data))
+  {
+    status = RV_SUCCESS;
+  } 
+  return status;
+}
 
 static RV_t flash_get_sim_code(uint8_t  *data)
 {
@@ -1646,15 +1671,17 @@ RV_t set_sim_code(uint8_t  *data)
 {
   RV_t status = RV_FAILURE;
   qspi_data_t sim_data = {0};
+  uint8_t sim[LTE_MODULE_SIM_LENGHT] = {'\0'};
 
-  if (LTE_MODULE_SIM_LENGHT == strlen(data))
+  if (RV_SUCCESS == sim_code_validator(data))
   {
-    sim_data.len = strlen(data);
-    sim_data.data = data;
+    memcpy(sim, data, strlen(data));
+    sim_data.len = sizeof(sim);
+    sim_data.data = sim;
     sim_data.address = FLASH_ADDR_SIM;
 
     status = qspi_mngr_set_data(&sim_data);
-    memcpy(sim_code, data, LTE_MODULE_SIM_LENGHT);  
+    memcpy(sim_code, sim, LTE_MODULE_SIM_LENGHT);  
   }
   return status;
 }
@@ -1662,7 +1689,7 @@ RV_t set_sim_code(uint8_t  *data)
 RV_t init_sim_code(void)
 {
   RV_t status = RV_FAILURE;
-  uint8_t temp_sim_code[LTE_MODULE_SIM_LENGHT] = {0};
+  uint8_t temp_sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
   uint16_t sim_number = 0;
 
   status = flash_get_sim_code(temp_sim_code);
@@ -1681,6 +1708,16 @@ RV_t init_sim_code(void)
   }
   return status;
 }
+ ////////////////////////////////////////
+RV_t gps_freq_validator(uint32_t freq)
+{
+  RV_t status = RV_FAILURE;
+  if ((freq >= GPS_MIN_SEND_DATARECORD_DELAY_MS) && (freq <= GPS_MAX_SEND_DATARECORD_DELAY_MS))
+  {
+    status = RV_SUCCESS;
+  }
+  return status;
+}
 
 RV_t init_gps_freq(void)
 {
@@ -1688,11 +1725,14 @@ RV_t init_gps_freq(void)
   uint32_t data = 0;
 
   status = qspi_mngr_get_data(&data, FLASH_ADDR_GPS_FREQ, sizeof(data));
-  gps_freq = data;
 
-  if ((gps_freq <= GPS_MIN_SEND_DATARECORD_DELAY_MS) || (gps_freq >= GPS_MAX_SEND_DATARECORD_DELAY_MS) )
+  if (RV_SUCCESS != gps_freq_validator(data))
   {
     gps_freq = GPS_DEF_SEND_DATARECORD_DELAY_MS;
+  }
+  else
+  {
+	gps_freq = data;
   }
   return status;
 }
@@ -1703,7 +1743,7 @@ RV_t set_gps_freq(uint32_t  gps_freq_data)
   qspi_data_t data = {0};
   uint32_t freq = gps_freq_data;
 
-  if ((gps_freq >= GPS_MIN_SEND_DATARECORD_DELAY_MS) && (gps_freq <= GPS_MAX_SEND_DATARECORD_DELAY_MS) )
+  if (RV_SUCCESS == gps_freq_validator(gps_freq_data))
   {
     data.len = sizeof(gps_freq);
     data.data = &freq;
@@ -1720,15 +1760,17 @@ void get_gps_freq(uint32_t  *gps_freq_data)
   *gps_freq_data = gps_freq;
 }
 
-
+////////////////////////////////////////////////////////////////
 RV_t internet_number_validator(uint8_t len, char *int_num)
 {
   RV_t status = RV_FAILURE;
 
-  if (TM_INTERNET_NUMBER_LEN == len)
-  {
     for (size_t i = 0; i < len; i++)
     {
+      if (*int_num == '\0')
+      {
+        break;
+      }
       if((*int_num >= '0') && (*int_num <= '9'))
       {
         status = RV_SUCCESS;
@@ -1748,7 +1790,6 @@ RV_t internet_number_validator(uint8_t len, char *int_num)
       }
       ++int_num;
     }
-  }
   return status;
 }
 
@@ -1770,15 +1811,17 @@ RV_t set_internet_number(uint8_t  *data)
 {
   RV_t status = RV_FAILURE;
   qspi_data_t number_data = {0};
+  uint8_t temp_data[TM_INTERNET_NUMBER_LEN] = {'\0'};
 
-  if (strlen(data) == TM_INTERNET_NUMBER_LEN)
+  if (RV_SUCCESS == internet_number_validator(strlen(data), data))
   {
-    number_data.len = strlen(data);
-    number_data.data = data;
+    memcpy(temp_data, data, strlen(data));
+    number_data.len = sizeof(temp_data);
+    number_data.data = temp_data;
     number_data.address = FLASH_ADDR_INTERNET_NUMBER;
 
     status = qspi_mngr_set_data(&number_data);
-    memcpy(internet_number, data, TM_INTERNET_NUMBER_LEN);  
+    memcpy(internet_number, temp_data, TM_INTERNET_NUMBER_LEN);  
   }
   return status;
 }
@@ -1786,7 +1829,7 @@ RV_t set_internet_number(uint8_t  *data)
 RV_t init_internet_number(void)
 {
   RV_t status = RV_FAILURE;
-  uint8_t temp_internet_num[TM_INTERNET_NUMBER_LEN] = {0};
+  uint8_t temp_internet_num[TM_INTERNET_NUMBER_LEN] = {"\0"};
 
   status = flash_get_internet_number(temp_internet_num);
 
@@ -1797,6 +1840,81 @@ RV_t init_internet_number(void)
   else
   {
     memcpy(internet_number, TM_CALL_INTERNET_NUMBER_DEF, TM_INTERNET_NUMBER_LEN);
+  }
+
+  return status;
+}
+///////////////////////////////////////////////////////////////////////////////////////////////////////////
+RV_t apn_address_validator(uint8_t len, char *apn_data)
+{
+  RV_t status = RV_FAILURE;
+  uint16_t apn_sumbols = 0;
+
+  for (size_t i = 0; i < len; i++)
+  {
+    if ((*apn_data != '\n') && (*apn_data != '\0'))
+    {
+      apn_data ++;
+      apn_sumbols ++;
+    }
+    else
+    {
+      break;
+    }
+  }
+  
+  if (apn_sumbols >= TM_APN_ADDRESS_MIN_LEN)
+  {
+    status = RV_SUCCESS;
+  }
+  
+  return status; 
+}
+
+static RV_t flash_get_apn_address(uint8_t  *data)
+{
+  RV_t status = RV_FAILURE;
+  status = qspi_mngr_get_data(data, FLASH_ADDR_APN_ADDRESS, TM_APN_ADDRESS_LEN);
+  return status;
+}
+
+void get_apn_address(uint8_t  *data)
+{
+  memcpy(data, apn_address, TM_APN_ADDRESS_LEN);
+}
+
+RV_t set_apn_address(uint8_t  *data)
+{
+  RV_t status = RV_FAILURE;
+  qspi_data_t address_data = {0};
+  uint8_t apn_data[TM_APN_ADDRESS_LEN] = {'\n'};
+
+  if (RV_SUCCESS == apn_address_validator(strlen(data), data))
+  {
+    memcpy(apn_data, data, strlen(data));
+    address_data.len = sizeof(apn_data);
+    address_data.data = apn_data;
+    address_data.address = FLASH_ADDR_APN_ADDRESS;
+    status = qspi_mngr_set_data(&address_data);
+    memcpy(apn_address, apn_data, TM_APN_ADDRESS_LEN);  
+  }
+
+  return status;
+}
+
+RV_t init_apn_address(void)
+{
+  RV_t status = RV_FAILURE;
+  uint8_t temp_apn[TM_APN_ADDRESS_LEN] = {'\0'};
+
+  status = flash_get_apn_address(temp_apn);
+  if (RV_SUCCESS == apn_address_validator(TM_APN_ADDRESS_LEN, temp_apn))
+  {
+    memcpy(apn_address, temp_apn, TM_APN_ADDRESS_LEN);
+  }
+  else
+  {
+    memcpy(apn_address, TM_LTE_APN_ADDRESS_DEF, TM_APN_ADDRESS_LEN);
   }
 
   return status;

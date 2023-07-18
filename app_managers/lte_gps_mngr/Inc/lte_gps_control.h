@@ -50,7 +50,7 @@
 #define MODULE_CHECK_ATTACH_TO_NETWORK "AT+CGATT?"
 #define MODULE_GET_GPSINFO_DATA        "AT+CGPSINFO"
 #define MODULE_READ_REGISTERED_IN_NETWORK "AT+CGDCONT?"
-#define MODULE_CHECK_REGISTERED_IN_NETWORK "+CGDCONT=1,\"IP\",\"internet\""
+#define MODULE_CHECK_REGISTERED_IN_NETWORK "+CGDCONT=1,\"IP\",\"%s\""  // added APN after %s place: TM_LTE_APN_ADDRESS_DEF
 
 /******** WRITE CMD ************/
 #define MODULE_WRITE_DISABLE_ECHO      "ATE0" // Disable echo mode
@@ -63,8 +63,8 @@
 #define MODULE_WRITE_AT_CMD_CGPSINFO   "AT+CGPSINFO="
 #define MODULE_WRITE_AT_CMD_CGPSAUTO   "AT+CGPSAUTO="
 #define MODULE_WRITE_AT_CMD_IRP        "AT+IPR=%d"
-
 #define MODULE_WRITE_AT_CMD_CGTCONT        MODULE_TEST_AT MODULE_CHECK_REGISTERED_IN_NETWORK//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
+
 #define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD" 
 #define MODULE_WRITE_DISABLE_PPP_INTERNET  "ATH0"                   //Close PPP connect
 
@@ -122,7 +122,7 @@
 #define GPS_HOUR_UPDATE_DISABLE 13
 #define GPS_MINUTE_UPDATE_DISABLE 30
 
-#define LTE_MODULE_SIM_LENGHT     4
+#define LTE_MODULE_SIM_LENGHT     6
 #define LTE_MODULE_SIM_MIN        0
 #define LTE_MODULE_SIM_MAX        9999
 
@@ -142,19 +142,25 @@ bool lte_gps_drv_disconnect(void);
 bool lte_gps_drv_send(void);
 bool lte_gps_drv_get_state(void);
 
+RV_t sim_code_validator(char *data);
 RV_t set_sim_code(uint8_t  *data);
 void get_sim_code(uint8_t  *data);
 RV_t init_sim_code(void);
 
+RV_t gps_freq_validator(uint32_t freq);
 RV_t set_gps_freq(uint32_t  gps_freq);
 void get_gps_freq(uint32_t  *gps_freq);
 RV_t init_gps_freq(void);
-RV_t internet_number_validator(uint8_t len, char *int_num);
 
+RV_t internet_number_validator(uint8_t len, char *int_num);
 RV_t set_internet_number(uint8_t  *data);
 void get_internet_number(uint8_t  *data);
 RV_t init_internet_number(void);
 
+RV_t apn_address_validator(uint8_t len, char *apn_data);
+RV_t set_apn_address(uint8_t  *data);
+void get_apn_address(uint8_t  *data);
+RV_t init_apn_address(void);
 
 #endif /* __LTE_GPS_CONROL_H__ */
 

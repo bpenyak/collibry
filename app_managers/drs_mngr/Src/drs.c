@@ -461,6 +461,18 @@ RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, u
   }
   return status;
 }
+///////////////////////////
+RV_t device_id_validator(uint8_t *dev_id)
+{
+  RV_t status = RV_FAILURE;
+
+  if (TM_DEVICE_ID_LEN >= strlen(dev_id))
+  {
+    status = RV_SUCCESS;
+  }
+  
+  return status;
+}
 
 static RV_t flash_get_device_id(uint16_t  *dev_id)
 {
@@ -479,14 +491,14 @@ RV_t set_device_id(uint8_t  *data)
   RV_t status = RV_FAILURE;
   qspi_data_t id_data = {0};
 
-  if (TM_DEVICE_ID_LEN >= strlen(data))
+  if (RV_SUCCESS == device_id_validator(data))
   {
-  id_data.len = strlen(data);
-  id_data.data = data;
-  id_data.address = FLASH_ADDR_ID;
+    id_data.len = strlen(data);
+    id_data.data = data;
+    id_data.address = FLASH_ADDR_ID;
 
-  status = qspi_mngr_set_data(&id_data);
-  device_id = strtol(data, NULL, 16);
+    status = qspi_mngr_set_data(&id_data);
+    device_id = strtol(data, NULL, 16);
   }
 
   return status;

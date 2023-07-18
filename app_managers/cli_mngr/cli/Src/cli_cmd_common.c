@@ -9,14 +9,7 @@
 /******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                  */ 
 /******************************************************************************/
-bool isNumeric(const char* s){
-    while(*s){
-        if(*s < '0' || *s > '9')
-            return false;
-        ++s;
-    }
-    return true;
-}
+
 /******************************************************************************/ 
 /*                          PUBLIC FUNCTIONS                                  */ 
 /******************************************************************************/
@@ -238,27 +231,15 @@ int cli_can_set_speed(int argc, char **argv)
 
 int cli_sim_pin_set(int argc, char **argv)
 {
+  uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
   if(!strcmp(argv[0], "SET")) 
   {
     if(2 == argc) 
     { 
       // should be 2 parameters in cmd
-      // check PIN to correct lenght
-      if (MODULE_SIM_NUMBER_LEN == strlen(argv[1]))
+      if (RV_SUCCESS != set_sim_code(argv[1]))
       {
-        // check string to the digits
-        if (isNumeric(argv[1])) 
-        {
-          set_sim_code(argv[1]);
-        }
-        else
-        {
-          cli_printf("PIN number has a symbols \n");
-        }
-      }
-      else
-      {
-        cli_printf("PIN number number incorrect lenght \n");
+        cli_printf("PIN number incorrect \n");
       }
     }
     else
@@ -270,9 +251,8 @@ int cli_sim_pin_set(int argc, char **argv)
     if(1 == argc) 
     { 
       //should be 1 parameters in cmd
-      uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {0};
       get_sim_code(sim_code);
-      cli_printf("LTE modem sim code is: %.4s \n", sim_code);
+      cli_printf("LTE modem sim code is: %s \n", sim_code);
     }
     else
     {
@@ -293,15 +273,10 @@ int cli_gps_coll_freq(int argc, char **argv)
     if(2 == argc) 
     { 
       freq_gps = strtol(argv[1], NULL, 10);
-
-      if ((freq_gps >= GPS_MIN_SEND_DATARECORD_DELAY_MS) && (freq_gps <= GPS_MAX_SEND_DATARECORD_DELAY_MS))
-      {
-        set_gps_freq(freq_gps);
-      }      
-      else
+      if (RV_SUCCESS != set_gps_freq(freq_gps))
       {
         cli_printf("GPS Frequency incorrect \n");
-      }
+      }      
     }
     else
     {
@@ -327,12 +302,16 @@ int cli_gps_coll_freq(int argc, char **argv)
 
 int cli_apn_set(int argc, char **argv)
 {
+  uint8_t apn_adr[TM_APN_ADDRESS_LEN] = {'\n'};
+
   if(!strcmp(argv[0], "SET")) 
   {
     if(2 == argc) 
     { 
-      // should be 2 parameters in cmd
-      // TODO: set apn to memory
+      if (RV_SUCCESS != set_apn_address(argv[1]))
+      {
+        cli_printf("APN data incorrect \n");
+      }
     }
     else
     {
@@ -342,8 +321,8 @@ int cli_apn_set(int argc, char **argv)
   {
     if(1 == argc) 
     { 
-      //should be 1 parameters in cmd
-      //TODO: GET apn from memory
+      get_apn_address(apn_adr);
+      cli_printf("APN address is: %s \n", apn_adr);
     }
     else
     {
@@ -358,15 +337,13 @@ int cli_apn_set(int argc, char **argv)
 
 int cli_internet_number_set(int argc, char **argv)
 {
+  uint8_t int_num[TM_INTERNET_NUMBER_LEN] = {'\0'};
+
   if(!strcmp(argv[0], "SET")) 
   {
     if(2 == argc) 
     { 
-      if (RV_SUCCESS == internet_number_validator(strlen(argv[1]),(char*)argv[1]))
-      {
-        set_internet_number(argv[1]);
-      }
-      else
+      if (RV_SUCCESS != set_internet_number(argv[1]))
       {
         cli_printf("Internet number incorrect \n");
       }
@@ -379,9 +356,8 @@ int cli_internet_number_set(int argc, char **argv)
   {
     if(1 == argc) 
     { 
-      uint8_t int_num[TM_INTERNET_NUMBER_LEN] = {0};
       get_internet_number(int_num);
-      cli_printf("Internet number is: %.8s \n", int_num);
+      cli_printf("Internet number is: %s \n", int_num);
     }
     else
     {
@@ -397,16 +373,13 @@ int cli_internet_number_set(int argc, char **argv)
 int cli_device_id_set(int argc, char **argv)
 {
   uint16_t device_id = 0;
+  
   if(!strcmp(argv[0], "SET")) 
   {
     if(2 == argc) 
     { 
       // should be 2 parameters in cmd
-      if (TM_DEVICE_ID_LEN >= strlen(argv[1]))
-      {
-        set_device_id(argv[1]);
-      }
-      else
+      if (RV_SUCCESS != set_device_id(argv[1]))
       {
         cli_printf("ID lenght is incorrect. Must contain not more 4 hex digits \n");
       }
@@ -420,7 +393,6 @@ int cli_device_id_set(int argc, char **argv)
     if(1 == argc) 
     { 
       //should be 1 parameters in cmd
-      uint16_t device_id = 0;
       get_device_id(&device_id);
       cli_printf("Device ID is: %X \n", device_id);
     }
