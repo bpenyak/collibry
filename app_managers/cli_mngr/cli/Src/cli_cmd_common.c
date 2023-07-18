@@ -362,8 +362,14 @@ int cli_internet_number_set(int argc, char **argv)
   {
     if(2 == argc) 
     { 
-      // should be 2 parameters in cmd
-      // TODO: set internet number to memory
+      if (RV_SUCCESS == internet_number_validator(strlen(argv[1]),(char*)argv[1]))
+      {
+        set_internet_number(argv[1]);
+      }
+      else
+      {
+        cli_printf("Internet number incorrect \n");
+      }
     }
     else
     {
@@ -373,8 +379,9 @@ int cli_internet_number_set(int argc, char **argv)
   {
     if(1 == argc) 
     { 
-      //should be 1 parameters in cmd
-      //TODO: GET internet number from memory
+      uint8_t int_num[TM_INTERNET_NUMBER_LEN] = {0};
+      get_internet_number(int_num);
+      cli_printf("Internet number is: %.8s \n", int_num);
     }
     else
     {
@@ -490,5 +497,22 @@ int cli_get_data_record(int argc, char **argv)
     cli_printf("GDR command: argument incorrect \n");
     return -1;
   }
+	return 0;
+}
+
+int cli_delete_all_flash(int argc, char **argv)
+{
+  RV_t status = RV_FAILURE;
+
+  status = qspi_mngr_erase_all();
+  if (RV_SUCCESS == status)
+  {
+    cli_printf("Flash erasing OK \n");
+  }
+  else
+  {
+    cli_printf("Flash erasing error \n");
+  }
+  
 	return 0;
 }

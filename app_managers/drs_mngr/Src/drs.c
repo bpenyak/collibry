@@ -13,7 +13,7 @@
 
 #define DRS_MODULE    "DRSM"
 
-static uint16_t device_id = TM_DEVICE_ID;
+static uint16_t device_id = TM_DEVICE_ID_DEF;
 
 // Definitions for Data Record input queue
 static osMessageQueueId_t data_record_queue_handle;
@@ -511,7 +511,7 @@ RV_t init_device_id(void)
     }
     else
     {
-      device_id = TM_DEVICE_ID;
+      device_id = TM_DEVICE_ID_DEF;
     }
   }
   return status;

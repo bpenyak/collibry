@@ -37,5 +37,6 @@ int cli_apn_set(int argc, char **argv);
 int cli_internet_number_set(int argc, char **argv);
 int cli_device_id_set(int argc, char **argv);
 int cli_get_data_record(int argc, char **argv);
+int cli_delete_all_flash(int argc, char **argv);
 
 #endif //CLI_CMD_PRIVATE_H

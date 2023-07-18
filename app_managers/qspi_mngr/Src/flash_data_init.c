@@ -12,4 +12,5 @@ void flash_data_init(void)
   init_can_speed();
   can_ctrl_init_filter();
   init_gps_freq();
+  init_internet_number();
 }

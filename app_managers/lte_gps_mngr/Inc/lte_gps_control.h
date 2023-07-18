@@ -65,7 +65,7 @@
 #define MODULE_WRITE_AT_CMD_IRP        "AT+IPR=%d"
 
 #define MODULE_WRITE_AT_CMD_CGTCONT        MODULE_TEST_AT MODULE_CHECK_REGISTERED_IN_NETWORK//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
-#define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD" TM_CALL_INTERNET_NUMBER
+#define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD" 
 #define MODULE_WRITE_DISABLE_PPP_INTERNET  "ATH0"                   //Close PPP connect
 
 
@@ -96,7 +96,7 @@
 #define MODULE_WRITE_UNLOCK_PIN_CODE   "AT+CLCK=\"SC\",0,\"%s\""
 
 #define MODULE_SIM_NUMBER_LEN     4
-#define MODULE_WRITE_PIN    			TM_SIM_CARD_PIN
+#define MODULE_WRITE_PIN    			TM_SIM_CARD_PIN_DEF
 #define MODULE_WRITE_PUK 	  			"1234"
 #define MODULE_WRITE_PHSIM_PIN  	"1234"
 #define MODULE_WRITE_PIN2   			"1234"
@@ -126,6 +126,9 @@
 #define LTE_MODULE_SIM_MIN        0
 #define LTE_MODULE_SIM_MAX        9999
 
+#define LTE_INTERNET_NUMBER_CHECK_PART_1  '*'
+#define LTE_INTERNET_NUMBER_CHECK_PART_2  '#'
+
 
 
 void modemTask(void *argument);
@@ -146,6 +149,12 @@ RV_t init_sim_code(void);
 RV_t set_gps_freq(uint32_t  gps_freq);
 void get_gps_freq(uint32_t  *gps_freq);
 RV_t init_gps_freq(void);
+RV_t internet_number_validator(uint8_t len, char *int_num);
+
+RV_t set_internet_number(uint8_t  *data);
+void get_internet_number(uint8_t  *data);
+RV_t init_internet_number(void);
+
 
 #endif /* __LTE_GPS_CONROL_H__ */
 

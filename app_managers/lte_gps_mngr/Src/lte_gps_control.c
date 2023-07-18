@@ -32,6 +32,7 @@
 #define RETRY_TIMEAUT_MS_WAIT 3000
 
 #define LTE_GPS_MODEM "LGMM"
+static uint8_t internet_number[TM_INTERNET_NUMBER_LEN] = {TM_CALL_INTERNET_NUMBER_DEF};
 
 uint32_t gps_freq = GPS_DEF_SEND_DATARECORD_DELAY_MS;
 static uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {MODULE_WRITE_PIN};
@@ -150,6 +151,7 @@ static bool lte_module_change_boudrate(uint32_t boudrate);
 static bool lte_module_end_call_internet(void);
 static bool lte_module_internet_is_registered(void);
 static void modem_task(void *argument);
+static RV_t flash_get_internet_number(uint8_t  *data);
 
 static void modem_state_machine(void)
 {
@@ -1269,7 +1271,10 @@ static bool lte_module_call_internet(void)
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   
-  if (send_response_at_cmd(MODULE_WRITE_ATD_CMD_APN_CONNECT TERMINATOR, result, &result_size, MODULE_RESPONSE_CONNECT, UART_AT_RX_DEFAULT_TIMEOUT))
+  char l_at_cmd[20] = {'\0'};
+  sprintf(l_at_cmd, MODULE_WRITE_ATD_CMD_APN_CONNECT"%s"TERMINATOR, internet_number);
+
+  if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESPONSE_CONNECT, UART_AT_RX_DEFAULT_TIMEOUT))
   {
     if (strstr(result, MODULE_RESPONSE_CONNECT) != NULL )
     {
@@ -1660,7 +1665,7 @@ RV_t init_sim_code(void)
   uint8_t temp_sim_code[LTE_MODULE_SIM_LENGHT] = {0};
   uint16_t sim_number = 0;
 
-  status = flash_get_sim_code(&temp_sim_code);
+  status = flash_get_sim_code(temp_sim_code);
   if (RV_SUCCESS == status)
   {
     sim_number = strtol(temp_sim_code, NULL, 10);
@@ -1713,4 +1718,86 @@ RV_t set_gps_freq(uint32_t  gps_freq_data)
 void get_gps_freq(uint32_t  *gps_freq_data)
 {
   *gps_freq_data = gps_freq;
+}
+
+
+RV_t internet_number_validator(uint8_t len, char *int_num)
+{
+  RV_t status = RV_FAILURE;
+
+  if (TM_INTERNET_NUMBER_LEN == len)
+  {
+    for (size_t i = 0; i < len; i++)
+    {
+      if((*int_num >= '0') && (*int_num <= '9'))
+      {
+        status = RV_SUCCESS;
+      }
+      else if(*int_num == LTE_INTERNET_NUMBER_CHECK_PART_1)
+      {
+        status = RV_SUCCESS;
+      }
+      else if (*int_num == LTE_INTERNET_NUMBER_CHECK_PART_2)
+      {
+        status = RV_SUCCESS;
+      }
+      else
+      {
+        status = RV_FAILURE;
+        break;
+      }
+      ++int_num;
+    }
+  }
+  return status;
+}
+
+
+static RV_t flash_get_internet_number(uint8_t  *data)
+{
+  RV_t status = RV_FAILURE;
+  status = qspi_mngr_get_data(data, FLASH_ADDR_INTERNET_NUMBER, TM_INTERNET_NUMBER_LEN);
+  DBG_LOG(LTE_GPS_MODEM, "internet number %s", data);
+  return status;
+}
+
+void get_internet_number(uint8_t  *data)
+{
+  memcpy(data, internet_number, TM_INTERNET_NUMBER_LEN);
+}
+
+RV_t set_internet_number(uint8_t  *data)
+{
+  RV_t status = RV_FAILURE;
+  qspi_data_t number_data = {0};
+
+  if (strlen(data) == TM_INTERNET_NUMBER_LEN)
+  {
+    number_data.len = strlen(data);
+    number_data.data = data;
+    number_data.address = FLASH_ADDR_INTERNET_NUMBER;
+
+    status = qspi_mngr_set_data(&number_data);
+    memcpy(internet_number, data, TM_INTERNET_NUMBER_LEN);  
+  }
+  return status;
+}
+
+RV_t init_internet_number(void)
+{
+  RV_t status = RV_FAILURE;
+  uint8_t temp_internet_num[TM_INTERNET_NUMBER_LEN] = {0};
+
+  status = flash_get_internet_number(temp_internet_num);
+
+  if (RV_SUCCESS == internet_number_validator(TM_INTERNET_NUMBER_LEN, temp_internet_num))
+  {
+    memcpy(internet_number, temp_internet_num, TM_INTERNET_NUMBER_LEN);
+  }
+  else
+  {
+    memcpy(internet_number, TM_CALL_INTERNET_NUMBER_DEF, TM_INTERNET_NUMBER_LEN);
+  }
+
+  return status;
 }
