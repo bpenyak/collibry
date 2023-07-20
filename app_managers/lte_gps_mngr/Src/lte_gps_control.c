@@ -200,7 +200,7 @@ static void modem_state_machine(void)
         if (!state_check_PIN(&modem_status_handle))
         {
             DBG_WRN(LTE_GPS_MODEM, "Check PIN CODE state failure");
-            current_state = STATE_ERROR;
+            //current_state = STATE_ERROR;
         }
         else
         {
@@ -735,8 +735,11 @@ static modem_state_t state_error(modem_status_t * status_handle)
         {
             m_reconnect_retry_count = 0;
 
-            pppDisconnect();
-
+            if (true == status_handle->internet_connected)
+            {
+              pppDisconnect();
+            }
+            
             // reboot modem to do a full reinitialization
             lte_gps_hw_reboot();
 
