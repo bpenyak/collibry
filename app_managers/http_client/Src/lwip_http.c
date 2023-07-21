@@ -323,7 +323,7 @@ static void httpc_task(void *param)
 #define TEST_LINK "a2hueufpq2hwn9-ats.iot.eu-north-1.amazonaws.com"
 void http_client_init(void)
 {
-//   //create LTE task
+   //create LTE task
 //  httpTaskHandle = osThreadNew(httpc_task, NULL, &httpTask_attributes);
 //  if (httpTaskHandle == NULL)
 //  {
@@ -335,7 +335,7 @@ void http_client_init(void)
 //
 //  init_dns();
 //  get_ip_to_connect(SERVER_IP_LINK);
-
+//
 //  ssl_http_client_init();
 
  init_dns();

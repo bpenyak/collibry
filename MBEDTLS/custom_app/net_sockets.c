@@ -288,7 +288,7 @@ static int net_would_block( const mbedtls_net_context *ctx )
   int val = 0;
   UNUSED(val);
 
-  if( ( fcntl( ctx->fd, F_GETFL, val) & O_NONBLOCK ) != O_NONBLOCK )
+  if( ( lfcntl( ctx->fd, F_GETFL, val) & O_NONBLOCK ) != O_NONBLOCK )
     return( 0 );
 
   switch( errno )

@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2019-2022 Espressif Systems (Shanghai) CO LTD
+ * SPDX-FileCopyrightText: 2019-2021 Espressif Systems (Shanghai) CO LTD
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -14,27 +14,31 @@
 
 //#include <http_parser.h>
 #include "esp_tls_mbedtls.h"
-#include "esp_tls_private.h"
 #include "esp_tls_error_capture_internal.h"
 #include <errno.h>
 //#include "esp_log.h"
-//#include "esp_check.h"
 
 #define ESP_LOGD(TAG, ...) //printf(__VA_ARGS__);
 #define ESP_LOGE(TAG, ...) printf(__VA_ARGS__);
+#define ESP_LOGI(TAG, ...) printf(__VA_ARGS__);
+#define ESP_LOGW(TAG, ...) printf(__VA_ARGS__);
 
 #ifdef CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
 #include "esp_crt_bundle.h"
 #endif
 
 #ifdef CONFIG_ESP_TLS_USE_SECURE_ELEMENT
+
+#define ATECC608A_TNG_SLAVE_ADDR        0x6A
+#define ATECC608A_TFLEX_SLAVE_ADDR      0x6C
+#define ATECC608A_TCUSTOM_SLAVE_ADDR    0xC0
 /* cryptoauthlib includes */
 #include "mbedtls/atca_mbedtls_wrap.h"
 #include "tng_atca.h"
 #include "cryptoauthlib.h"
 static const atcacert_def_t *cert_def = NULL;
 /* Prototypes for functions */
-static esp_err_t esp_set_atecc608a_pki_context(esp_tls_t *tls, const void *pki);
+static esp_err_t esp_set_atecc608a_pki_context(esp_tls_t *tls, esp_tls_cfg_t *cfg);
 #endif /* CONFIG_ESP_TLS_USE_SECURE_ELEMENT */
 
 #if defined(CONFIG_ESP_TLS_USE_DS_PERIPHERAL)
@@ -75,15 +79,6 @@ esp_err_t esp_create_mbedtls_handle(const char *hostname, size_t hostlen, const 
     assert(tls != NULL);
     int ret;
     esp_err_t esp_ret = ESP_FAIL;
-
-#ifdef CONFIG_MBEDTLS_SSL_PROTO_TLS1_3
-    psa_status_t status = psa_crypto_init();
-    if (status != PSA_SUCCESS) {
-        ESP_LOGE(TAG, "Failed to initialize PSA crypto, returned %d", (int) status);
-        return esp_ret;
-    }
-#endif // CONFIG_MBEDTLS_SSL_PROTO_TLS1_3
-
     tls->server_fd.fd = tls->sockfd;
     mbedtls_ssl_init(&tls->ssl);
     mbedtls_ctr_drbg_init(&tls->ctr_drbg);
@@ -93,7 +88,7 @@ esp_err_t esp_create_mbedtls_handle(const char *hostname, size_t hostlen, const 
     if (tls->role == ESP_TLS_CLIENT) {
         esp_ret = set_client_config(hostname, hostlen, (esp_tls_cfg_t *)cfg, tls);
         if (esp_ret != ESP_OK) {
-            ESP_LOGE(TAG, "Failed to set client configurations, returned [0x%04X] (%s)", esp_ret, esp_err_to_name(esp_ret));
+            ESP_LOGE(TAG, "Failed to set client configurations, returned [0x%04X] (%s)", esp_ret );//esp_err_to_name(esp_ret));
             goto exit;
         }
     } else if (tls->role == ESP_TLS_SERVER) {
@@ -124,11 +119,6 @@ esp_err_t esp_create_mbedtls_handle(const char *hostname, size_t hostlen, const 
     mbedtls_esp_enable_debug_log(&tls->conf, CONFIG_MBEDTLS_DEBUG_LEVEL);
 #endif
 
-#ifdef CONFIG_MBEDTLS_SSL_PROTO_TLS1_3
-    mbedtls_ssl_conf_min_tls_version(&tls->conf, MBEDTLS_SSL_VERSION_TLS1_3);
-    mbedtls_ssl_conf_max_tls_version(&tls->conf, MBEDTLS_SSL_VERSION_TLS1_3);
-#endif
-
     if ((ret = mbedtls_ssl_setup(&tls->ssl, &tls->conf)) != 0) {
         ESP_LOGE(TAG, "mbedtls_ssl_setup returned -0x%04X", -ret);
         mbedtls_print_error_msg(ret);
@@ -144,15 +134,6 @@ exit:
     esp_mbedtls_cleanup(tls);
     return esp_ret;
 
-}
-
-void *esp_mbedtls_get_ssl_context(esp_tls_t *tls)
-{
-    if (tls == NULL) {
-        ESP_LOGE(TAG, "Invalid arguments");
-        return NULL;
-    }
-    return (void*)&tls->ssl;
 }
 
 #ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
@@ -178,14 +159,6 @@ esp_tls_client_session_t *esp_mbedtls_get_client_session(esp_tls_t *tls)
     }
 
     return client_session;
-}
-
-void esp_mbedtls_free_client_session(esp_tls_client_session_t *client_session)
-{
-    if (client_session) {
-        mbedtls_ssl_session_free(&(client_session->saved_session));
-        free(client_session);
-    }
 }
 #endif /* CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS */
 
@@ -232,20 +205,13 @@ ssize_t esp_mbedtls_read(esp_tls_t *tls, char *data, size_t datalen)
 {
 
     ssize_t ret = mbedtls_ssl_read(&tls->ssl, (unsigned char *)data, datalen);
-#if CONFIG_MBEDTLS_SSL_PROTO_TLS1_3 && CONFIG_MBEDTLS_CLIENT_SSL_SESSION_TICKETS
-    while (ret == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) {
-        ESP_LOGD(TAG, "got session ticket in TLS 1.3 connection, retry read");
-        ret = mbedtls_ssl_read(&tls->ssl, (unsigned char *)data, datalen);
-    }
-#endif // CONFIG_MBEDTLS_SSL_PROTO_TLS1_3 && CONFIG_MBEDTLS_CLIENT_SSL_SESSION_TICKETS
-
     if (ret < 0) {
         if (ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
             return 0;
         }
         if (ret != ESP_TLS_ERR_SSL_WANT_READ  && ret != ESP_TLS_ERR_SSL_WANT_WRITE) {
             ESP_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, ESP_TLS_ERR_TYPE_MBEDTLS, -ret);
-            ESP_LOGE(TAG, "read error :-0x%04zX:", -ret);
+            ESP_LOGE(TAG, "read error :-0x%04X:", -ret);
             mbedtls_print_error_msg(ret);
         }
     }
@@ -261,19 +227,19 @@ ssize_t esp_mbedtls_write(esp_tls_t *tls, const char *data, size_t datalen)
             write_len = MBEDTLS_SSL_OUT_CONTENT_LEN;
         }
         if (datalen > MBEDTLS_SSL_OUT_CONTENT_LEN) {
-            ESP_LOGD(TAG, "Fragmenting data of excessive size :%zu, offset: %zu, size %zu", datalen, written, write_len);
+            ESP_LOGD(TAG, "Fragmenting data of excessive size :%d, offset: %d, size %d", datalen, written, write_len);
         }
         ssize_t ret = mbedtls_ssl_write(&tls->ssl, (unsigned char*) data + written, write_len);
         if (ret <= 0) {
             if (ret != ESP_TLS_ERR_SSL_WANT_READ  && ret != ESP_TLS_ERR_SSL_WANT_WRITE && ret != 0) {
                 ESP_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, ESP_TLS_ERR_TYPE_MBEDTLS, -ret);
                 ESP_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, ESP_TLS_ERR_TYPE_ESP, ESP_ERR_MBEDTLS_SSL_WRITE_FAILED);
-                ESP_LOGE(TAG, "write error :-0x%04zX:", -ret);
+                ESP_LOGE(TAG, "write error :-0x%04X:", -ret);
                 mbedtls_print_error_msg(ret);
                 return ret;
             } else {
                 // Exiting the tls-write process as less than desired datalen are writable
-                ESP_LOGD(TAG, "mbedtls_ssl_write() returned -0x%04zX, already written %zu, exitting...", -ret, written);
+                ESP_LOGD(TAG, "mbedtls_ssl_write() returned -0x%04X, already written %d, exitting...", -ret, written);
                 mbedtls_print_error_msg(ret);
                 return (written > 0) ? written : ret;
             }
@@ -289,11 +255,8 @@ void esp_mbedtls_conn_delete(esp_tls_t *tls)
     if (tls != NULL) {
         esp_mbedtls_cleanup(tls);
         if (tls->is_tls) {
-            if (tls->server_fd.fd != -1) {
-                mbedtls_net_free(&tls->server_fd);
-                /* Socket is already closed by `mbedtls_net_free` and hence also change assignment of its copy to an invalid value */
-                tls->sockfd = -1;
-            }
+            mbedtls_net_free(&tls->server_fd);
+            tls->sockfd = tls->server_fd.fd;
         }
     }
 }
@@ -303,16 +266,16 @@ void esp_mbedtls_verify_certificate(esp_tls_t *tls)
     int flags;
 
     if ((flags = mbedtls_ssl_get_verify_result(&tls->ssl)) != 0) {
-//        ESP_LOGI(TAG, "Failed to verify peer certificate!");
+        ESP_LOGI(TAG, "Failed to verify peer certificate!");
         ESP_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, ESP_TLS_ERR_TYPE_MBEDTLS_CERT_FLAGS, flags);
-#if (CONFIG_LOG_DEFAULT_LEVEL_DEBUG || CONFIG_LOG_DEFAULT_LEVEL_VERBOSE)
+#if (CONFIG_LOG_DEFAULT_LEVEL > CONFIG_LOG_DEFAULT_LEVEL_DEBUG)
         char buf[100];
         bzero(buf, sizeof(buf));
         mbedtls_x509_crt_verify_info(buf, sizeof(buf), "  ! ", flags);
         ESP_LOGD(TAG, "verification info: %s", buf);
 #endif
     } else {
-//        ESP_LOGI(TAG, "Certificate verified.");
+        ESP_LOGI(TAG, "Certificate verified.");
     }
 }
 
@@ -360,7 +323,7 @@ static esp_err_t set_ca_cert(esp_tls_t *tls, const unsigned char *cacert, size_t
     mbedtls_x509_crt_init(tls->cacert_ptr);
     int ret = mbedtls_x509_crt_parse(tls->cacert_ptr, cacert, cacert_len);
     if (ret < 0) {
-        ESP_LOGE(TAG, "mbedtls_x509_crt_parse of CA cert returned -0x%04X", -ret);
+        ESP_LOGE(TAG, "mbedtls_x509_crt_parse returned -0x%04X", -ret);
         mbedtls_print_error_msg(ret);
         ESP_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, ESP_TLS_ERR_TYPE_MBEDTLS, -ret);
         return ESP_ERR_MBEDTLS_X509_CRT_PARSE_FAILED;
@@ -368,7 +331,7 @@ static esp_err_t set_ca_cert(esp_tls_t *tls, const unsigned char *cacert, size_t
     if (ret > 0) {
         /* This will happen if the CA chain contains one or more invalid certs, going ahead as the hadshake
          * may still succeed if the other certificates in the CA chain are enough for the authentication */
-//        ESP_LOGW(TAG, "mbedtls_x509_crt_parse was partly successful. No. of failed certificates: %d", ret);
+        ESP_LOGW(TAG, "mbedtls_x509_crt_parse was partly successful. No. of failed certificates: %d", ret);
     }
     mbedtls_ssl_conf_authmode(&tls->conf, MBEDTLS_SSL_VERIFY_REQUIRED);
     mbedtls_ssl_conf_ca_chain(&tls->conf, tls->cacert_ptr, NULL);
@@ -390,7 +353,7 @@ static esp_err_t set_pki_context(esp_tls_t *tls, const esp_tls_pki_t *pki)
 
         ret = mbedtls_x509_crt_parse(pki->public_cert, pki->publiccert_pem_buf, pki->publiccert_pem_bytes);
         if (ret < 0) {
-            ESP_LOGE(TAG, "mbedtls_x509_crt_parse of public cert returned -0x%04X", -ret);
+            ESP_LOGE(TAG, "mbedtls_x509_crt_parse returned -0x%04X", -ret);
             mbedtls_print_error_msg(ret);
             ESP_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, ESP_TLS_ERR_TYPE_MBEDTLS, -ret);
             return ESP_ERR_MBEDTLS_X509_CRT_PARSE_FAILED;
@@ -407,8 +370,7 @@ static esp_err_t set_pki_context(esp_tls_t *tls, const esp_tls_pki_t *pki)
 #endif
         if (pki->privkey_pem_buf != NULL) {
             ret = mbedtls_pk_parse_key(pki->pk_key, pki->privkey_pem_buf, pki->privkey_pem_bytes,
-                                       pki->privkey_password, pki->privkey_password_len);//,
-                                       //mbedtls_ctr_drbg_random, &tls->ctr_drbg);
+                                       pki->privkey_password, pki->privkey_password_len);
         } else {
             return ESP_ERR_INVALID_ARG;
         }
@@ -531,18 +493,9 @@ esp_err_t set_server_config(esp_tls_cfg_server_t *cfg, esp_tls_t *tls)
         return ESP_ERR_MBEDTLS_SSL_CONFIG_DEFAULTS_FAILED;
     }
 
-    mbedtls_ssl_conf_set_user_data_p(&tls->conf, cfg->userdata);
-
 #ifdef CONFIG_MBEDTLS_SSL_ALPN
     if (cfg->alpn_protos) {
         mbedtls_ssl_conf_alpn_protocols(&tls->conf, cfg->alpn_protos);
-    }
-#endif
-
-#if defined(CONFIG_ESP_TLS_SERVER_CERT_SELECT_HOOK)
-    if (cfg->cert_select_cb != NULL) {
-        ESP_LOGI(TAG, "Initializing server side cert selection cb");
-        mbedtls_ssl_conf_cert_cb(&tls->conf, cfg->cert_select_cb);
     }
 #endif
 
@@ -552,35 +505,10 @@ esp_err_t set_server_config(esp_tls_cfg_server_t *cfg, esp_tls_t *tls)
             return esp_ret;
         }
     } else {
-#ifdef CONFIG_ESP_TLS_SERVER_MIN_AUTH_MODE_OPTIONAL
         mbedtls_ssl_conf_authmode(&tls->conf, MBEDTLS_SSL_VERIFY_OPTIONAL);
-#else
-        mbedtls_ssl_conf_authmode(&tls->conf, MBEDTLS_SSL_VERIFY_NONE);
-#endif
     }
 
-    if (cfg->use_secure_element) {
-#ifdef CONFIG_ESP_TLS_USE_SECURE_ELEMENT
-        esp_tls_pki_t pki = {
-            .public_cert = &tls->servercert,
-            .pk_key = &tls->serverkey,
-            .publiccert_pem_buf = cfg->servercert_buf,
-            .publiccert_pem_bytes = cfg->servercert_bytes,
-            .privkey_pem_buf = NULL,
-            .privkey_pem_bytes = 0,
-            .privkey_password = NULL,
-            .privkey_password_len = 0,
-        };
-
-        ret = esp_set_atecc608a_pki_context(tls, (void*) &pki);
-        if (ret != ESP_OK) {
-            return ret;
-        }
-#else
-        ESP_LOGE(TAG, "Please enable secure element support for ESP-TLS in menuconfig");
-        return ESP_FAIL;
-#endif /* CONFIG_ESP_TLS_USE_SECURE_ELEMENT */
-    } else if (cfg->servercert_buf != NULL && cfg->serverkey_buf != NULL) {
+    if (cfg->servercert_buf != NULL && cfg->serverkey_buf != NULL) {
         esp_tls_pki_t pki = {
             .public_cert = &tls->servercert,
             .pk_key = &tls->serverkey,
@@ -597,17 +525,7 @@ esp_err_t set_server_config(esp_tls_cfg_server_t *cfg, esp_tls_t *tls)
             return esp_ret;
         }
     } else {
-#if defined(CONFIG_ESP_TLS_SERVER_CERT_SELECT_HOOK)
-        if (cfg->cert_select_cb == NULL) {
-            ESP_LOGE(TAG, "No cert select cb is defined");
-        } else {
-            /* At this point Callback MUST ALWAYS call mbedtls_ssl_set_hs_own_cert, or the handshake will abort! */
-            ESP_LOGD(TAG, "Missing server cert and/or key, but cert selection cb is defined.");
-            return ESP_OK;
-        }
-#else
         ESP_LOGE(TAG, "Missing server certificate and/or key");
-#endif
         return ESP_ERR_INVALID_STATE;
     }
 
@@ -740,17 +658,7 @@ esp_err_t set_client_config(const char *hostname, size_t hostlen, esp_tls_cfg_t 
 
     if (cfg->use_secure_element) {
 #ifdef CONFIG_ESP_TLS_USE_SECURE_ELEMENT
-        esp_tls_pki_t pki = {
-            .public_cert = &tls->clientcert,
-            .pk_key = &tls->clientkey,
-            .publiccert_pem_buf = cfg->clientcert_buf,
-            .publiccert_pem_bytes = cfg->clientcert_bytes,
-            .privkey_pem_buf = NULL,
-            .privkey_pem_bytes = 0,
-            .privkey_password = NULL,
-            .privkey_password_len = 0,
-        };
-        ret = esp_set_atecc608a_pki_context(tls, (void*) &pki);
+        ret = esp_set_atecc608a_pki_context(tls, (esp_tls_cfg_t *)cfg);
         if (ret != ESP_OK) {
             return ret;
         }
@@ -807,11 +715,6 @@ esp_err_t set_client_config(const char *hostname, size_t hostlen, esp_tls_cfg_t 
         ESP_LOGE(TAG, "You have to provide both clientcert_buf and clientkey_buf for mutual authentication");
         return ESP_ERR_INVALID_STATE;
     }
-
-    if (cfg->ciphersuites_list != NULL && cfg->ciphersuites_list[0] != 0) {
-        ESP_LOGD(TAG, "Set the ciphersuites list");
-        mbedtls_ssl_conf_ciphersuites(&tls->conf, cfg->ciphersuites_list);
-    }
     return ESP_OK;
 }
 
@@ -833,7 +736,6 @@ int esp_mbedtls_server_session_create(esp_tls_cfg_server_t *cfg, int sockfd, esp
         tls->conn_state = ESP_TLS_FAIL;
         return -1;
     }
-
     tls->read = esp_mbedtls_read;
     tls->write = esp_mbedtls_write;
     int ret;
@@ -892,7 +794,7 @@ esp_err_t esp_mbedtls_set_global_ca_store(const unsigned char *cacert_pem_buf, c
     }
     ret = mbedtls_x509_crt_parse(global_cacert, cacert_pem_buf, cacert_pem_bytes);
     if (ret < 0) {
-        ESP_LOGE(TAG, "mbedtls_x509_crt_parse of global CA cert returned -0x%04X", -ret);
+        ESP_LOGE(TAG, "mbedtls_x509_crt_parse returned -0x%04X", -ret);
         mbedtls_print_error_msg(ret);
         mbedtls_x509_crt_free(global_cacert);
         free(global_cacert);
@@ -919,11 +821,6 @@ void esp_mbedtls_free_global_ca_store(void)
     }
 }
 
-const int *esp_mbedtls_get_ciphersuites_list(void)
-{
-    return mbedtls_ssl_list_ciphersuites();
-}
-
 #ifdef CONFIG_ESP_TLS_USE_SECURE_ELEMENT
 static esp_err_t esp_init_atecc608a(uint8_t i2c_addr)
 {
@@ -936,7 +833,7 @@ static esp_err_t esp_init_atecc608a(uint8_t i2c_addr)
     return ESP_OK;
 }
 
-static esp_err_t esp_set_atecc608a_pki_context(esp_tls_t *tls, const void *pki)
+static esp_err_t esp_set_atecc608a_pki_context(esp_tls_t *tls, esp_tls_cfg_t *cfg)
 {
     int ret = 0;
     esp_err_t esp_ret = ESP_FAIL;
@@ -945,12 +842,12 @@ static esp_err_t esp_set_atecc608a_pki_context(esp_tls_t *tls, const void *pki)
     (void)cert_def;
 #if defined(CONFIG_ATECC608A_TNG) || defined(CONFIG_ATECC608A_TFLEX)
 #ifdef CONFIG_ATECC608A_TNG
-    esp_ret = esp_init_atecc608a(CONFIG_ATCA_I2C_ADDRESS);
+    esp_ret = esp_init_atecc608a(ATECC608A_TNG_SLAVE_ADDR);
     if (ret != ESP_OK) {
         return ESP_ERR_ESP_TLS_SE_FAILED;
     }
 #elif CONFIG_ATECC608A_TFLEX /* CONFIG_ATECC608A_TNG */
-    esp_ret = esp_init_atecc608a(CONFIG_ATCA_I2C_ADDRESS);
+    esp_ret = esp_init_atecc608a(ATECC608A_TFLEX_SLAVE_ADDR);
     if (ret != ESP_OK) {
         return ESP_ERR_ESP_TLS_SE_FAILED;
     }
@@ -970,16 +867,16 @@ static esp_err_t esp_set_atecc608a_pki_context(esp_tls_t *tls, const void *pki)
         return ESP_ERR_ESP_TLS_SE_FAILED;
     }
 #elif CONFIG_ATECC608A_TCUSTOM
-    esp_ret = esp_init_atecc608a(CONFIG_ATCA_I2C_ADDRESS);
+    esp_ret = esp_init_atecc608a(ATECC608A_TCUSTOM_SLAVE_ADDR);
     if (ret != ESP_OK) {
         return ESP_ERR_ESP_TLS_SE_FAILED;
     }
     mbedtls_x509_crt_init(&tls->clientcert);
 
     if(cfg->clientcert_buf != NULL) {
-        ret = mbedtls_x509_crt_parse(&tls->clientcert, (const unsigned char*)((esp_tls_pki_t *)pki->publiccert_pem_buf), (esp_tls_pki_t *)pki->publiccert_pem_bytes);
+        ret = mbedtls_x509_crt_parse(&tls->clientcert, (const unsigned char*)cfg->clientcert_buf, cfg->clientcert_bytes);
         if (ret < 0) {
-            ESP_LOGE(TAG, "mbedtls_x509_crt_parse of client cert returned -0x%04X", -ret);
+            ESP_LOGE(TAG, "mbedtls_x509_crt_parse returned -0x%04X", -ret);
             mbedtls_print_error_msg(ret);
             ESP_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, ESP_TLS_ERR_TYPE_MBEDTLS, -ret);
             return ESP_ERR_MBEDTLS_X509_CRT_PARSE_FAILED;
@@ -1004,7 +901,6 @@ static esp_err_t esp_set_atecc608a_pki_context(esp_tls_t *tls, const void *pki)
         ESP_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, ESP_TLS_ERR_TYPE_MBEDTLS, -ret);
         return ESP_ERR_ESP_TLS_SE_FAILED;
     }
-
     return ESP_OK;
 }
 #endif /* CONFIG_ESP_TLS_USE_SECURE_ELEMENT */
@@ -1015,22 +911,19 @@ static esp_err_t esp_mbedtls_init_pk_ctx_for_ds(const void *pki)
     int ret = -1;
     /* initialize the mbedtls pk context with rsa context */
     mbedtls_rsa_context rsakey;
-    mbedtls_rsa_init(&rsakey);
+    mbedtls_rsa_init(&rsakey, MBEDTLS_RSA_PKCS_V15, 0);
     if ((ret = mbedtls_pk_setup_rsa_alt(((const esp_tls_pki_t*)pki)->pk_key, &rsakey, NULL, esp_ds_rsa_sign,
                                         esp_ds_get_keylen )) != 0) {
         ESP_LOGE(TAG, "Error in mbedtls_pk_setup_rsa_alt, returned -0x%04X", -ret);
         mbedtls_print_error_msg(ret);
-        ret = ESP_FAIL;
-        goto exit;
+        return ESP_FAIL;
     }
     ret = esp_ds_init_data_ctx(((const esp_tls_pki_t*)pki)->esp_ds_data);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "Failed to initialize DS parameters from nvs");
-        goto exit;
+        return ESP_FAIL;
     }
     ESP_LOGD(TAG, "DS peripheral params initialized.");
-exit:
-    mbedtls_rsa_free(&rsakey);
-    return ret;
+    return ESP_OK;
 }
 #endif /* CONFIG_ESP_TLS_USE_DS_PERIPHERAL */

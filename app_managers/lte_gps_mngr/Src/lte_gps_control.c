@@ -473,6 +473,15 @@ static bool state_connect_internet(modem_status_t * status_handle)
         DBG_ERR(LTE_GPS_MODEM, "Connect to Internet is failed!");
     }
 
+    // TODO: WARNING !!! delete
+    for(;;){
+
+
+    	vTaskDelay(10000 * 60);
+
+
+    };
+
     return ret_val;
 }
 

@@ -41,6 +41,8 @@
 #ifdef __cplusplus
     extern "C" {
 #endif
+    #include "print_logs.h"
+    #include <stdio.h>
 /* *INDENT-ON* */
 
 /**

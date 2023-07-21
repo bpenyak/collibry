@@ -143,31 +143,99 @@ uint32_t size_client_cert = sizeof(client_cert);
 
 
 const char client_key [] =											  \
-"-----BEGIN PUBLIC KEY-----\r\n"									  \
-"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1jpRzvAj2NZC7bQwRbD/\r\n"\
-"lPyMTMoxg3LurkGfIFwtPLV9rnkIG51+/MyKouBbMAo51hR73CTqs2OpgLND98EU\r\n"\
-"ybjv/CruINjzfYJJzX/NxRY1YleSc5rzj9ZfoV9thTCNukFXlj1piKaM4SaJbtpo\r\n"\
-"BNRhbTmmNEInlmumBjs1yCSziK28bAxYC112X02nWNbxCKiOwWeJqqJhnjOh+VwY\r\n"\
-"zDH40zdXjc+AU0QT6EDspkvoWN+K551RWmfPeMYbdT5s/XulujN3n4NrtnzxpqIb\r\n"\
-"n665ZtDl+ApKrXJrCcP6o5f0o7W+06njIRkVLwnRPUaE4UAUYyMj37kFRuBIBCyB\r\n"\
-"7wIDAQAB\r\n"\
-"-----END PUBLIC KEY-----\r\n";
+"-----BEGIN RSA PRIVATE KEY-----\r\n"                                 \
+"MIIEowIBAAKCAQEA1jpRzvAj2NZC7bQwRbD/lPyMTMoxg3LurkGfIFwtPLV9rnkI\r\n"\
+"G51+/MyKouBbMAo51hR73CTqs2OpgLND98EUybjv/CruINjzfYJJzX/NxRY1YleS\r\n"\
+"c5rzj9ZfoV9thTCNukFXlj1piKaM4SaJbtpoBNRhbTmmNEInlmumBjs1yCSziK28\r\n"\
+"bAxYC112X02nWNbxCKiOwWeJqqJhnjOh+VwYzDH40zdXjc+AU0QT6EDspkvoWN+K\r\n"\
+"551RWmfPeMYbdT5s/XulujN3n4NrtnzxpqIbn665ZtDl+ApKrXJrCcP6o5f0o7W+\r\n"\
+"06njIRkVLwnRPUaE4UAUYyMj37kFRuBIBCyB7wIDAQABAoIBAQDOy2czKo5//3yF\r\n"\
+"9x1t+MkO6acJbVjUefq7Da9szm4An3WeGUlhVuxBXbUqOwbrXcOsywMxZBWHa1ox\r\n"\
+"WVrv61uEylgnBM3vuV16N23EyG06phCMSNqfa+FXZOnVXcfb/R2iwPaqmceo2JU/\r\n"\
+"tjKOZphoqRcPF8o/wehzBKE0fK2S705j1ccPyN2U1hYHtBm3PgFn0k42Z/om+zcB\r\n"\
+"zAEhVvU6HZ7kkpvDIWraeSz9TKn+9k534sRKRTp2MoJsx/V5+p+rOSspm2bumhrA\r\n"\
+"9jOC8B8Vb/ujnI/Gxw9Zx8bV6jojbdPaDQuPrvEApIDKkF+WYCwywUm7LUnHepLM\r\n"\
+"poIbsWeZAoGBAPGPyQBoWVgkLP1YIP21PFeTkMCxMv19MW3vLgryTvXjHWHYXlEH\r\n"\
+"y53sHSWyJwgEHkRRD36iphgH88UNdi7ldWV6Z1kDZJ90SmRRzy6dzC0MeLKWY2be\r\n"\
+"KBP9tAiJDjSfDB47nyHpq+C/ODtTz+YJYhwlCyWtODriQkh3zFs9nXqzAoGBAOMI\r\n"\
+"SkWpSldIUjrjqTYTLYhq+T6wfYN6PHBwtlZtHkqp+W3QI067aMlRigBkCh9Pip0Z\r\n"\
+"EQHchFBQKbwKGFvy13DSQ4i3zRkf9PaxVGH447btkTl5pch6CiMIZm3wkN5JXvWo\r\n"\
+"sl48w2yFs2j0uizT0Z9bQaH9QEDJOpiJz5pk5mnVAoGARXbRmFppht0wStIy+oJJ\r\n"\
+"je2TbLYIMbj0o+Zp2SAA8NiUtHRh+u9A8HLbluF6M+XrRj4BNKtVFAgFY58RYz78\r\n"\
+"2WevnHtLTkdEtUCJUaBy/GlftAtnHke4QrdsNCAlg6BQ/cirZDcsA/85DmZ1nHMK\r\n"\
+"UYmdgQIk71ntMaWxkHNRe90CgYA8kkCml0UTRmNR/N1vZOx4AfpfpFzIUDuB0ECF\r\n"\
+"jHVRfEnk52wUHGIXnB6Sfh5JPkKAKWjlMz1F5C1OUu8u0PpzylVkS413z5PeoW8e\r\n"\
+"+HVgn79oMzFs7Ep6EEqruEweUjr4lbqI8/M7p+w261wki5rYxlMbceLLpiRxAAuY\r\n"\
+"aKUkxQKBgEUAWIewYJk5ycZDGhclakQ/witI1DlHqb7aZrNXeUJ2JTmDDtHC9g8H\r\n"\
+"/mtt+MywhyU3cn3MbpQezNBZO0un/WMsVicSxvUghIOemPafdnhh9pIPDbGAWLOe\r\n"\
+"fSLfR51cVaRabjaiX2/f5IBYHkYxBU3P4YTXRsvjujbmn5u7DxIj\r\n"\
+"-----END RSA PRIVATE KEY-----\r\n";
 uint32_t size_client_key = sizeof(client_key);
 
 
-const char root_cert_auth [] =										  \
-"-----BEGIN CERTIFICATE-----\r\n"									  \
-"MIIBtjCCAVugAwIBAgITBmyf1XSXNmY/Owua2eiedgPySjAKBggqhkjOPQQDAjA5\r\n"\
-"MQswCQYDVQQGEwJVUzEPMA0GA1UEChMGQW1hem9uMRkwFwYDVQQDExBBbWF6b24g\r\n"\
-"Um9vdCBDQSAzMB4XDTE1MDUyNjAwMDAwMFoXDTQwMDUyNjAwMDAwMFowOTELMAkG\r\n"\
-"A1UEBhMCVVMxDzANBgNVBAoTBkFtYXpvbjEZMBcGA1UEAxMQQW1hem9uIFJvb3Qg\r\n"\
-"Q0EgMzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABCmXp8ZBf8ANm+gBG1bG8lKl\r\n"\
-"ui2yEujSLtf6ycXYqm0fc4E7O5hrOXwzpcVOho6AF2hiRVd9RFgdszflZwjrZt6j\r\n"\
-"QjBAMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgGGMB0GA1UdDgQWBBSr\r\n"\
-"ttvXBp43rDCGB5Fwx5zEGbF4wDAKBggqhkjOPQQDAgNJADBGAiEA4IWSoxe3jfkr\r\n"\
-"BqWTrBqYaGFy+uGh0PsceGCmQ5nFuMQCIQCcAu/xlJyzlvnrxir4tiz+OpAUFteM\r\n"\
-"YyRIHN8wfdVoOw==\r\n"\
+//const char root_cert_auth [] =										  \
+//"-----BEGIN CERTIFICATE-----\r\n"									  \
+//"MIIBtjCCAVugAwIBAgITBmyf1XSXNmY/Owua2eiedgPySjAKBggqhkjOPQQDAjA5\r\n"\
+//"MQswCQYDVQQGEwJVUzEPMA0GA1UEChMGQW1hem9uMRkwFwYDVQQDExBBbWF6b24g\r\n"\
+//"Um9vdCBDQSAzMB4XDTE1MDUyNjAwMDAwMFoXDTQwMDUyNjAwMDAwMFowOTELMAkG\r\n"\
+//"A1UEBhMCVVMxDzANBgNVBAoTBkFtYXpvbjEZMBcGA1UEAxMQQW1hem9uIFJvb3Qg\r\n"\
+//"Q0EgMzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABCmXp8ZBf8ANm+gBG1bG8lKl\r\n"\
+//"ui2yEujSLtf6ycXYqm0fc4E7O5hrOXwzpcVOho6AF2hiRVd9RFgdszflZwjrZt6j\r\n"\
+//"QjBAMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgGGMB0GA1UdDgQWBBSr\r\n"\
+//"ttvXBp43rDCGB5Fwx5zEGbF4wDAKBggqhkjOPQQDAgNJADBGAiEA4IWSoxe3jfkr\r\n"\
+//"BqWTrBqYaGFy+uGh0PsceGCmQ5nFuMQCIQCcAu/xlJyzlvnrxir4tiz+OpAUFteM\r\n"\
+//"YyRIHN8wfdVoOw==\r\n"\
+//"-----END CERTIFICATE-----\r\n";
+
+//const char root_cert_auth [] =
+//"-----BEGIN CERTIFICATE-----\r\n"\
+//"MIIDQTCCAimgAwIBAgITBmyfz5m/jAo54vB4ikPmljZbyjANBgkqhkiG9w0BAQsF\r\n"\
+//"ADA5MQswCQYDVQQGEwJVUzEPMA0GA1UEChMGQW1hem9uMRkwFwYDVQQDExBBbWF6\r\n"\
+//"b24gUm9vdCBDQSAxMB4XDTE1MDUyNjAwMDAwMFoXDTM4MDExNzAwMDAwMFowOTEL\r\n"\
+//"MAkGA1UEBhMCVVMxDzANBgNVBAoTBkFtYXpvbjEZMBcGA1UEAxMQQW1hem9uIFJv\r\n"\
+//"b3QgQ0EgMTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALJ4gHHKeNXj\r\n"\
+//"ca9HgFB0fW7Y14h29Jlo91ghYPl0hAEvrAIthtOgQ3pOsqTQNroBvo3bSMgHFzZM\r\n"\
+//"9O6II8c+6zf1tRn4SWiw3te5djgdYZ6k/oI2peVKVuRF4fn9tBb6dNqcmzU5L/qw\r\n"\
+//"IFAGbHrQgLKm+a/sRxmPUDgH3KKHOVj4utWp+UhnMJbulHheb4mjUcAwhmahRWa6\r\n"\
+//"VOujw5H5SNz/0egwLX0tdHA114gk957EWW67c4cX8jJGKLhD+rcdqsq08p8kDi1L\r\n"\
+//"93FcXmn/6pUCyziKrlA4b9v7LWIbxcceVOF34GfID5yHI9Y/QCB/IIDEgEw+OyQm\r\n"\
+//"jgSubJrIqg0CAwEAAaNCMEAwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMC\r\n"\
+//"AYYwHQYDVR0OBBYEFIQYzIU07LwMlJQuCFmcx7IQTgoIMA0GCSqGSIb3DQEBCwUA\r\n"\
+//"A4IBAQCY8jdaQZChGsV2USggNiMOruYou6r4lK5IpDB/G/wkjUu0yKGX9rbxenDI\r\n"\
+//"U5PMCCjjmCXPI6T53iHTfIUJrU6adTrCC2qJeHZERxhlbI1Bjjt/msv0tadQ1wUs\r\n"\
+//"N+gDS63pYaACbvXy8MWy7Vu33PqUXHeeE6V/Uq2V8viTO96LXFvKWlJbYK8U90vv\r\n"\
+//"o/ufQJVtMVT8QtPHRh8jrdkPSHCa2XV4cdFyQzR1bldZwgJcJmApzyMZFo6IQ6XU\r\n"\
+//"5MsI+yMRQ+hDKXJioaldXgjUkK642M4UwtBV8ob2xJNDd2ZhwLnoQdeXeGADbkpy\r\n"\
+//"rqXRfboQnoZsG4q5WTP468SQvvG5\r\n"\
+//"-----END CERTIFICATE-----\r\n";
+
+const char root_cert_auth [] =
+"-----BEGIN CERTIFICATE-----\r\n"\
+"MIID7zCCAtegAwIBAgIBADANBgkqhkiG9w0BAQsFADCBmDELMAkGA1UEBhMCVVMx\r\n"\
+"EDAOBgNVBAgTB0FyaXpvbmExEzARBgNVBAcTClNjb3R0c2RhbGUxJTAjBgNVBAoT\r\n"\
+"HFN0YXJmaWVsZCBUZWNobm9sb2dpZXMsIEluYy4xOzA5BgNVBAMTMlN0YXJmaWVs\r\n"\
+"ZCBTZXJ2aWNlcyBSb290IENlcnRpZmljYXRlIEF1dGhvcml0eSAtIEcyMB4XDTA5\r\n"\
+"MDkwMTAwMDAwMFoXDTM3MTIzMTIzNTk1OVowgZgxCzAJBgNVBAYTAlVTMRAwDgYD\r\n"\
+"VQQIEwdBcml6b25hMRMwEQYDVQQHEwpTY290dHNkYWxlMSUwIwYDVQQKExxTdGFy\r\n"\
+"ZmllbGQgVGVjaG5vbG9naWVzLCBJbmMuMTswOQYDVQQDEzJTdGFyZmllbGQgU2Vy\r\n"\
+"dmljZXMgUm9vdCBDZXJ0aWZpY2F0ZSBBdXRob3JpdHkgLSBHMjCCASIwDQYJKoZI\r\n"\
+"hvcNAQEBBQADggEPADCCAQoCggEBANUMOsQq+U7i9b4Zl1+OiFOxHz/Lz58gE20p\r\n"\
+"OsgPfTz3a3Y4Y9k2YKibXlwAgLIvWX/2h/klQ4bnaRtSmpDhcePYLQ1Ob/bISdm2\r\n"\
+"8xpWriu2dBTrz/sm4xq6HZYuajtYlIlHVv8loJNwU4PahHQUw2eeBGg6345AWh1K\r\n"\
+"Ts9DkTvnVtYAcMtS7nt9rjrnvDH5RfbCYM8TWQIrgMw0R9+53pBlbQLPLJGmpufe\r\n"\
+"hRhJfGZOozptqbXuNC66DQO4M99H67FrjSXZm86B0UVGMpZwh94CDklDhbZsc7tk\r\n"\
+"6mFBrMnUVN+HL8cisibMn1lUaJ/8viovxFUcdUBgF4UCVTmLfwUCAwEAAaNCMEAw\r\n"\
+"DwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFJxfAN+q\r\n"\
+"AdcwKziIorhtSpzyEZGDMA0GCSqGSIb3DQEBCwUAA4IBAQBLNqaEd2ndOxmfZyMI\r\n"\
+"bw5hyf2E3F/YNoHN2BtBLZ9g3ccaaNnRbobhiCPPE95Dz+I0swSdHynVv/heyNXB\r\n"\
+"ve6SbzJ08pGCL72CQnqtKrcgfU28elUSwhXqvfdqlS5sdJ/PHLTyxQGjhdByPq1z\r\n"\
+"qwubdQxtRbeOlKyWN7Wg0I8VRw7j6IPdj/3vQQF3zCepYoUz8jcI73HPdwbeyBkd\r\n"\
+"iEDPfUYd/x7H4c7/I9vG+o1VTqkC50cRRj70/b17KSa7qWFiNyi2LSr2EIZkyXCn\r\n"\
+"0q23KXB56jzaYyWf/Wi3MOxw+3WKt21gZ7IeyLnp2KhvAotnDU0mV3HaIPzBSlCN\r\n"\
+"sSi6\r\n"\
 "-----END CERTIFICATE-----\r\n";
+
+
 uint32_t size_root_cert_auth = sizeof(root_cert_auth);
 
 /**
@@ -248,7 +316,7 @@ uint32_t size_root_cert_auth = sizeof(root_cert_auth);
 /**
  * @brief The MQTT message published in this example.
  */
-#define MQTT_EXAMPLE_MESSAGE                "Hello World!"
+#define MQTT_EXAMPLE_MESSAGE                "Hello World !"
 
 /**
  * @brief The length of the MQTT message published in this example.
@@ -1459,8 +1527,8 @@ static int initializeMqtt( MQTTContext_t * pMqttContext,
     MQTTStatus_t mqttStatus;
     MQTTFixedBuffer_t networkBuffer;
     TransportInterface_t transport = { 0 };
-    MQTTGetCurrentTimeFunc_t getTimeFunction;
-    getTimeFunction = malloc( sizeof( MQTTGetCurrentTimeFunc_t ) );
+    //MQTTGetCurrentTimeFunc_t getTimeFunction;
+    //getTimeFunction = malloc( sizeof( MQTTGetCurrentTimeFunc_t ) );
 
 //    assert( pMqttContext != NULL );
 //    assert( pNetworkContext != NULL );
@@ -1480,7 +1548,7 @@ static int initializeMqtt( MQTTContext_t * pMqttContext,
     /* Initialize MQTT library. */
     mqttStatus = MQTT_Init( pMqttContext,
                             &transport,
-							getTimeFunction,
+							xTaskGetTickCount,//getTimeFunction,
                             eventCallback,
                             &networkBuffer );
 

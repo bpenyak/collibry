@@ -32,7 +32,7 @@
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
 #include "can_control_mngr.h"
-#include "logs.h"
+#include "print_server.h"
 #include "lte_gps_control.h"
 #include "can_comm_otwc.h"
 #include "cli_mngr.h"
@@ -114,7 +114,9 @@ int main(void)
   MX_MBEDTLS_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
-
+#if USE_PRINT_SERVER
+  print_server_init ();
+#endif
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
 
   DBG_LOG(MAIN_MODULE, "Device ID - %X", TM_DEVICE_ID);

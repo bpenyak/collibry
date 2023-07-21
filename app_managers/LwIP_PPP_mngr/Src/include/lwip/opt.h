@@ -175,7 +175,7 @@
  * of keeping it on the stack)
  */
 #if !defined LWIP_MPU_COMPATIBLE || defined __DOXYGEN__
-#define LWIP_MPU_COMPATIBLE             1//0
+#define LWIP_MPU_COMPATIBLE             0
 #endif
 
 /**
@@ -187,7 +187,7 @@
  * Your system should provide mutexes supporting priority inversion to use this.
  */
 #if !defined LWIP_TCPIP_CORE_LOCKING || defined __DOXYGEN__
-#define LWIP_TCPIP_CORE_LOCKING         0//1
+#define LWIP_TCPIP_CORE_LOCKING         1//0
 #endif
 
 /**
@@ -1949,7 +1949,7 @@
  * (only used if you use sockets.c)
  */
 #if !defined LWIP_COMPAT_SOCKETS || defined __DOXYGEN__
-#define LWIP_COMPAT_SOCKETS             1
+#define LWIP_COMPAT_SOCKETS            1
 #endif
 
 /**
@@ -1969,7 +1969,7 @@
  * library (sharing select will need more work though).
  */
 #if !defined LWIP_SOCKET_OFFSET || defined __DOXYGEN__
-#define LWIP_SOCKET_OFFSET              0
+#define LWIP_SOCKET_OFFSET             6 //0
 #endif
 
 /**
@@ -1978,7 +1978,7 @@
  * in seconds. (does not require sockets.c, and will affect tcp.c)
  */
 #if !defined LWIP_TCP_KEEPALIVE || defined __DOXYGEN__
-#define LWIP_TCP_KEEPALIVE              0
+#define LWIP_TCP_KEEPALIVE              1 //0
 #endif
 
 /**
@@ -1994,7 +1994,7 @@
  * SO_RCVTIMEO processing.
  */
 #if !defined LWIP_SO_RCVTIMEO || defined __DOXYGEN__
-#define LWIP_SO_RCVTIMEO                0
+#define LWIP_SO_RCVTIMEO                1 //0
 #endif
 
 /**

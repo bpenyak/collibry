@@ -46,25 +46,25 @@
 #if CONFIG_CORE_MQTT_LOG_ERROR
     #define LogError( message, ... ) ESP_LOGE( LIBRARY_LOG_NAME, REMOVE_PARENS( message ), ##__VA_ARGS__ )
 #else
-    #define LogError( message, ... )
+    #define LogError( message, ... ) printf message"\r\n", ##__VA_ARGS__
 #endif
 
 #if CONFIG_CORE_MQTT_LOG_WARN
     #define LogWarn( message, ... ) ESP_LOGW( LIBRARY_LOG_NAME, REMOVE_PARENS( message ), ##__VA_ARGS__ )
 #else
-    #define LogWarn( message, ... )
+    #define LogWarn( message, ... ) printf message"\r\n", ##__VA_ARGS__
 #endif
 
 #if CONFIG_CORE_MQTT_LOG_INFO
     #define LogInfo( message, ... ) ESP_LOGI( LIBRARY_LOG_NAME, REMOVE_PARENS( message ), ##__VA_ARGS__ )
 #else
-    #define LogInfo( message, ... )
+    #define LogInfo( message, ... ) printf message"\r\n", ##__VA_ARGS__
 #endif
 
 #if CONFIG_CORE_MQTT_LOG_DEBUG
     #define LogDebug( message, ... ) ESP_LOGD( LIBRARY_LOG_NAME, REMOVE_PARENS( message ), ##__VA_ARGS__ )
 #else
-    #define LogDebug( message, ... )
+    #define LogDebug( message, ... ) printf message"\r\n", ##__VA_ARGS__
 #endif
 
 /* coreMQTT configurations */

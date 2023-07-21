@@ -69,7 +69,7 @@
  * name. When using port 8883, ALPN is not required.
  */
 #ifndef AWS_MQTT_PORT
-    #define AWS_MQTT_PORT    443//( CONFIG_MQTT_BROKER_PORT )
+    #define AWS_MQTT_PORT    (8883)//( CONFIG_MQTT_BROKER_PORT )
 #endif
 
 /**
@@ -118,7 +118,7 @@
 /**
  * @brief Size of the network buffer for MQTT packets.
  */
-#define NETWORK_BUFFER_SIZE       20//( CONFIG_MQTT_NETWORK_BUFFER_SIZE )
+#define NETWORK_BUFFER_SIZE       (2048)//( CONFIG_MQTT_NETWORK_BUFFER_SIZE )
 
 /**
  * @brief The name of the operating system that the application is running on.
