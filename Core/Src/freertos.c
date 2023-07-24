@@ -27,7 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "can.h"
 #include "rtc.h"
-
+#include "fatfs.h"
 #include "can_control_mngr.h"
 #include "can_comm_otwc.h"
 #include "qspi_mngr.h"
@@ -36,7 +36,11 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-
+  FATFS fileSystem;
+  FIL testFile;
+  uint8_t testBuffer[16] = "SD write success";
+  UINT testBytes;
+  FRESULT res;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -57,7 +61,7 @@
 osThreadId_t defaultTaskHandle;
 const osThreadAttr_t defaultTask_attributes = {
   .name = "defaultTask",
-  .stack_size = 128 * 4,
+  .stack_size = 1024 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 
@@ -151,6 +155,13 @@ void StartDefaultTask(void *argument)
     {
       is_send = true;
       otwc_requested_data(0);
+
+      res = f_mount(&fileSystem, "", 1);
+        uint8_t path[13] = "testfile.txt";
+        path[12] = '\0';
+        res = f_open(&testFile, (char*)path, FA_WRITE | FA_CREATE_ALWAYS);
+        res = f_write(&testFile, testBuffer, 16, &testBytes);
+        res = f_close(&testFile);
       //test_queue();
     }
   }
