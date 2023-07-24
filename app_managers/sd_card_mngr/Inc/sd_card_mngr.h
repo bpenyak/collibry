@@ -16,6 +16,7 @@
 
 
 RV_t sd_card_mngr_init(void);
+RV_t sd_card_mngr_deinit(void);
 void sd_test_write_file(void);
 
 

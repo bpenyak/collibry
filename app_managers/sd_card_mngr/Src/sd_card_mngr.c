@@ -19,6 +19,28 @@ RV_t sd_card_mngr_init(void)
 
     MX_FATFS_Init();
     DBG_LOG(SD_CARD_MODULE, "FAT FS inited");
+    status = RV_SUCCESS;
+
+  } while (0);
+
+ return status; 
+}
+
+RV_t sd_card_mngr_deinit(void)
+{
+  RV_t status = RV_FAILURE;
+  static bool is_deinit = false;
+  do
+  {
+    if (is_deinit)
+    {
+      break;
+    }
+    is_deinit = true;
+
+    HAL_SD_MspDeInit();
+    DBG_LOG(SD_CARD_MODULE, "sd card deinited");
+    status = RV_SUCCESS;
 
   } while (0);
 
