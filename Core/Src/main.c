@@ -23,7 +23,6 @@
 #include "fatfs.h"
 #include "i2c.h"
 #include "rtc.h"
-#include "sdmmc.h"
 #include "usart.h"
 #include "gpio.h"
 #include "fmc.h"
@@ -39,6 +38,7 @@
 #include "device_cfg.h"
 #include "qspi_mngr.h"
 #include "flash_common.h"
+#include "sd_card_mngr.h"
 
 /* USER CODE END Includes */
 
@@ -110,14 +110,13 @@ int main(void)
   MX_USART6_UART_Init();
   MX_FMC_Init();
   MX_RTC_Init();
-  MX_SDMMC1_SD_Init();
   MX_I2C1_Init();
-  MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
   qspi_mngr_init();
   flash_data_init();
-  
+  sd_card_mngr_init();
+    
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
   
   uint16_t dev_id = 0;
@@ -142,8 +141,6 @@ int main(void)
   DBG_LOG(MAIN_MODULE, "SIM code: %s",sim_code);
   
   /* end test */
-
-
   /* USER CODE END 2 */
 
   /* Init scheduler */

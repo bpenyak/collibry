@@ -157,7 +157,7 @@ void StartDefaultTask(void *argument)
       otwc_requested_data(0);
 
       res = f_mount(&fileSystem, "", 1);
-        uint8_t path[13] = "testfile.txt";
+        uint8_t path[13] = "test.txt";
         path[12] = '\0';
         res = f_open(&testFile, (char*)path, FA_WRITE | FA_CREATE_ALWAYS);
         res = f_write(&testFile, testBuffer, 16, &testBytes);
