@@ -27,7 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "can.h"
 #include "rtc.h"
-#include "fatfs.h"
+#include "sd_card_mngr.h"
 #include "can_control_mngr.h"
 #include "can_comm_otwc.h"
 #include "qspi_mngr.h"
@@ -36,11 +36,7 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-  FATFS fileSystem;
-  FIL testFile;
-  uint8_t testBuffer[16] = "SD write success";
-  UINT testBytes;
-  FRESULT res;
+
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -155,13 +151,7 @@ void StartDefaultTask(void *argument)
     {
       is_send = true;
       otwc_requested_data(0);
-
-      res = f_mount(&fileSystem, "", 1);
-        uint8_t path[13] = "test.txt";
-        path[12] = '\0';
-        res = f_open(&testFile, (char*)path, FA_WRITE | FA_CREATE_ALWAYS);
-        res = f_write(&testFile, testBuffer, 16, &testBytes);
-        res = f_close(&testFile);
+      sd_test_write_file();
       //test_queue();
     }
   }

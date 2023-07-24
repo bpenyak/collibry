@@ -24,3 +24,25 @@ RV_t sd_card_mngr_init(void)
 
  return status; 
 }
+
+
+void sd_test_write_file(void)
+{
+
+  FATFS fileSystem;
+  FIL testFile;
+  uint8_t testBuffer[16] = "SD write success";
+  uint8_t AppBuffer[16] = "SD write Append!";
+  UINT testBytes;
+  FRESULT res;
+  
+  res = f_mount(&fileSystem, "", 1);
+  uint8_t path[13] = "tests.txt";
+  path[12] = '\0';
+  
+  res = f_open(&testFile, (char*)path, FA_OPEN_APPEND | FA_WRITE);
+  res = f_lseek(&testFile, f_size(&testFile));
+  res = f_write(&testFile, AppBuffer, 16, &testBytes);
+  res = f_close(&testFile);
+
+}
