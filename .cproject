@@ -53,14 +53,14 @@
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.216440464" name="Include paths (-I)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
-									<listOptionValue builtIn="false" value="../app_managers/app_managers/aws_mngr/mqtt/tls_mutual_auth/main"/>
-									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/libraries/backoffAlgorithm/backoffAlgorithm/source/include"/>
-									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/libraries/coreMQTT/port/network_transport"/>
-									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/libraries/coreMQTT/coreMQTT/source/include"/>
-									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/libraries/coreMQTT/coreMQTT/source/interface"/>
-									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/tls/esp-tls-crypto"/>
-									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/tls"/>
-									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/tls/private_include"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/mqtt/Inc"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/backoffAlgorithm/include"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/coreMQTT/port/network_transport"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/coreMQTT/coreMQTT/source/include"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/coreMQTT/coreMQTT/source/interface"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/tls/private_include"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/tls/esp-tls-crypto"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/tls"/>
 									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Inc"/>
 									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Inc/driver"/>
 									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/driver"/>
@@ -134,12 +134,12 @@
 							<tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.objcopy.symbolsrec.1373406032" name="MCU Output Converter Motorola S-rec with symbols" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.objcopy.symbolsrec"/>
 						</toolChain>
 					</folderInfo>
-					<fileInfo id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.1050279885.32662646" name="core_mqtt_config.h" rcbsApplicability="disable" resourcePath="app_managers/aws_mngr/libraries/coreMQTT/config/core_mqtt_config.h" toolsToInvoke="">
-						<tool customBuildStep="true" id="org.eclipse.cdt.managedbuilder.ui.rcbs.1160088520" name="Resource Custom Build Step">
-							<inputType id="org.eclipse.cdt.managedbuilder.ui.rcbs.inputtype.108795926" name="Resource Custom Build Step Input Type">
+					<fileInfo id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.1050279885.1890686966" name="core_mqtt_config.h" rcbsApplicability="disable" resourcePath="app_managers/aws_mngr/aws_libraries/coreMQTT/config/core_mqtt_config.h" toolsToInvoke="">
+						<tool customBuildStep="true" id="org.eclipse.cdt.managedbuilder.ui.rcbs.339148693" name="Resource Custom Build Step">
+							<inputType id="org.eclipse.cdt.managedbuilder.ui.rcbs.inputtype.1337761320" name="Resource Custom Build Step Input Type">
 								<additionalInput kind="additionalinputdependency" paths=""/>
 							</inputType>
-							<outputType id="org.eclipse.cdt.managedbuilder.ui.rcbs.outputtype.924484510" name="Resource Custom Build Step Output Type"/>
+							<outputType id="org.eclipse.cdt.managedbuilder.ui.rcbs.outputtype.1649262297" name="Resource Custom Build Step Output Type"/>
 						</tool>
 					</fileInfo>
 					<fileInfo id="com.st.stm32cube.ide.mcu.gnu.managedbuild.config.exe.debug.1050279885.636147840" name="mbedtls.h" rcbsApplicability="disable" resourcePath="MBEDTLS/custom_app/mbedtls.h" toolsToInvoke=""/>
@@ -152,7 +152,7 @@
 						<entry excluding="custom_app/mbedtls.h|custom_app/mbedtls.c|custom_app/mbedtls_config.h|custom_app/mbedtls_config_copy.h|App/net_sockets.c|custom_app/hardware_rng.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="SoM-uGOAL"/>
-						<entry excluding="aws_mngr/libraries/backoffAlgorithm/backoffAlgorithm/docs|aws_mngr/libraries/backoffAlgorithm/backoffAlgorithm/tools|aws_mngr/libraries/backoffAlgorithm/backoffAlgorithm/test|aws_mngr/libraries/coreMQTT-Agent|aws_mngr/libraries/coreMQTT/config/core_mqtt_config.h|aws_mngr/libraries/corePKCS11|aws_mngr/libraries/coreMQTT/coreMQTT/test|aws_mngr/libraries/coreMQTT/coreMQTT/tools|aws_mngr/libraries/coreMQTT/coreMQTT/docs|aws_mngr/libraries/Jobs-for-AWS-IoT-embedded-sdk|aws_mngr/libraries/Fleet-Provisioning-for-AWS-IoT-embedded-sdk|aws_mngr/libraries/Device-Shadow-for-AWS-IoT-embedded-sdk|aws_mngr/libraries/Device-Defender-for-AWS-IoT-embedded-sdk|aws_mngr/libraries/corePKCS11/corePKCS11/tools|aws_mngr/libraries/corePKCS11/corePKCS11/test|aws_mngr/libraries/coreJSON|aws_mngr/libraries/coreHTTP|aws_mngr/libraries/ota-for-aws-iot-embedded-sdk|MBEDTLS/mbedtls_config.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="app_managers"/>
+						<entry excluding="aws_mngr/aws_libraries/coreMQTT/config/core_mqtt_config.h|aws_mngr/libraries/backoffAlgorithm/backoffAlgorithm/docs|aws_mngr/libraries/backoffAlgorithm/backoffAlgorithm/tools|aws_mngr/libraries/backoffAlgorithm/backoffAlgorithm/test|aws_mngr/libraries/coreMQTT-Agent|aws_mngr/libraries/coreMQTT/config/core_mqtt_config.h|aws_mngr/libraries/corePKCS11|aws_mngr/libraries/coreMQTT/coreMQTT/test|aws_mngr/libraries/coreMQTT/coreMQTT/tools|aws_mngr/libraries/coreMQTT/coreMQTT/docs|aws_mngr/libraries/Jobs-for-AWS-IoT-embedded-sdk|aws_mngr/libraries/Fleet-Provisioning-for-AWS-IoT-embedded-sdk|aws_mngr/libraries/Device-Shadow-for-AWS-IoT-embedded-sdk|aws_mngr/libraries/Device-Defender-for-AWS-IoT-embedded-sdk|aws_mngr/libraries/corePKCS11/corePKCS11/tools|aws_mngr/libraries/corePKCS11/corePKCS11/test|aws_mngr/libraries/coreJSON|aws_mngr/libraries/coreHTTP|aws_mngr/libraries/ota-for-aws-iot-embedded-sdk|MBEDTLS/mbedtls_config.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="app_managers"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>
