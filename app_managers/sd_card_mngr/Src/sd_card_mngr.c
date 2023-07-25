@@ -1,6 +1,19 @@
 #include "sd_card_mngr.h"
+#include <string.h>
 
 #define SD_CARD_MODULE     "SD_CRD"
+
+static void sd_card_task(void *arg);
+
+// Definitions for SD card task
+osThreadId_t sd_card_task_handle;
+/* Definitions for Task */
+const osThreadAttr_t sd_card_task_attributes = {
+    .name = "sd_card_task",
+    .stack_size = SD_CARD_TASK_SIZE,
+    .priority = osPriorityNormal,
+};
+
 
 RV_t sd_card_mngr_init(void)
 {
@@ -21,6 +34,12 @@ RV_t sd_card_mngr_init(void)
     DBG_LOG(SD_CARD_MODULE, "FAT FS inited");
     status = RV_SUCCESS;
 
+    sd_card_task_handle = osThreadNew(sd_card_task, NULL, &sd_card_task_attributes);
+    if (NULL == sd_card_task_handle)
+    {
+        break;
+    }
+
   } while (0);
 
  return status; 
@@ -39,6 +58,8 @@ RV_t sd_card_mngr_deinit(void)
     is_deinit = true;
 
     HAL_SD_MspDeInit();
+    vTaskDelete(sd_card_task_handle);
+    
     DBG_LOG(SD_CARD_MODULE, "sd card deinited");
     status = RV_SUCCESS;
 
@@ -48,6 +69,14 @@ RV_t sd_card_mngr_deinit(void)
 }
 
 
+static void sd_card_task(void *arg)
+{
+  for (;;)
+  {
+    osDelay(SD_CARD_TASK_DELAY);
+  }
+}
+/// test ///
 void sd_test_write_file(void)
 {
 
@@ -68,3 +97,6 @@ void sd_test_write_file(void)
   res = f_close(&testFile);
 
 }
+//// test end //////////
+
+
