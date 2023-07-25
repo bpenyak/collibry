@@ -50,5 +50,9 @@ DWORD get_fattime(void)
 }
 
 /* USER CODE BEGIN Application */
-
+void MX_FATFS_UnInit(void)
+{
+  /*## FatFS: UnLink the SD driver ###########################*/
+  retSD = FATFS_UnLinkDriver(SDPath);
+}
 /* USER CODE END Application */

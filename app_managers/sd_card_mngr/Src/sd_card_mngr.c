@@ -1,5 +1,6 @@
 #include "sd_card_mngr.h"
 #include <string.h>
+#include "sdmmc.h"
 
 #define SD_CARD_MODULE     "SD_CRD"
 
@@ -143,6 +144,20 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
       {
         is_mount_fs = true;
       }
+      else
+      {
+        is_file_open = false;
+        MX_FATFS_UnInit();
+        HAL_SD_DeInit(&hsd1);     
+        f_mount(NULL, "", 1);  
+        HAL_Delay(10);   
+        MX_FATFS_Init();
+        HAL_Delay(10);
+        if (FR_OK == f_mount(&file_system, "", 1))
+        {
+          is_mount_fs = true;
+        }
+      }
     }
     
     // if file system mounted is OK, try to open file
@@ -180,9 +195,20 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
       if (RV_SUCCESS == status) 
       {
         // If created data string is success. Try to append data to log file
-        res = f_lseek(&file, f_size(&file));
-        res = f_write(&file, str_buf, strlen(str_buf), &bytes_written);
-        res = f_sync(&file);
+        if (FR_OK != f_lseek(&file, f_size(&file)))
+        {
+          status = RV_FAILURE;
+        }
+        
+        if (FR_OK != f_write(&file, str_buf, strlen(str_buf), &bytes_written))
+        {
+          status = RV_FAILURE;
+        }
+        
+        if (FR_OK != f_sync(&file))
+        {
+          status = RV_FAILURE;
+        }
       }
     }
 
@@ -190,12 +216,25 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
 
   case SD_CARD_STORING_STOP:
     // unmount filesystem if is was mounted 
+    status = RV_SUCCESS;
     if (is_mount_fs)
     {
-      res = f_close(&file);
+      if (FR_OK == f_close(&file))
+      {
+        is_file_open = false;
+      }
+      else
+      {
+        status = RV_FAILURE;
+      }
+
       if (FR_OK == f_mount(NULL, "", 1))
       {
         is_mount_fs = false;
+      }
+      else
+      {
+        status = RV_FAILURE;
       }
     }
     break;
@@ -217,6 +256,7 @@ static RV_t sd_card_storing_data_handler(void)
   else
   {
     status = sd_card_data_store(SD_CARD_STORING_STOP);
+    // TODO: add storing_internall status, CLI command storing
   }
   return status;
 }
@@ -269,7 +309,8 @@ RV_t sd_card_mngr_deinit(void)
     }
     is_deinit = true;
 
-    HAL_SD_MspDeInit(SDMMC1);
+
+    //HAL_SD_MspDeInit(&hsd1);
     vTaskDelete(sd_card_task_handle);
     vQueueDelete(sd_card_data_record_queue_handle);
 
@@ -339,5 +380,3 @@ void sd_test_write_file(void)
 
 }
 //// test end //////////
-
-

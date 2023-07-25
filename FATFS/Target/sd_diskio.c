@@ -54,7 +54,7 @@ See BSP_SD_ErrorCallback() and BSP_SD_AbortCallback() below
  * in case of errors in either BSP_SD_ReadCpltCallback() or BSP_SD_WriteCpltCallback()
  * the value by default is as defined in the BSP platform driver otherwise 30 secs
  */
-#define SD_TIMEOUT 30 * 1000
+#define SD_TIMEOUT 3 * 1000
 
 #define SD_DEFAULT_BLOCK_SIZE 512
 
@@ -65,6 +65,11 @@ See BSP_SD_ErrorCallback() and BSP_SD_AbortCallback() below
  * BSP_SD_Init() elsewhere in the application.
  */
 /* USER CODE BEGIN disableSDInit */
+#ifdef SD_TIMEOUT
+  #undef SD_TIMEOUT
+  #define SD_TIMEOUT 3 * 1000
+#endif
+
 /* #define DISABLE_SD_INIT */
 /* USER CODE END disableSDInit */
 

@@ -39,6 +39,7 @@ extern SD_HandleTypeDef hsd1;
 /* USER CODE END Private defines */
 
 void MX_SDMMC1_SD_Init(void);
+void HAL_SD_MspDeInit(SD_HandleTypeDef* sdHandle);
 
 /* USER CODE BEGIN Prototypes */
 
