@@ -171,8 +171,8 @@ void Error_Handler(void);
 #define SDNE0_GPIO_Port GPIOH
 #define NAND_INT_Pin GPIO_PIN_7
 #define NAND_INT_GPIO_Port GPIOG
-#define FMC_NE3_Pin GPIO_PIN_6
-#define FMC_NE3_GPIO_Port GPIOG
+#define SD_CARD_DETECT_Pin GPIO_PIN_6
+#define SD_CARD_DETECT_GPIO_Port GPIOG
 #define QSPI_BK1_IO2_Pin GPIO_PIN_7
 #define QSPI_BK1_IO2_GPIO_Port GPIOF
 #define QSPI_BK1_IO3_Pin GPIO_PIN_6

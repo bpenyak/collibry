@@ -123,7 +123,6 @@ static void HAL_FMC_MspInit(void){
   PH5   ------> FMC_SDNWE
   PH3   ------> FMC_SDNE0
   PG7   ------> FMC_INT
-  PG6   ------> FMC_NE3
   PF5   ------> FMC_A5
   PH2   ------> FMC_SDCKE0
   PD15   ------> FMC_D1
@@ -175,9 +174,9 @@ static void HAL_FMC_MspInit(void){
   HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
   /* GPIO_InitStruct */
-  GPIO_InitStruct.Pin = SDNCAS_Pin|SDCLK_Pin|NAND_INT_Pin|FMC_NE3_Pin
-                          |A11_Pin|A13_Pin|A12_Pin|A10_Pin
-                          |A15_Pin|A14_Pin;
+  GPIO_InitStruct.Pin = SDNCAS_Pin|SDCLK_Pin|NAND_INT_Pin|A11_Pin
+                          |A13_Pin|A12_Pin|A10_Pin|A15_Pin
+                          |A14_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
@@ -301,7 +300,6 @@ static void HAL_FMC_MspDeInit(void){
   PH5   ------> FMC_SDNWE
   PH3   ------> FMC_SDNE0
   PG7   ------> FMC_INT
-  PG6   ------> FMC_NE3
   PF5   ------> FMC_A5
   PH2   ------> FMC_SDCKE0
   PD15   ------> FMC_D1
@@ -346,9 +344,9 @@ static void HAL_FMC_MspDeInit(void){
                           |D11_Pin|D4_Pin|D7_Pin|D9_Pin
                           |D12_Pin|D10_Pin);
 
-  HAL_GPIO_DeInit(GPIOG, SDNCAS_Pin|SDCLK_Pin|NAND_INT_Pin|FMC_NE3_Pin
-                          |A11_Pin|A13_Pin|A12_Pin|A10_Pin
-                          |A15_Pin|A14_Pin);
+  HAL_GPIO_DeInit(GPIOG, SDNCAS_Pin|SDCLK_Pin|NAND_INT_Pin|A11_Pin
+                          |A13_Pin|A12_Pin|A10_Pin|A15_Pin
+                          |A14_Pin);
 
   HAL_GPIO_DeInit(GPIOD, D2_Pin|FMC_NWE_Pin|D3_Pin|FMC_NOE_Pin
                           |D1_Pin|D15_Pin|D0_Pin|D14_Pin

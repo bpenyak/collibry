@@ -412,8 +412,8 @@ int cli_get_data_record(int argc, char **argv)
 {
   RV_t status = RV_FAILURE;
   data_record_t data_record = {0};
-  char tmp_buf[DRS_TEMP_DUMP_BUFFER_SIZE] = {0};
 
+  char tmp_buf[DRS_TEMP_DUMP_BUFFER_SIZE] = {0};
   if(2 == argc) 
   { 
     //should be 1 parameters in cmd

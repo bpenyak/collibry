@@ -146,12 +146,13 @@ void StartDefaultTask(void *argument)
     osDelay(500);
     HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
     osDelay(500);
+    sd_test_write_file();
 
     if (!is_send)
     {
       is_send = true;
       otwc_requested_data(0);
-      sd_test_write_file();
+//      sd_test_write_file();
       //test_queue();
     }
   }

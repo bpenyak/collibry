@@ -4,6 +4,7 @@
 #include "flash_common.h"
 #include "device_cfg.h"
 #include  "qspi_mngr.h"
+#include "sd_card_mngr.h"
 
 #define DRS_TASK_DELAY                  1
 #define DRS_CIRC_BUFFER_SIZE            500
@@ -165,6 +166,11 @@ static void data_record_task(void *arg)
         {
             // We have a new data record. Lets store it in circular buffer
             circular_buf_put(cbuf, new_data_record);
+            // and send data to sd card queue for storing
+            if (RV_SUCCESS == sd_card_check_for_presenting())
+            {
+              set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &new_data_record, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
+            }
         }
 
         switch (drs_status.dump_state)

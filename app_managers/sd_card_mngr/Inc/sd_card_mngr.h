@@ -16,11 +16,28 @@
 #include "drs.h"
 #include "rtc.h"
 
-#define SD_CARD_TASK_SIZE   1024 * 10
-#define SD_CARD_TASK_DELAY  50
+#define SD_CARD_TASK_SIZE               1024 * 10
+#define SD_CARD_TASK_DELAY              50
+#define SD_CARD_DATA_QUEUE_LENGHT       250
+//#define SD_CARD_MAX_MSG_LEN_TO_STORING  ((SD_CARD_DATA_QUEUE_LENGHT * 80) / 100) // start storing data to sd card if capacity sd card data queue below the 80%
+#define SD_CARD_MAX_MSG_LEN_TO_STORING  5 // start storing data to sd card if capacity sd card data queue below the 80%
+#define SD_CARD_MIN_MSG_LEN_TO_STORING  0
+#define SD_CARD_STRING_DATA_SIZE        200
+#define SD_CARD_FILE_NAME_MAX_LENGHT    20
+
+typedef enum
+{
+    SD_CARD_STORING_START = 0,
+    SD_CARD_STORING_STOP,
+    SD_CARD_STORING_DATATYPE_COUNT
+} sd_card_data_storing_operation_t;
+
 
 RV_t sd_card_mngr_init(void);
 RV_t sd_card_mngr_deinit(void);
+RV_t sd_card_check_for_presenting(void);
+
+osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void);
 
 void sd_test_write_file(void);
 
