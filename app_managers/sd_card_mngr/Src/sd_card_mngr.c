@@ -146,7 +146,10 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
       }
       else
       {
+        // try to remount sd card 
         is_file_open = false;
+        is_mount_fs = false;
+
         MX_FATFS_UnInit();
         HAL_SD_DeInit(&hsd1);     
         f_mount(NULL, "", 1);  
