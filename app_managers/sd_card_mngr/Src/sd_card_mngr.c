@@ -34,7 +34,6 @@ osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void)
 static RV_t sd_card_create_data_string(uint8_t *str_data, data_record_t data_record)
 {
   RV_t status = RV_FAILURE;
-  static uint32_t counter = 0;
 
   switch (data_record.record_type)
   {
@@ -50,15 +49,16 @@ static RV_t sd_card_create_data_string(uint8_t *str_data, data_record_t data_rec
                                                                                                                   (unsigned int)data_record.payload.can.data[5],
                                                                                                                   (unsigned int)data_record.payload.can.data[6],
                                                                                                                   (unsigned int)data_record.payload.can.data[7],
-                                                                                                                  counter);   
+                                                                                                                  (unsigned int)data_record.timestamp);   
     status = RV_SUCCESS;                                                                                                                                                                                                            
     break;
   case DATA_REC_RD_TYPE_GPS:
-    snprintf(str_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=0;\r\n",  data_record.payload.gps.latitude,
+    snprintf(str_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=%d;\r\n",data_record.payload.gps.latitude,
                                                                                             data_record.payload.gps.longtitude,
                                                                                             data_record.payload.gps.altitude,
                                                                                             data_record.payload.gps.speed,
-                                                                                            data_record.payload.gps.course);  
+                                                                                            data_record.payload.gps.course,
+                                                                                            data_record.timestamp);  
     status = RV_SUCCESS;                                                                                     
     break;
   case DATA_REC_RD_TYPE_GPIO:
@@ -162,7 +162,7 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
         }
       }
     }
-    
+
     // if file system mounted is OK, try to open file
     if (is_mount_fs && (!is_file_open))
     {
@@ -372,8 +372,11 @@ void sd_test_write_file(void)
   static data_record_t datarecord = {0};
   uint8_t msg_data[8] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08};
 
+  rtc_datetime_t datetime = {0};
+
+  get_datetime(&datetime);
   datarecord.record_type = DATA_REC_RD_TYPE_CAN;
-  datarecord.timestamp = 0;
+  datarecord.timestamp = RTC_ToEpoch(&datetime.time, &datetime.date);
   datarecord.payload.can.can_id = CAN_1;
   datarecord.payload.can.msg_id = 0x650;
   memcpy(&datarecord.payload.can.data, msg_data, sizeof(msg_data)); 
