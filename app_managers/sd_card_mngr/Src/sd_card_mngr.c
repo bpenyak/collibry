@@ -11,7 +11,12 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation);
 static RV_t sd_card_get_log_file_path(uint8_t *path);
 static uint16_t sd_card_get_free_spase_mb(void);
 static uint8_t sd_card_get_free_spase_proc(void);
+static RV_t sd_card_free_space_checker(void);
+static RV_t sd_card_delete_old_file(void);
+static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename);
+static void sd_card_get_oldest_file_by_name(uint8_t *filename);
 
+static sd_card_file_table_t file_table[SD_CARD_MAX_FILE_IN_DISK] = {0};
 // Definitions for SD_card data record queue
 static osMessageQueueId_t sd_card_data_record_queue_handle;
 const osMessageQueueAttr_t sd_card_data_record_queue_handle_attributes = {
@@ -148,6 +153,83 @@ RV_t sd_card_check_for_presenting(void)
   }
   
   return status;  
+}
+
+static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename)
+{
+  RV_t status = RV_FAILURE;
+  uint8_t *istr;
+  uint16_t counter = 0;
+  
+  istr = strtok (filename, SD_CARD_FILE_NAME_SEPARATOR);
+  if(istr != NULL)
+  {
+    file_table[count].day = strtol(istr, NULL, 10);
+    istr = strtok (NULL, SD_CARD_FILE_NAME_SEPARATOR);
+    if (istr != NULL)
+    {
+      file_table[count].month = strtol(istr, NULL, 10);
+      istr = strtok (NULL, SD_CARD_FILE_NAME_END_SEPARATOR);
+      if (istr != NULL)
+      {
+        file_table[count].year = strtol(istr, NULL, 10);
+        status = RV_SUCCESS;
+      }
+    }
+   }
+   return status;
+}
+
+static void sd_card_get_oldest_file_by_name(uint8_t *filename)
+{
+
+}
+
+static RV_t sd_card_delete_old_file(void)
+{
+  DIR dir;                    // Directory
+  FILINFO fno;                // File Info
+  FRESULT  res;
+  FATFS file_system;
+  uint16_t file_counter = 0;
+  uint8_t deleting_file_name[_MAX_LFN + 1] = {0};
+
+  res = f_mount(&file_system, SDPath, 1);
+  f_opendir(&dir, "/");   // Open Root
+  res = f_findfirst(&dir, &fno, "", "*.txt"); 
+
+  while (res == FR_OK && fno.fname[0]) 
+  {         
+    sd_card_fill_file_name_table(file_counter, fno.fname);
+    file_counter ++;
+    DBG_LOG(SD_CARD_MODULE,"%s\n", fno.fname);                
+    res = f_findnext(&dir, &fno);   
+  }
+
+  if (SD_CARD_MIN_FILE_COUNT < file_counter)
+  {
+    sd_card_get_oldest_file_by_name(deleting_file_name);
+    res = f_unlink(deleting_file_name);
+    DBG_LOG(SD_CARD_MODULE,"File %s is deleted \n", deleting_file_name); 
+  }
+
+
+  f_closedir(&dir);
+  res= f_mount(NULL, SDPath, 1);
+}
+
+static RV_t sd_card_free_space_checker(void)
+{
+  RV_t status = RV_FAILURE;
+  uint8_t free_space_in_proc = 100;
+  uint16_t free_space_in_mb = 0;
+
+  free_space_in_mb = sd_card_get_free_spase_mb();
+  free_space_in_proc = sd_card_get_free_spase_proc();
+  if (free_space_in_proc <= SD_CARD_CRITICAL_FREE_SPACE_IN_PROCENT)
+  {
+    sd_card_delete_old_file();
+  }
 }
 
 static uint16_t sd_card_get_free_spase_mb(void)
@@ -409,8 +491,7 @@ static RV_t sd_card_storing_data_handler(void)
   else
   {
     status = sd_card_data_store(SD_CARD_STORING_STOP);    
-    sd_card_get_free_spase_mb();
-    sd_card_get_free_spase_proc();
+    sd_card_free_space_checker();
   }
   return status;
 }
