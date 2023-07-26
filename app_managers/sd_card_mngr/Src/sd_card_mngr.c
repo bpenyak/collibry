@@ -161,7 +161,10 @@ static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename)
   uint8_t *istr;
   uint16_t counter = 0;
   uint8_t name_separator[2] = {SD_CARD_FILE_NAME_SEPARATOR, SD_CARD_FILE_NAME_END_SEPARATOR};
-  
+  uint8_t temp_name[SD_CARD_FILE_NAME_MAX_LENGHT] = {0};
+
+  memcpy(temp_name, filename, strlen(filename));
+
   istr = strtok (filename, name_separator);
   if(istr != NULL)
   {
@@ -174,10 +177,16 @@ static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename)
       if (istr != NULL)
       {
         file_table[count].year = strtol(istr, NULL, 10);
+        file_table[count].id = (file_table[count].year * 10000) + (file_table[count].month * 100) + file_table[count].day;
+        memcpy(file_table[count].file_name, temp_name, strlen(temp_name));
         status = RV_SUCCESS;
       }
     }
    }
+
+  DBG_LOG(SD_CARD_MODULE,"file sort out: %s\n", file_table[count].file_name);
+
+   
    return status;
 }
 
@@ -202,8 +211,7 @@ static RV_t sd_card_delete_old_file(void)
   while (res == FR_OK && fno.fname[0]) 
   {         
     sd_card_fill_file_name_table(file_counter, fno.fname);
-    file_counter ++;
-    DBG_LOG(SD_CARD_MODULE,"%s\n", fno.fname);                
+    file_counter ++;              
     res = f_findnext(&dir, &fno);   
   }
 

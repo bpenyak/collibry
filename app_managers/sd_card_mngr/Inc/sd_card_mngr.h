@@ -50,9 +50,11 @@ typedef struct
 
 typedef struct
 {
-  uint8_t day;
-  uint8_t month;
-  uint16_t year;
+  uint8_t   file_name[SD_CARD_FILE_NAME_MAX_LENGHT];
+  uint8_t   day;
+  uint8_t   month;
+  uint16_t  year;
+  uint32_t  id;
 } sd_card_file_table_t;
 
 RV_t sd_card_mngr_init(void);
