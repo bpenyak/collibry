@@ -9,6 +9,8 @@ static RV_t sd_card_check_reason_to_storing_data(void);
 static RV_t sd_card_storing_data_handler(void);
 static RV_t sd_card_data_store(sd_card_data_operation_t operation);
 static RV_t sd_card_get_log_file_path(uint8_t *path);
+static uint16_t sd_card_get_free_spase_mb(void);
+static uint8_t sd_card_get_free_spase_proc(void);
 
 // Definitions for SD_card data record queue
 static osMessageQueueId_t sd_card_data_record_queue_handle;
@@ -148,6 +150,66 @@ RV_t sd_card_check_for_presenting(void)
   return status;  
 }
 
+static uint16_t sd_card_get_free_spase_mb(void)
+{
+
+  static DWORD fre_sect;
+  static DWORD tot_sect;
+  DWORD fre_clust;
+  FRESULT  res;
+  FATFS file_system;
+
+  static uint32_t sys_time = 0;
+
+  if ((sys_time + SD_CARD_CHECK_FREE_SPACE_DELAY_MS) < xTaskGetTickCount())
+  {
+    sys_time = xTaskGetTickCount();
+
+    res = f_mount(&file_system, SDPath, 1);
+    res = f_getfree(SDPath, &fre_clust, &file_system);
+    res= f_mount(NULL, SDPath, 1);
+
+    tot_sect = (file_system.n_fatent - 2) * file_system.csize;
+    fre_sect = fre_clust * file_system.csize;
+
+    /* Print the free space (assuming 512 bytes/sector) */
+    DBG_LOG(SD_CARD_MODULE, "SD card total size: %d KiB, free size %d KiB",tot_sect / 2, fre_sect / 2);
+    DBG_LOG(SD_CARD_MODULE, "SD card total size: %d MB, free size %d MB",(tot_sect / 2) / 1024, (fre_sect / 2) / 1024);
+
+  }
+
+  return (uint16_t)((fre_sect / 2) / 1024);
+}
+
+static uint8_t sd_card_get_free_spase_proc(void)
+{
+
+  static DWORD fre_sect;
+  static DWORD tot_sect;
+  DWORD fre_clust;
+  FRESULT  res;
+  FATFS file_system;
+
+  static uint32_t sys_time = 0;
+
+  if ((sys_time + SD_CARD_CHECK_FREE_SPACE_DELAY_MS) < xTaskGetTickCount())
+  {
+    sys_time = xTaskGetTickCount();
+
+    res = f_mount(&file_system, SDPath, 1);
+    res = f_getfree(SDPath, &fre_clust, &file_system);
+    res= f_mount(NULL, SDPath, 1);
+
+    tot_sect = (file_system.n_fatent - 2) * file_system.csize;
+    fre_sect = fre_clust * file_system.csize;
+
+    /* Print the free space (assuming 512 bytes/sector) */
+    DBG_LOG(SD_CARD_MODULE, "SD card free size in procent: %d \% ", ((fre_sect / 2) / 1024) / ((tot_sect / 2) / 1024) * 100);
+  }
+
+  return (uint8_t)((fre_sect / 2) / 1024);
+}
+
 static RV_t sd_card_check_reason_to_storing_data(void)
 {
   RV_t status = RV_FAILURE;
@@ -230,10 +292,10 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation)
   switch (operation)
   {
   case SD_CARD_STORING_START:
-    //mount file system once
     if (!is_mount_fs)
     {
-      if (FR_OK == f_mount(&file_system, "", 1))
+      //get free spase in sd card
+      if (FR_OK == f_mount(&file_system, SDPath, 1))
       {
         is_mount_fs = true;
       }
@@ -245,17 +307,17 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation)
 
         MX_FATFS_UnInit();
         HAL_SD_DeInit(&hsd1);     
-        f_mount(NULL, "", 1);  
+        f_mount(NULL, SDPath, 1);  
         HAL_Delay(10);   
         MX_FATFS_Init();
         HAL_Delay(10);
-        if (FR_OK == f_mount(&file_system, "", 1))
+        if (FR_OK == f_mount(&file_system, SDPath, 1))
         {
           is_mount_fs = true;
         }
       }
     }
-
+   
     // if file system mounted is OK, try to open file
     if (is_mount_fs && (!is_file_open))
     {
@@ -319,7 +381,7 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation)
         status = RV_FAILURE;
       }
 
-      if (FR_OK == f_mount(NULL, "", 1))
+      if (FR_OK == f_mount(NULL, SDPath, 1))
       {
         is_mount_fs = false;
       }
@@ -327,7 +389,7 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation)
       {
         status = RV_FAILURE;
       }
-    }
+    }    
     break;
 
   default:
@@ -339,14 +401,16 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation)
 static RV_t sd_card_storing_data_handler(void)
 {
   RV_t status = RV_FAILURE;
-
+  
   if (RV_SUCCESS == sd_card_check_reason_to_storing_data())
   {
     status = sd_card_data_store(SD_CARD_STORING_START);
   }
   else
   {
-    status = sd_card_data_store(SD_CARD_STORING_STOP);
+    status = sd_card_data_store(SD_CARD_STORING_STOP);    
+    sd_card_get_free_spase_mb();
+    sd_card_get_free_spase_proc();
   }
   return status;
 }

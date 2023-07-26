@@ -27,6 +27,9 @@
 #define SD_CARD_FILE_NAME_YEAR_BASE     "20"
 #define SD_CARD_FILE_FORMAT             "txt"
 
+#define SD_CARD_CHECK_FREE_SPACE_DELAY_MS       5000 // time in Miliseconds
+#define SD_CARD_CRITICAL_FREE_SPACE_IN_PROCENT  10
+
 typedef enum
 {
     SD_CARD_STORING_START = 0,
