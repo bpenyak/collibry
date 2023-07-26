@@ -8,7 +8,6 @@ static void sd_card_task(void *arg);
 static RV_t sd_card_check_reason_to_storing_data(void);
 static RV_t sd_card_storing_data_handler(void);
 static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation);
-static RV_t sd_card_create_data_string(uint8_t *str_data, data_record_t data_record);
 static void sd_card_get_log_file_path(uint8_t *path);
 
 // Definitions for SD_card data record queue
@@ -31,14 +30,14 @@ osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void)
     return sd_card_data_record_queue_handle;
 }
 
-static RV_t sd_card_create_data_string(uint8_t *str_data, data_record_t data_record)
+RV_t sd_card_data_record_adapting(sd_card_data_t *str_data, data_record_t data_record)
 {
   RV_t status = RV_FAILURE;
 
   switch (data_record.record_type)
   {
   case DATA_REC_RD_TYPE_CAN:
-    snprintf(str_data, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td= %d;\r\n", (unsigned int)data_record.payload.can.slot_id,
+    snprintf(str_data->sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td= %d;\r\n", (unsigned int)data_record.payload.can.slot_id,
                                                                                                                   (unsigned int)data_record.payload.can.can_id,
                                                                                                                   (unsigned int)data_record.payload.can.msg_id,
                                                                                                                   (unsigned int)data_record.payload.can.data[0],
@@ -53,7 +52,7 @@ static RV_t sd_card_create_data_string(uint8_t *str_data, data_record_t data_rec
     status = RV_SUCCESS;                                                                                                                                                                                                            
     break;
   case DATA_REC_RD_TYPE_GPS:
-    snprintf(str_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=%d;\r\n",data_record.payload.gps.latitude,
+    snprintf(str_data->sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=%d;\r\n",data_record.payload.gps.latitude,
                                                                                             data_record.payload.gps.longtitude,
                                                                                             data_record.payload.gps.altitude,
                                                                                             data_record.payload.gps.speed,
@@ -73,8 +72,81 @@ static RV_t sd_card_create_data_string(uint8_t *str_data, data_record_t data_rec
     break;
   }
 
-  counter ++;
   return status;
+}
+
+
+RV_t sd_card_mngr_init(void)
+{
+  RV_t status = RV_FAILURE;
+  static bool is_init = false;
+  do
+  {
+    if (is_init)
+    {
+      break;
+    }
+    is_init = true;
+
+    MX_SDMMC1_SD_Init();
+    DBG_LOG(SD_CARD_MODULE, "sd card inited");
+
+    MX_FATFS_Init();
+    DBG_LOG(SD_CARD_MODULE, "FAT FS inited");
+    status = RV_SUCCESS;
+
+    sd_card_data_record_queue_handle = osMessageQueueNew(SD_CARD_DATA_QUEUE_LENGHT, sizeof(sd_card_data_t), &sd_card_data_record_queue_handle_attributes);
+    if (NULL == sd_card_data_record_queue_handle)
+    {
+        break;
+    } 
+
+    sd_card_task_handle = osThreadNew(sd_card_task, NULL, &sd_card_task_attributes);
+    if (NULL == sd_card_task_handle)
+    {
+        break;
+    }
+
+  } while (0);
+
+ return status; 
+}
+
+RV_t sd_card_mngr_deinit(void)
+{
+  RV_t status = RV_FAILURE;
+  static bool is_deinit = false;
+  do
+  {
+    if (is_deinit)
+    {
+      break;
+    }
+    is_deinit = true;
+
+    MX_FATFS_UnInit();
+    HAL_SD_DeInit(&hsd1);  
+    vTaskDelete(sd_card_task_handle);
+    vQueueDelete(sd_card_data_record_queue_handle);
+
+    DBG_LOG(SD_CARD_MODULE, "sd card deinited");
+    status = RV_SUCCESS;
+
+  } while (0);
+
+ return status; 
+}
+
+RV_t sd_card_check_for_presenting(void)
+{
+  RV_t status = RV_FAILURE;
+
+  if (SD_PRESENT == BSP_SD_IsDetected())
+  {
+    status = RV_SUCCESS;
+  }
+  
+  return status;  
 }
 
 static RV_t sd_card_check_reason_to_storing_data(void)
@@ -101,7 +173,7 @@ static RV_t sd_card_check_reason_to_storing_data(void)
   return status;
 }
 
-static RV_t get_msg_from_sd_card_queue(data_record_t *msg_ptr)
+static RV_t get_msg_from_sd_card_queue(sd_card_data_t *msg_ptr)
 {
     assert_param(msg_ptr);
 
@@ -121,7 +193,7 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
 {
   RV_t status = RV_FAILURE;
 
-  data_record_t data_record = {0};
+  //data_record_t data_record = {0};
   static bool is_mount_fs = false;
   static bool is_file_open = false;
 
@@ -131,7 +203,7 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
   FRESULT res;
 
   uint8_t path[SD_CARD_FILE_NAME_MAX_LENGHT] = {'\0'};
-  uint8_t str_buf[SD_CARD_STRING_DATA_SIZE] = {0};
+  sd_card_data_t str_buf = {0};
   
 
   switch (operation)
@@ -188,11 +260,11 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
     // Try to write data to file
     if (is_mount_fs && is_file_open)
     {
-      status = get_msg_from_sd_card_queue(&data_record);    
+      status = get_msg_from_sd_card_queue(&str_buf);    
       if (RV_SUCCESS == status) 
       {
         // If getting message from queue is success. Creating data string
-        status = sd_card_create_data_string(str_buf, data_record);
+        //status = sd_card_data_record_adapting(&str_buf, data_record);
       }
 
       if (RV_SUCCESS == status) 
@@ -203,7 +275,7 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
           status = RV_FAILURE;
         }
         
-        if (FR_OK != f_write(&file, str_buf, strlen(str_buf), &bytes_written))
+        if (FR_OK != f_write(&file, &str_buf.sd_data, strlen(str_buf.sd_data), &bytes_written))
         {
           status = RV_FAILURE;
         }
@@ -259,82 +331,8 @@ static RV_t sd_card_storing_data_handler(void)
   else
   {
     status = sd_card_data_store(SD_CARD_STORING_STOP);
-    // TODO: add storing_internall status, CLI command storing
   }
   return status;
-}
-
-RV_t sd_card_mngr_init(void)
-{
-  RV_t status = RV_FAILURE;
-  static bool is_init = false;
-  do
-  {
-    if (is_init)
-    {
-      break;
-    }
-    is_init = true;
-
-    MX_SDMMC1_SD_Init();
-    DBG_LOG(SD_CARD_MODULE, "sd card inited");
-
-    MX_FATFS_Init();
-    DBG_LOG(SD_CARD_MODULE, "FAT FS inited");
-    status = RV_SUCCESS;
-
-    sd_card_data_record_queue_handle = osMessageQueueNew(SD_CARD_DATA_QUEUE_LENGHT, sizeof(data_record_t), &sd_card_data_record_queue_handle_attributes);
-    if (NULL == sd_card_data_record_queue_handle)
-    {
-        break;
-    } 
-
-    sd_card_task_handle = osThreadNew(sd_card_task, NULL, &sd_card_task_attributes);
-    if (NULL == sd_card_task_handle)
-    {
-        break;
-    }
-
-  } while (0);
-
- return status; 
-}
-
-RV_t sd_card_mngr_deinit(void)
-{
-  RV_t status = RV_FAILURE;
-  static bool is_deinit = false;
-  do
-  {
-    if (is_deinit)
-    {
-      break;
-    }
-    is_deinit = true;
-
-
-    //HAL_SD_MspDeInit(&hsd1);
-    vTaskDelete(sd_card_task_handle);
-    vQueueDelete(sd_card_data_record_queue_handle);
-
-    DBG_LOG(SD_CARD_MODULE, "sd card deinited");
-    status = RV_SUCCESS;
-
-  } while (0);
-
- return status; 
-}
-
-RV_t sd_card_check_for_presenting(void)
-{
-  RV_t status = RV_FAILURE;
-
-  if (SD_PRESENT == BSP_SD_IsDetected())
-  {
-    status = RV_SUCCESS;
-  }
-  
-  return status;  
 }
 
 static void sd_card_task(void *arg)
@@ -380,7 +378,6 @@ void sd_test_write_file(void)
   datarecord.payload.can.can_id = CAN_1;
   datarecord.payload.can.msg_id = 0x650;
   memcpy(&datarecord.payload.can.data, msg_data, sizeof(msg_data)); 
-  datarecord.payload.can.slot_id = datarecord.payload.can.slot_id++;
 
   set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
 

@@ -169,7 +169,9 @@ static void data_record_task(void *arg)
             // and send data to sd card queue for storing
             if (RV_SUCCESS == sd_card_check_for_presenting())
             {
-              set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &new_data_record, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
+              sd_card_data_t data = {0};
+              sd_card_data_record_adapting(&data, new_data_record);
+              set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &data, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
             }
         }
 

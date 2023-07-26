@@ -32,10 +32,16 @@ typedef enum
     SD_CARD_STORING_DATATYPE_COUNT
 } sd_card_data_storing_operation_t;
 
+typedef struct
+{
+  uint8_t sd_data[SD_CARD_STRING_DATA_SIZE];
+} sd_card_data_t;
+
 
 RV_t sd_card_mngr_init(void);
 RV_t sd_card_mngr_deinit(void);
 RV_t sd_card_check_for_presenting(void);
+RV_t sd_card_data_record_adapting(sd_card_data_t *str_data, data_record_t data_record);
 
 osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void);
 
