@@ -160,16 +160,17 @@ static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename)
   RV_t status = RV_FAILURE;
   uint8_t *istr;
   uint16_t counter = 0;
+  uint8_t name_separator[2] = {SD_CARD_FILE_NAME_SEPARATOR, SD_CARD_FILE_NAME_END_SEPARATOR};
   
-  istr = strtok (filename, SD_CARD_FILE_NAME_SEPARATOR);
+  istr = strtok (filename, name_separator);
   if(istr != NULL)
   {
     file_table[count].day = strtol(istr, NULL, 10);
-    istr = strtok (NULL, SD_CARD_FILE_NAME_SEPARATOR);
+    istr = strtok (NULL, name_separator);
     if (istr != NULL)
     {
       file_table[count].month = strtol(istr, NULL, 10);
-      istr = strtok (NULL, SD_CARD_FILE_NAME_END_SEPARATOR);
+      istr = strtok (NULL, name_separator);
       if (istr != NULL)
       {
         file_table[count].year = strtol(istr, NULL, 10);
@@ -209,8 +210,8 @@ static RV_t sd_card_delete_old_file(void)
   if (SD_CARD_MIN_FILE_COUNT < file_counter)
   {
     sd_card_get_oldest_file_by_name(deleting_file_name);
-    res = f_unlink(deleting_file_name);
-    DBG_LOG(SD_CARD_MODULE,"File %s is deleted \n", deleting_file_name); 
+    //res = f_unlink(deleting_file_name);
+    //DBG_LOG(SD_CARD_MODULE,"File %s is deleted \n", deleting_file_name);
   }
 
 

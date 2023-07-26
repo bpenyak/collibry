@@ -31,8 +31,8 @@
 #define SD_CARD_CRITICAL_FREE_SPACE_IN_PROCENT  100
 #define SD_CARD_MIN_FILE_COUNT                  1
 #define SD_CARD_MAX_FILE_IN_DISK                365
-#define SD_CARD_FILE_NAME_SEPARATOR             "_"
-#define SD_CARD_FILE_NAME_END_SEPARATOR         "."
+#define SD_CARD_FILE_NAME_SEPARATOR             '_'
+#define SD_CARD_FILE_NAME_END_SEPARATOR         '.'
 
 // #define SD_CARD_CRITICAL_FREE_SPACE_IN_PROCENT  10
 
