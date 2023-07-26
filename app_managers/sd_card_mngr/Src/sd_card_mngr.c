@@ -7,8 +7,8 @@
 static void sd_card_task(void *arg);
 static RV_t sd_card_check_reason_to_storing_data(void);
 static RV_t sd_card_storing_data_handler(void);
-static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation);
-static void sd_card_get_log_file_path(uint8_t *path);
+static RV_t sd_card_data_store(sd_card_data_operation_t operation);
+static RV_t sd_card_get_log_file_path(uint8_t *path);
 
 // Definitions for SD_card data record queue
 static osMessageQueueId_t sd_card_data_record_queue_handle;
@@ -74,7 +74,6 @@ RV_t sd_card_data_record_adapting(sd_card_data_t *str_data, data_record_t data_r
 
   return status;
 }
-
 
 RV_t sd_card_mngr_init(void)
 {
@@ -182,18 +181,43 @@ static RV_t get_msg_from_sd_card_queue(sd_card_data_t *msg_ptr)
     return status;
 }
 
-static void sd_card_get_log_file_path(uint8_t *path)
+static RV_t sd_card_get_log_file_path(uint8_t *path)
 {
-  uint8_t log_file_name[13] = "tests.txt";
-  log_file_name[9] = '\0';
-  memcpy(path, log_file_name, strlen(log_file_name));  
+  uint8_t log_file_name[SD_CARD_FILE_NAME_MAX_LENGHT] = {0}; 
+  uint8_t error_log_file_name[SD_CARD_FILE_NAME_MAX_LENGHT] = {"temp.txt"}; 
+  uint8_t test_log_file_name[SD_CARD_FILE_NAME_MAX_LENGHT] = {"26_7_2023.txt"};
+
+  RV_t status = RV_FAILURE;
+  // rtc_datetime_t datetime = {0};
+  // uint8_t day[5] = {0};  
+  // char month[5] = {0};  
+  // char year[5] = {0}; 
+
+  // get_datetime(&datetime);
+ 
+  // if (date_time_validator(&datetime))
+  // {
+  //   itoa(datetime.date.Date, day, 10);
+  //   itoa(datetime.date.Month, month, 10);
+  //   itoa(datetime.date.Year, year, 10);
+  //   sprintf(log_file_name,"%s_%s_%s%s.%s",day, month, SD_CARD_FILE_NAME_YEAR_BASE, year, SD_CARD_FILE_FORMAT);
+
+  //   memcpy(path, log_file_name, strlen(log_file_name));  
+  //   status = RV_SUCCESS;
+  // }
+  // else
+  // {
+  //   memcpy(path, error_log_file_name, strlen(error_log_file_name));  
+  // }
+
+  memcpy(path, test_log_file_name, strlen(test_log_file_name));  
+
+  return status;  
 }
 
-static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
+static RV_t sd_card_data_store(sd_card_data_operation_t operation)
 {
   RV_t status = RV_FAILURE;
-
-  //data_record_t data_record = {0};
   static bool is_mount_fs = false;
   static bool is_file_open = false;
 
@@ -239,8 +263,8 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
     if (is_mount_fs && (!is_file_open))
     {
       sd_card_get_log_file_path(path);
-
-      if (FR_OK == f_open(&file, (char*)path, FA_OPEN_APPEND | FA_WRITE))
+      res = f_open(&file, (char*)path, FA_OPEN_APPEND | FA_WRITE);
+      if (FR_OK == res)
       {
         // If file is existing. Open tu write append
         is_file_open = true;
@@ -261,11 +285,6 @@ static RV_t sd_card_data_store(sd_card_data_storing_operation_t operation)
     if (is_mount_fs && is_file_open)
     {
       status = get_msg_from_sd_card_queue(&str_buf);    
-      if (RV_SUCCESS == status) 
-      {
-        // If getting message from queue is success. Creating data string
-        //status = sd_card_data_record_adapting(&str_buf, data_record);
-      }
 
       if (RV_SUCCESS == status) 
       {
@@ -350,22 +369,6 @@ static void sd_card_task(void *arg)
 /// test ///
 void sd_test_write_file(void)
 {
-
-  // FATFS fileSystem;
-  // FIL testFile;
-  // uint8_t testBuffer[16] = "SD write success";
-  // uint8_t AppBuffer[16] = "SD write Append!";
-  // UINT testBytes;
-  // FRESULT res;
-  
-  // res = f_mount(&fileSystem, "", 1);
-  // uint8_t path[13] = "tests.txt";
-  // path[12] = '\0';
-  
-  // res = f_open(&testFile, (char*)path, FA_OPEN_APPEND | FA_WRITE);
-  // res = f_lseek(&testFile, f_size(&testFile));
-  // res = f_write(&testFile, AppBuffer, 16, &testBytes);
-  // res = f_close(&testFile);
 
   static data_record_t datarecord = {0};
   uint8_t msg_data[8] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08};
