@@ -276,7 +276,10 @@ static void httpc_task(void *param)
                             
                 if(get_ip_addr(ip_addr))
                 {
-                    http_post_request_sockets(ip_addr);
+                    //http_post_request_sockets(ip_addr);
+
+                    MQTT_demo_start();
+
                     osDelay(REQUEST_POST_DELAY);
                 }
 
@@ -324,26 +327,28 @@ static void httpc_task(void *param)
 void http_client_init(void)
 {
    //create LTE task
-//  httpTaskHandle = osThreadNew(httpc_task, NULL, &httpTask_attributes);
-//  if (httpTaskHandle == NULL)
-//  {
-//	  for(;;)
-//      {
-//        // error
-//      }
-//  }
-//
-//  init_dns();
+  httpTaskHandle = osThreadNew(httpc_task, NULL, &httpTask_attributes);
+  if (httpTaskHandle == NULL)
+  {
+	  for(;;)
+      {
+        // error
+      }
+  }
+
+  init_dns();
+  get_ip_to_connect(TEST_LINK);
 //  get_ip_to_connect(SERVER_IP_LINK);
+
 //
 //  ssl_http_client_init();
 
- init_dns();
- get_ip_to_connect(TEST_LINK);
-
- osDelay(10000);
-
- MQTT_demo_start();
+// init_dns();
+// get_ip_to_connect(TEST_LINK);
+//
+// osDelay(10000);
+//
+// MQTT_demo_start();
 
 }
 

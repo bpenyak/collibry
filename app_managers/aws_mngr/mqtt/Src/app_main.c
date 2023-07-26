@@ -12,7 +12,7 @@
 #include <string.h>
 #include "app_main.h"
 
-int aws_iot_demo_main();
+
 
 void MQTT_demo_start()
 {

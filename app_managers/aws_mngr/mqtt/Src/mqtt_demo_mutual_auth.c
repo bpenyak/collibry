@@ -75,6 +75,8 @@
 #include "backoff_algorithm.h"
 
 #include "logs.h"
+#include "app_main.h"
+#include "cmsis_os2.h"
 
 /* Clock for timer. */
 //#include "clock.h"
@@ -497,7 +499,7 @@ static StaticSemaphore_t xTlsContextSemaphoreBuffer;
 
 /*-----------------------------------------------------------*/
 
-int aws_iot_demo_main();
+//int aws_iot_demo_main();
 
 /**
  * @brief The random number generator to use for exponential backoff with
@@ -1793,22 +1795,29 @@ static MQTTStatus_t processLoopWithTimeout( MQTTContext_t * pMqttContext,
  * are resent in this demo. In order to support retransmission all the outgoing
  * publishes are stored until a PUBACK is received.
  */
-int aws_iot_demo_main()
+
+#define AWS_MQTT_TASK_STACK_SIZE  (1024 * 5)
+#define AWS_MQTT_TASK_PRIORITY    (osPriority_t) osPriorityBelowNormal
+#define AWS_MQTT_TASK_NAME        "AwsMqttTask"
+
+#define AWS_MQTT_MODULE           "AWS_MQTT"
+
+osThreadId_t aws_mqtt_task_handle;
+// Definitions for Task
+const osThreadAttr_t aws_mqtt_task_attributes = {
+  .name = AWS_MQTT_TASK_NAME,
+  .stack_size = AWS_MQTT_TASK_STACK_SIZE,
+  .priority = AWS_MQTT_TASK_PRIORITY,
+};
+
+
+//static void aws_iot_mqtt_task(void *param)
+void aws_iot_demo_main(void)
 {
     int returnStatus = EXIT_SUCCESS;
     MQTTContext_t mqttContext = { 0 };
     NetworkContext_t xNetworkContext = { 0 };
     bool clientSessionPresent = false, brokerSessionPresent = false;
-//    struct timespec tp;
-
-    /* Seed pseudo random number generator (provided by ISO C standard library) for
-     * use by retry utils library when retrying failed network operations. */
-
-    /* Get current time to seed pseudo random number generator. */
-//    ( void ) clock_gettime( CLOCK_REALTIME, &tp );
-    /* Seed pseudo random number generator with nanoseconds. */
-//    srand( tp.tv_nsec );
-//    srand( 123 );
 
     /* Initialize MQTT library. Initialization of the MQTT library needs to be
      * done only once in this demo. */
@@ -1816,7 +1825,7 @@ int aws_iot_demo_main()
 
     if( returnStatus == EXIT_SUCCESS )
     {
-        for( ; ; )
+        //for( ; ; )
         {
             /* Attempt to connect to the MQTT broker. If connection fails, retry after
              * a timeout. Timeout value will be exponentially increased till the maximum
@@ -1880,8 +1889,29 @@ int aws_iot_demo_main()
             vTaskDelay( MQTT_SUBPUB_LOOP_DELAY_SECONDS * 1000 );
         }
     }
+    else
+    {
+    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to initializeMqtt() ");
+    }
+}
 
-    return returnStatus;
+
+#define TEST_LINK "a2hueufpq2hwn9-ats.iot.eu-north-1.amazonaws.com"
+
+bool aws_mqtt_client_init(void)
+{
+   //create LTE task
+//  aws_mqtt_task_handle = osThreadNew(aws_iot_mqtt_task, NULL, &aws_mqtt_task_attributes);
+//  if (aws_mqtt_task_handle == NULL)
+//  {
+//	  DBG_ERR(AWS_MQTT_CLIENT, "Can`t create %s Have no memory or something happen !", AWS_MQTT_TASK_NAME);
+//	  return false;
+//  }
+
+  //init_dns();
+  //get_ip_to_connect(TEST_LINK);
+
+  return true;
 }
 
 /*-----------------------------------------------------------*/
