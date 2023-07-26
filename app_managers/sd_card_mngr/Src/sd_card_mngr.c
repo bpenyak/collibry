@@ -185,32 +185,29 @@ static RV_t sd_card_get_log_file_path(uint8_t *path)
 {
   uint8_t log_file_name[SD_CARD_FILE_NAME_MAX_LENGHT] = {0}; 
   uint8_t error_log_file_name[SD_CARD_FILE_NAME_MAX_LENGHT] = {"temp.txt"}; 
-  uint8_t test_log_file_name[SD_CARD_FILE_NAME_MAX_LENGHT] = {"26_7_2023.txt"};
 
   RV_t status = RV_FAILURE;
-  // rtc_datetime_t datetime = {0};
-  // uint8_t day[5] = {0};  
-  // char month[5] = {0};  
-  // char year[5] = {0}; 
+  rtc_datetime_t datetime = {0};
+  uint8_t day[5] = {0};  
+  char month[5] = {0};  
+  char year[5] = {0}; 
 
-  // get_datetime(&datetime);
+  get_datetime(&datetime);
  
-  // if (date_time_validator(&datetime))
-  // {
-  //   itoa(datetime.date.Date, day, 10);
-  //   itoa(datetime.date.Month, month, 10);
-  //   itoa(datetime.date.Year, year, 10);
-  //   sprintf(log_file_name,"%s_%s_%s%s.%s",day, month, SD_CARD_FILE_NAME_YEAR_BASE, year, SD_CARD_FILE_FORMAT);
+  if (date_time_validator(&datetime))
+  {
+    itoa(datetime.date.Date, day, 10);
+    itoa(datetime.date.Month, month, 10);
+    itoa(datetime.date.Year, year, 10);
+    sprintf(log_file_name,"%s_%s_%s%s.%s",day, month, SD_CARD_FILE_NAME_YEAR_BASE, year, SD_CARD_FILE_FORMAT);
 
-  //   memcpy(path, log_file_name, strlen(log_file_name));  
-  //   status = RV_SUCCESS;
-  // }
-  // else
-  // {
-  //   memcpy(path, error_log_file_name, strlen(error_log_file_name));  
-  // }
-
-  memcpy(path, test_log_file_name, strlen(test_log_file_name));  
+    memcpy(path, log_file_name, strlen(log_file_name));  
+    status = RV_SUCCESS;
+  }
+  else
+  {
+    memcpy(path, error_log_file_name, strlen(error_log_file_name));  
+  }
 
   return status;  
 }
