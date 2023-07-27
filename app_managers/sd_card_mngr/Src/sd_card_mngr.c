@@ -67,7 +67,7 @@ RV_t sd_card_data_record_adapting(sd_card_data_t *str_data, data_record_t data_r
     status = RV_SUCCESS;                                                                                                                                                                                                            
     break;
   case DATA_REC_RD_TYPE_GPS:
-	RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
+	  RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
     snprintf(str_data->sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gps.latitude,
                                                                                             data_record.payload.gps.longtitude,
                                                                                             data_record.payload.gps.altitude,
@@ -342,7 +342,7 @@ static uint8_t sd_card_get_free_spase_proc(void)
     fre_sect = fre_clust * file_system.csize;
 
     /* Print the free space (assuming 512 bytes/sector) */
-    free_space = ((fre_sect / 2) / 1024) / ((tot_sect / 2) / 1024) * 100;
+    free_space = (uint8_t)(((float)(fre_sect / 2) / 1024) / ((float)(tot_sect / 2) / 1024) * 100);
     DBG_LOG(SD_CARD_MODULE, "SD card free size in procent: %d", free_space);
   }
 
