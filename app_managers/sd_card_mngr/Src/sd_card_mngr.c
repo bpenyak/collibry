@@ -14,7 +14,7 @@ static uint8_t sd_card_get_free_spase_proc(void);
 static RV_t sd_card_free_space_checker(void);
 static RV_t sd_card_delete_old_file(void);
 static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename);
-static void sd_card_get_oldest_file_by_name(uint8_t *filename);
+static void sd_card_get_oldest_file_by_name(uint16_t file_counter, uint8_t *filename);
 
 static sd_card_file_table_t file_table[SD_CARD_MAX_FILE_IN_DISK] = {0};
 // Definitions for SD_card data record queue
@@ -177,26 +177,40 @@ static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename)
       if (istr != NULL)
       {
         file_table[count].year = strtol(istr, NULL, 10);
-        file_table[count].id = (file_table[count].year * 10000) + (file_table[count].month * 100) + file_table[count].day;
+        file_table[count].timestamp = (file_table[count].year * 10000) + (file_table[count].month * 100) + file_table[count].day;
         memcpy(file_table[count].file_name, temp_name, strlen(temp_name));
+        memset(temp_name, 0, strlen(temp_name));
         status = RV_SUCCESS;
       }
     }
    }
 
-  DBG_LOG(SD_CARD_MODULE,"file sort out: %s\n", file_table[count].file_name);
-
-   
-   return status;
+  //DBG_LOG(SD_CARD_MODULE,"file sort out: %s\n", file_table[count].file_name);
+  return status;
 }
 
-static void sd_card_get_oldest_file_by_name(uint8_t *filename)
+static void sd_card_get_oldest_file_by_name(uint16_t file_counter, uint8_t *filename)
 {
+  uint16_t c = 0; 
+  uint32_t min_value = 0;
+  uint16_t min_index = 0;
 
+  min_value = file_table[0].timestamp;
+ 
+  for (c = 1; c < file_counter; c++) 
+  {
+    if (file_table[c].timestamp < min_value) 
+    {
+      min_value = file_table[c].timestamp;
+      min_index = c;
+    }
+  }
+  memcpy(filename, file_table[min_index].file_name, strlen(file_table[min_index].file_name));
 }
 
 static RV_t sd_card_delete_old_file(void)
 {
+  RV_t status = RV_FAILURE;
   DIR dir;                    // Directory
   FILINFO fno;                // File Info
   FRESULT  res;
@@ -205,23 +219,25 @@ static RV_t sd_card_delete_old_file(void)
   uint8_t deleting_file_name[_MAX_LFN + 1] = {0};
 
   res = f_mount(&file_system, SDPath, 1);
-  f_opendir(&dir, "/");   // Open Root
+  f_opendir(&dir, "/");       // Open Root
   res = f_findfirst(&dir, &fno, "", "*.txt"); 
 
   while (res == FR_OK && fno.fname[0]) 
   {         
-    sd_card_fill_file_name_table(file_counter, fno.fname);
-    file_counter ++;              
+    status = sd_card_fill_file_name_table(file_counter, fno.fname);
+    if (RV_SUCCESS == status)
+    {
+      file_counter ++; 
+    }      
     res = f_findnext(&dir, &fno);   
   }
 
   if (SD_CARD_MIN_FILE_COUNT < file_counter)
   {
-    sd_card_get_oldest_file_by_name(deleting_file_name);
-    //res = f_unlink(deleting_file_name);
-    //DBG_LOG(SD_CARD_MODULE,"File %s is deleted \n", deleting_file_name);
+    sd_card_get_oldest_file_by_name(file_counter, deleting_file_name);
+    res = f_unlink(deleting_file_name);
+    DBG_LOG(SD_CARD_MODULE,"Oldest file %s is deleted \n", deleting_file_name);
   }
-
 
   f_closedir(&dir);
   res= f_mount(NULL, SDPath, 1);
@@ -249,6 +265,7 @@ static uint16_t sd_card_get_free_spase_mb(void)
   DWORD fre_clust;
   FRESULT  res;
   FATFS file_system;
+  uint16_t free_space = 0;
 
   static uint32_t sys_time = 0;
 
@@ -264,12 +281,13 @@ static uint16_t sd_card_get_free_spase_mb(void)
     fre_sect = fre_clust * file_system.csize;
 
     /* Print the free space (assuming 512 bytes/sector) */
+    free_space = (uint16_t)(fre_sect / 2) / 1024;
     DBG_LOG(SD_CARD_MODULE, "SD card total size: %d KiB, free size %d KiB",tot_sect / 2, fre_sect / 2);
     DBG_LOG(SD_CARD_MODULE, "SD card total size: %d MB, free size %d MB",(tot_sect / 2) / 1024, (fre_sect / 2) / 1024);
 
   }
 
-  return (uint16_t)((fre_sect / 2) / 1024);
+  return free_space;
 }
 
 static uint8_t sd_card_get_free_spase_proc(void)
@@ -280,6 +298,7 @@ static uint8_t sd_card_get_free_spase_proc(void)
   DWORD fre_clust;
   FRESULT  res;
   FATFS file_system;
+  uint8_t free_space = 100;
 
   static uint32_t sys_time = 0;
 
@@ -295,10 +314,11 @@ static uint8_t sd_card_get_free_spase_proc(void)
     fre_sect = fre_clust * file_system.csize;
 
     /* Print the free space (assuming 512 bytes/sector) */
-    DBG_LOG(SD_CARD_MODULE, "SD card free size in procent: %d \% ", ((fre_sect / 2) / 1024) / ((tot_sect / 2) / 1024) * 100);
+    free_space = ((fre_sect / 2) / 1024) / ((tot_sect / 2) / 1024) * 100;
+    DBG_LOG(SD_CARD_MODULE, "SD card free size in procent: %d \% ", free_space);
   }
 
-  return (uint8_t)((fre_sect / 2) / 1024);
+  return free_space;
 }
 
 static RV_t sd_card_check_reason_to_storing_data(void)

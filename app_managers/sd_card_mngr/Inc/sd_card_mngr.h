@@ -28,7 +28,7 @@
 #define SD_CARD_FILE_FORMAT             "txt"
 
 #define SD_CARD_CHECK_FREE_SPACE_DELAY_MS       5000 // time in Miliseconds
-#define SD_CARD_CRITICAL_FREE_SPACE_IN_PROCENT  100
+#define SD_CARD_CRITICAL_FREE_SPACE_IN_PROCENT  15
 #define SD_CARD_MIN_FILE_COUNT                  1
 #define SD_CARD_MAX_FILE_IN_DISK                365
 #define SD_CARD_FILE_NAME_SEPARATOR             '_'
@@ -54,7 +54,7 @@ typedef struct
   uint8_t   day;
   uint8_t   month;
   uint16_t  year;
-  uint32_t  id;
+  uint32_t  timestamp;
 } sd_card_file_table_t;
 
 RV_t sd_card_mngr_init(void);
