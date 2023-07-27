@@ -11,7 +11,7 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation);
 static RV_t sd_card_get_log_file_path(uint8_t *path);
 static uint16_t sd_card_get_free_spase_mb(void);
 static uint8_t sd_card_get_free_spase_proc(void);
-static RV_t sd_card_free_space_checker(void);
+static void sd_card_free_space_checker(void);
 static RV_t sd_card_delete_old_file(void);
 static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename);
 static void sd_card_get_oldest_file_by_name(uint16_t file_counter, uint8_t *filename);
@@ -40,11 +40,14 @@ osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void)
 RV_t sd_card_data_record_adapting(sd_card_data_t *str_data, data_record_t data_record)
 {
   RV_t status = RV_FAILURE;
-
+  RTC_TimeTypeDef time; 
+  RTC_DateTypeDef date;
+  
   switch (data_record.record_type)
   {
   case DATA_REC_RD_TYPE_CAN:
-    snprintf(str_data->sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td= %d;\r\n", (unsigned int)data_record.payload.can.slot_id,
+    RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
+    snprintf(str_data->sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td= %d:%d:%d_%d_%d_%d;\r\n", (unsigned int)data_record.payload.can.slot_id,
                                                                                                                   (unsigned int)data_record.payload.can.can_id,
                                                                                                                   (unsigned int)data_record.payload.can.msg_id,
                                                                                                                   (unsigned int)data_record.payload.can.data[0],
@@ -55,16 +58,27 @@ RV_t sd_card_data_record_adapting(sd_card_data_t *str_data, data_record_t data_r
                                                                                                                   (unsigned int)data_record.payload.can.data[5],
                                                                                                                   (unsigned int)data_record.payload.can.data[6],
                                                                                                                   (unsigned int)data_record.payload.can.data[7],
-                                                                                                                  (unsigned int)data_record.timestamp);   
+                                                                                                                  (unsigned int)time.Hours,
+                                                                                                                  (unsigned int)time.Minutes,
+                                                                                                                  (unsigned int)time.Seconds,
+                                                                                                                  (unsigned int)date.Date,
+                                                                                                                  (unsigned int)date.Month,
+                                                                                                                  (unsigned int)date.Year + SD_CARD_YEAR_BASE);
     status = RV_SUCCESS;                                                                                                                                                                                                            
     break;
   case DATA_REC_RD_TYPE_GPS:
-    snprintf(str_data->sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=%d;\r\n",data_record.payload.gps.latitude,
+	RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
+    snprintf(str_data->sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gps.latitude,
                                                                                             data_record.payload.gps.longtitude,
                                                                                             data_record.payload.gps.altitude,
                                                                                             data_record.payload.gps.speed,
                                                                                             data_record.payload.gps.course,
-                                                                                            data_record.timestamp);  
+                                                                                            (unsigned int)time.Hours,
+                                                                                            (unsigned int)time.Minutes,
+                                                                                            (unsigned int)time.Seconds,
+                                                                                            (unsigned int)date.Date,
+                                                                                            (unsigned int)date.Month,
+                                                                                            (unsigned int)date.Year + SD_CARD_YEAR_BASE);
     status = RV_SUCCESS;                                                                                     
     break;
   case DATA_REC_RD_TYPE_GPIO:
@@ -243,7 +257,7 @@ static RV_t sd_card_delete_old_file(void)
   res= f_mount(NULL, SDPath, 1);
 }
 
-static RV_t sd_card_free_space_checker(void)
+static void sd_card_free_space_checker(void)
 {
   RV_t status = RV_FAILURE;
   uint8_t free_space_in_proc = 100;
@@ -307,15 +321,29 @@ static uint8_t sd_card_get_free_spase_proc(void)
     sys_time = xTaskGetTickCount();
 
     res = f_mount(&file_system, SDPath, 1);
+    if (res != FR_OK)
+    {
+      return free_space;
+    }
+    
     res = f_getfree(SDPath, &fre_clust, &file_system);
+    if (res != FR_OK)
+    {
+      return free_space;
+    }
+
     res= f_mount(NULL, SDPath, 1);
+    if (res != FR_OK)
+    {
+      return free_space;
+    }
 
     tot_sect = (file_system.n_fatent - 2) * file_system.csize;
     fre_sect = fre_clust * file_system.csize;
 
     /* Print the free space (assuming 512 bytes/sector) */
     free_space = ((fre_sect / 2) / 1024) / ((tot_sect / 2) / 1024) * 100;
-    DBG_LOG(SD_CARD_MODULE, "SD card free size in procent: %d \% ", free_space);
+    DBG_LOG(SD_CARD_MODULE, "SD card free size in procent: %d", free_space);
   }
 
   return free_space;
