@@ -65,8 +65,9 @@ typedef struct
 RV_t sd_card_mngr_init(void);
 RV_t sd_card_mngr_deinit(void);
 RV_t sd_card_check_for_presenting(void);
-RV_t sd_card_data_record_adapting(sd_card_data_t *str_data, data_record_t data_record);
+RV_t sd_card_data_record_handler(data_record_t data_record);
 RV_t sd_card_internal_evt_handler(uint8_t *evt_msg);
+RV_t sd_card_cli_command_handler(int status, int argc, char ** argv);
 
 osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void);
 

@@ -102,6 +102,7 @@ static int cli_execute_cb(int argc, char ** argv)
       status = 0;
     } else {
       status = cmd->func(argc - 1, &argv[1]); //baypass first argc
+      sd_card_cli_command_handler(status, argc, argv);   
     }
   }
   return status;

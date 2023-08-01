@@ -37,60 +37,112 @@ osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void)
     return sd_card_data_record_queue_handle;
 }
 
-RV_t sd_card_data_record_adapting(sd_card_data_t *str_data, data_record_t data_record)
+RV_t sd_card_cli_command_handler(int result, int argc, char ** argv)
 {
   RV_t status = RV_FAILURE;
-  RTC_TimeTypeDef time; 
-  RTC_DateTypeDef date;
+  sd_card_data_t str_data = {0};
+
+  rtc_datetime_t datetime;
+  get_datetime(&datetime);  
   
-  switch (data_record.record_type)
+  do
   {
-  case DATA_REC_RD_TYPE_CAN:
-    RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
-    snprintf(str_data->sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td= %d:%d:%d_%d_%d_%d;\r\n", (unsigned int)data_record.payload.can.slot_id,
-                                                                                                                  (unsigned int)data_record.payload.can.can_id,
-                                                                                                                  (unsigned int)data_record.payload.can.msg_id,
-                                                                                                                  (unsigned int)data_record.payload.can.data[0],
-                                                                                                                  (unsigned int)data_record.payload.can.data[1],
-                                                                                                                  (unsigned int)data_record.payload.can.data[2],
-                                                                                                                  (unsigned int)data_record.payload.can.data[3],
-                                                                                                                  (unsigned int)data_record.payload.can.data[4],
-                                                                                                                  (unsigned int)data_record.payload.can.data[5],
-                                                                                                                  (unsigned int)data_record.payload.can.data[6],
-                                                                                                                  (unsigned int)data_record.payload.can.data[7],
-                                                                                                                  (unsigned int)time.Hours,
-                                                                                                                  (unsigned int)time.Minutes,
-                                                                                                                  (unsigned int)time.Seconds,
-                                                                                                                  (unsigned int)date.Date,
-                                                                                                                  (unsigned int)date.Month,
-                                                                                                                  (unsigned int)date.Year + SD_CARD_YEAR_BASE);
-    status = RV_SUCCESS;                                                                                                                                                                                                            
-    break;
-  case DATA_REC_RD_TYPE_GPS:
-	  RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
-    snprintf(str_data->sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gps.latitude,
-                                                                                            data_record.payload.gps.longtitude,
-                                                                                            data_record.payload.gps.altitude,
-                                                                                            data_record.payload.gps.speed,
-                                                                                            data_record.payload.gps.course,
-                                                                                            (unsigned int)time.Hours,
-                                                                                            (unsigned int)time.Minutes,
-                                                                                            (unsigned int)time.Seconds,
-                                                                                            (unsigned int)date.Date,
-                                                                                            (unsigned int)date.Month,
-                                                                                            (unsigned int)date.Year + SD_CARD_YEAR_BASE);
-    status = RV_SUCCESS;                                                                                     
-    break;
-  case DATA_REC_RD_TYPE_GPIO:
-    /* code */
-    status = RV_SUCCESS; 
-    break;    
-  case DATA_REC_RD_TYPE_ADC:
-    /* code */
-    status = RV_SUCCESS; 
-    break; 
-  default: 
-    break;
+    if(!date_time_validator(&datetime))
+    {
+      break;
+    }
+
+    snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "T= %d:%d:%d_%d_%d_%d CMD= ",  (unsigned int)datetime.time.Hours,
+                                                                                            (unsigned int)datetime.time.Minutes,
+                                                                                            (unsigned int)datetime.time.Seconds,
+                                                                                            (unsigned int)datetime.date.Date,
+                                                                                            (unsigned int)datetime.date.Month,
+                                                                                            (unsigned int)datetime.date.Year + SD_CARD_YEAR_BASE);
+    
+    for (size_t i = 0; i < argc; i++)
+    {
+      strcat(str_data.sd_data, argv[i]);
+      strcat(str_data.sd_data, " ");
+    }
+    
+    switch (result)
+    {
+    case -1:
+      strcat(str_data.sd_data, "ERR;\r\n");
+      break;
+
+    case 0:
+      strcat(str_data.sd_data, "OK;\r\n");
+      break;
+
+    default:
+      break;
+    }
+    
+    status = set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &str_data, SD_CARD_QUEUE_MSG_PRIOR, SD_CARD_QUEUE_MSG_TIMEOUT);
+
+  } while (0);
+
+  return status;
+}
+
+RV_t sd_card_data_record_handler(data_record_t data_record)
+{
+  RV_t status = RV_FAILURE;
+  RTC_TimeTypeDef time = {0}; 
+  RTC_DateTypeDef date = {0};
+  sd_card_data_t str_data = {0};
+  
+  if (RV_SUCCESS == sd_card_check_for_presenting())
+  {
+    switch (data_record.record_type)
+    {
+    case DATA_REC_RD_TYPE_CAN:
+      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
+      snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td= %d:%d:%d_%d_%d_%d;\r\n", (unsigned int)data_record.payload.can.slot_id,
+                                                                                                                    (unsigned int)data_record.payload.can.can_id,
+                                                                                                                    (unsigned int)data_record.payload.can.msg_id,
+                                                                                                                    (unsigned int)data_record.payload.can.data[0],
+                                                                                                                    (unsigned int)data_record.payload.can.data[1],
+                                                                                                                    (unsigned int)data_record.payload.can.data[2],
+                                                                                                                    (unsigned int)data_record.payload.can.data[3],
+                                                                                                                    (unsigned int)data_record.payload.can.data[4],
+                                                                                                                    (unsigned int)data_record.payload.can.data[5],
+                                                                                                                    (unsigned int)data_record.payload.can.data[6],
+                                                                                                                    (unsigned int)data_record.payload.can.data[7],
+                                                                                                                    (unsigned int)time.Hours,
+                                                                                                                    (unsigned int)time.Minutes,
+                                                                                                                    (unsigned int)time.Seconds,
+                                                                                                                    (unsigned int)date.Date,
+                                                                                                                    (unsigned int)date.Month,
+                                                                                                                    (unsigned int)date.Year + SD_CARD_YEAR_BASE);                                                                                                                                                                                                          
+      break;
+    case DATA_REC_RD_TYPE_GPS:
+      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
+      snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gps.latitude,
+                                                                                              data_record.payload.gps.longtitude,
+                                                                                              data_record.payload.gps.altitude,
+                                                                                              data_record.payload.gps.speed,
+                                                                                              data_record.payload.gps.course,
+                                                                                              (unsigned int)time.Hours,
+                                                                                              (unsigned int)time.Minutes,
+                                                                                              (unsigned int)time.Seconds,
+                                                                                              (unsigned int)date.Date,
+                                                                                              (unsigned int)date.Month,
+                                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE);                                                                                   
+      break;
+    case DATA_REC_RD_TYPE_GPIO:
+      /* code */
+      status = RV_SUCCESS; 
+      break;    
+    case DATA_REC_RD_TYPE_ADC:
+      /* code */
+      status = RV_SUCCESS; 
+      break; 
+    default: 
+      break;
+    }
+    status = set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &str_data, SD_CARD_QUEUE_MSG_PRIOR, SD_CARD_QUEUE_MSG_TIMEOUT);
   }
 
   return status;
@@ -193,8 +245,7 @@ RV_t sd_card_internal_evt_handler(uint8_t *evt_msg)
     strcat(str_data.sd_data, evt_msg);
     strcat(str_data.sd_data, ";\r\n");
 
-    status = RV_SUCCESS;
-    set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &str_data, SD_CARD_QUEUE_MSG_PRIOR, SD_CARD_QUEUE_MSG_TIMEOUT);
+    status = set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &str_data, SD_CARD_QUEUE_MSG_PRIOR, SD_CARD_QUEUE_MSG_TIMEOUT);
 
   } while (0);
 

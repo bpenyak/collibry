@@ -173,12 +173,7 @@ static void data_record_task(void *arg)
             // We have a new data record. Lets store it in circular buffer
             circular_buf_put(cbuf, new_data_record);
             // and send data to sd card queue for storing
-            if (RV_SUCCESS == sd_card_check_for_presenting())
-            {
-              sd_card_data_t data = {0};
-              sd_card_data_record_adapting(&data, new_data_record);
-              set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &data, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
-            }
+            sd_card_data_record_handler(new_data_record);
         }
 
         switch (drs_status.dump_state)
