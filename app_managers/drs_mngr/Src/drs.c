@@ -159,9 +159,15 @@ static void data_record_task(void *arg)
     data_record_t new_data_record;
     cbuf_handle_t cbuf = circular_buf_get_handle();
     DBG_LOG(DRS_MODULE, "Data Record task started!");
+    static RV_t is_power_on = RV_FAILURE;
 
     for (;;)
     {
+        if (RV_FAILURE == is_power_on)
+        {
+          is_power_on = sd_card_internal_evt_handler(SYS_EVT_POWER_ON);
+        }
+        
         if (RV_SUCCESS == get_msg_from_drs_queue(&new_data_record))
         {
             // We have a new data record. Lets store it in circular buffer

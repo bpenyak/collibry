@@ -35,6 +35,8 @@
 #define SD_CARD_FILE_NAME_END_SEPARATOR         '.'
 
 #define SD_CARD_YEAR_BASE                       2000 
+#define SD_CARD_QUEUE_MSG_PRIOR                 0
+#define SD_CARD_QUEUE_MSG_TIMEOUT               50
 
 
 // #define SD_CARD_CRITICAL_FREE_SPACE_IN_PROCENT  10
@@ -64,6 +66,7 @@ RV_t sd_card_mngr_init(void);
 RV_t sd_card_mngr_deinit(void);
 RV_t sd_card_check_for_presenting(void);
 RV_t sd_card_data_record_adapting(sd_card_data_t *str_data, data_record_t data_record);
+RV_t sd_card_internal_evt_handler(uint8_t *evt_msg);
 
 osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void);
 

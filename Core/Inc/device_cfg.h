@@ -23,5 +23,11 @@
 #define TM_DEVICE_ID_MIN                0x0
 #define TM_DEVICE_ID_MAX                0xFFFF
 
+#define SYS_EVT_POWER_ON                      "POWER_ON"
+#define SYS_EVT_CONNECTED_TO_INTERNET         "CONNECTED_TO_INTERNET"
+#define SYS_EVT_CONNECTED_TO_AWS              "CONNECTED_TO_AWS"
+#define SYS_EVT_LOST_CONNECTION_TO_AWS        "LOST_CONNECTION_TO_AWS"
+#define SYS_EVT_LOST_CONNECTION_TO_INTERNET   "LOST_CONNECTION_TO_INTERNET"
+
 
 #define PACKED __attribute__((packed, aligned(1)))

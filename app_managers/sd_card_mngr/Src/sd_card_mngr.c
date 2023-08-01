@@ -169,6 +169,38 @@ RV_t sd_card_check_for_presenting(void)
   return status;  
 }
 
+RV_t sd_card_internal_evt_handler(uint8_t *evt_msg)
+{
+  RV_t status = RV_FAILURE;
+  sd_card_data_t str_data = {0};
+
+  rtc_datetime_t datetime;
+  get_datetime(&datetime);
+
+  do
+  {
+    if(!date_time_validator(&datetime))
+    {
+      break;
+    }
+
+    snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "T= %d:%d:%d_%d_%d_%d ",  (unsigned int)datetime.time.Hours,
+                                                                                            (unsigned int)datetime.time.Minutes,
+                                                                                            (unsigned int)datetime.time.Seconds,
+                                                                                            (unsigned int)datetime.date.Date,
+                                                                                            (unsigned int)datetime.date.Month,
+                                                                                            (unsigned int)datetime.date.Year + SD_CARD_YEAR_BASE);
+    strcat(str_data.sd_data, evt_msg);
+    strcat(str_data.sd_data, ";\r\n");
+
+    status = RV_SUCCESS;
+    set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &str_data, SD_CARD_QUEUE_MSG_PRIOR, SD_CARD_QUEUE_MSG_TIMEOUT);
+
+  } while (0);
+
+  return status;
+}
+
 static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename)
 {
   RV_t status = RV_FAILURE;

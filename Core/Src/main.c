@@ -140,6 +140,7 @@ int main(void)
   get_sim_code(sim_code);
   DBG_LOG(MAIN_MODULE, "SIM code: %s",sim_code);
   
+  
   /* end test */
   /* USER CODE END 2 */
 
