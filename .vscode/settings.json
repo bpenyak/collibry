@@ -25,7 +25,9 @@
     "can_control_mngr.h": "c",
     "algorithm": "c",
     "limits": "c",
-    "dns.h": "c"
-},
+    "dns.h": "c",
+    "ssl_client.h": "c",
+    "device_cfg.h": "c"
+  },
 "C_Cpp.errorSquiggles": "disabled"
 }

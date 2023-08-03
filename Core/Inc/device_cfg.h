@@ -8,3 +8,5 @@
 #define TM_WEBSERVER_PORT               8001
 #define TM_SIM_CARD_PIN                 5924
 #define TM_CALL_INTERNET_NUMBER         "*99***1#"
+
+#define TM_TEST_LINK "a2hueufpq2hwn9-ats.iot.eu-north-1.amazonaws.com"

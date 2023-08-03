@@ -61,19 +61,19 @@
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/tls/private_include"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/tls/esp-tls-crypto"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/tls"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Inc"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Inc/driver"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/driver"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/system"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/lwip/apps"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Inc"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Inc/driver"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/driver"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/system"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/lwip/apps"/>
 									<listOptionValue builtIn="false" value="../GNSS/Target"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32F7xx_HAL_Driver/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32F7xx_HAL_Driver/Inc/Legacy"/>
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/FreeRTOS/Source/include"/>
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2"/>
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM7/r0p1"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/netif/ppp"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/netif/ppp"/>
 									<listOptionValue builtIn="false" value="../Drivers/CMSIS/Device/ST/STM32F7xx/Include"/>
 									<listOptionValue builtIn="false" value="../app_managers/mqtt_client/Inc"/>
 									<listOptionValue builtIn="false" value="../Middlewares/ST/lib_gnss/LibGNSS/Inc"/>
@@ -82,17 +82,18 @@
 									<listOptionValue builtIn="false" value="../app_managers/drs_mngr/Inc"/>
 									<listOptionValue builtIn="false" value="../app_managers/lte_gps_mngr/Inc"/>
 									<listOptionValue builtIn="false" value="../app_managers/print_logs/Inc"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/lwip"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/lwip/priv"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/lwip/prot"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/netif"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/compat/posix"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/compat/posix/arpa"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/compat/posix/net"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/compat/posix/sys"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/include/compat/stdc"/>
-									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Src/system/arch"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/lwip"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/lwip/priv"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/lwip/prot"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/netif"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/compat/posix"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/compat/posix/arpa"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/compat/posix/net"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/compat/posix/sys"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/include/compat/stdc"/>
+									<listOptionValue builtIn="false" value="../app_managers/lwip_ppp_mngr/Src/system/arch"/>
 									<listOptionValue builtIn="false" value="../app_managers/http_client/Inc"/>
+									<listOptionValue builtIn="false" value="../app_managers/network_mngr/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/CMSIS/Include"/>
 									<listOptionValue builtIn="false" value="../app_managers/can_comm_otwc/Inc"/>
 									<listOptionValue builtIn="false" value="../app_managers/cli_mngr/Inc"/>

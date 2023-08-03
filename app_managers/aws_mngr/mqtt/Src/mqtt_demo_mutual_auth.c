@@ -195,6 +195,36 @@ const char root_cert_auth [] =
 
 uint32_t size_root_cert_auth = sizeof(root_cert_auth);
 
+
+
+typedef struct mqtt_status
+{
+	bool init_status;
+	bool connect_status;
+	bool wait_to_connect_status;
+	bool message_status;
+
+} mqtt_status_t ;
+
+typedef enum
+{
+	AWS_MQTT_STATE_ERROR = 0,
+	AWS_MQTT_STATE_INIT,
+	AWS_MQTT_STATE_CONNECT,
+	AWS_MQTT_STATE_DISCONNECT,
+	AWS_MQTT_STATE_SUBSCRIBE,
+	AWS_MQTT_STATE_PUBLISH,
+
+} mqtt_state_t;
+
+
+static mqtt_status_t mqtt_status = { 0 };
+static MQTTContext_t mqttContext = { 0 };
+static NetworkContext_t xNetworkContext = { 0 };
+static bool clientSessionPresent = false;
+static bool  brokerSessionPresent = false;
+
+
 /**
  * These configuration settings are required to run the mutual auth demo.
  * Throw compilation error if the below configs are not defined.
@@ -1263,6 +1293,27 @@ static void eventCallback( MQTTContext_t * pMqttContext,
                 globalAckPacketIdentifier = packetIdentifier;
                 break;
 
+            case MQTT_PACKET_TYPE_CONNECT:
+
+            	mqtt_status.connect_status = true;
+            	mqtt_status.wait_to_connect_status = false;
+            	DBG_LOG(AWS_MQTT_CLIENT, "Connected to MQTT ");
+
+                break;
+
+            case MQTT_PACKET_TYPE_DISCONNECT:
+
+            	mqtt_status.connect_status = false;
+            	mqtt_status.wait_to_connect_status = false;
+            	DBG_LOG(AWS_MQTT_CLIENT, "Disconnected from MQTT ");
+
+                break;
+
+//            case MQTT_PACKET_TYPE_CONNECT:
+//
+//
+//
+//                break;
             /* Any other packet type is invalid. */
             default:
             	DBG_ERR(AWS_MQTT_CLIENT, "Unknown packet type received:(%02x).",
@@ -1796,110 +1847,317 @@ static MQTTStatus_t processLoopWithTimeout( MQTTContext_t * pMqttContext,
  * publishes are stored until a PUBACK is received.
  */
 
-#define AWS_MQTT_TASK_STACK_SIZE  (1024 * 5)
-#define AWS_MQTT_TASK_PRIORITY    (osPriority_t) osPriorityBelowNormal
-#define AWS_MQTT_TASK_NAME        "AwsMqttTask"
-
-#define AWS_MQTT_MODULE           "AWS_MQTT"
-
-osThreadId_t aws_mqtt_task_handle;
-// Definitions for Task
-const osThreadAttr_t aws_mqtt_task_attributes = {
-  .name = AWS_MQTT_TASK_NAME,
-  .stack_size = AWS_MQTT_TASK_STACK_SIZE,
-  .priority = AWS_MQTT_TASK_PRIORITY,
-};
+//#define AWS_MQTT_TASK_STACK_SIZE  (1024 * 5)
+//#define AWS_MQTT_TASK_PRIORITY    (osPriority_t) osPriorityBelowNormal
+//#define AWS_MQTT_TASK_NAME        "AwsMqttTask"
+//
+//#define AWS_MQTT_MODULE           "AWS_MQTT"
+//
+//osThreadId_t aws_mqtt_task_handle;
+//// Definitions for Task
+//const osThreadAttr_t aws_mqtt_task_attributes = {
+//  .name = AWS_MQTT_TASK_NAME,
+//  .stack_size = AWS_MQTT_TASK_STACK_SIZE,
+//  .priority = AWS_MQTT_TASK_PRIORITY,
+//};
 
 
 //static void aws_iot_mqtt_task(void *param)
 void aws_iot_demo_main(void)
 {
-    int returnStatus = EXIT_SUCCESS;
-    MQTTContext_t mqttContext = { 0 };
-    NetworkContext_t xNetworkContext = { 0 };
-    bool clientSessionPresent = false, brokerSessionPresent = false;
+   int returnStatus = EXIT_SUCCESS;
+   MQTTContext_t mqttContext = { 0 };
+   NetworkContext_t xNetworkContext = { 0 };
+   bool clientSessionPresent = false;
+   bool  brokerSessionPresent = false;
 
-    /* Initialize MQTT library. Initialization of the MQTT library needs to be
-     * done only once in this demo. */
-    returnStatus = initializeMqtt( &mqttContext, &xNetworkContext );
 
-    if( returnStatus == EXIT_SUCCESS )
-    {
-        //for( ; ; )
-        {
-            /* Attempt to connect to the MQTT broker. If connection fails, retry after
-             * a timeout. Timeout value will be exponentially increased till the maximum
-             * attempts are reached or maximum timeout value is reached. The function
-             * returns EXIT_FAILURE if the TCP connection cannot be established to
-             * broker after configured number of attempts. */
-            returnStatus = connectToServerWithBackoffRetries( &xNetworkContext, &mqttContext, &clientSessionPresent, &brokerSessionPresent );
+   /* Initialize MQTT library. Initialization of the MQTT library needs to be
+    * done only once in this demo. */
+   returnStatus = initializeMqtt( &mqttContext, &xNetworkContext );
 
-            if( returnStatus == EXIT_FAILURE )
-            {
-                /* Log error to indicate connection failure after all
-                 * reconnect attempts are over. */
-            	DBG_ERR(AWS_MQTT_CLIENT, "Failed to connect to MQTT broker %.*s.",
-                            AWS_IOT_ENDPOINT_LENGTH,
-                            AWS_IOT_ENDPOINT );
-            }
-            else
-            {
-                /* Update the flag to indicate that an MQTT client session is saved.
-                 * Once this flag is set, MQTT connect in the following iterations of
-                 * this demo will be attempted without requesting for a clean session. */
-                clientSessionPresent = true;
+   if( returnStatus == EXIT_SUCCESS )
+   {
+       //for( ; ; )
+       {
+           /* Attempt to connect to the MQTT broker. If connection fails, retry after
+            * a timeout. Timeout value will be exponentially increased till the maximum
+            * attempts are reached or maximum timeout value is reached. The function
+            * returns EXIT_FAILURE if the TCP connection cannot be established to
+            * broker after configured number of attempts. */
+           returnStatus = connectToServerWithBackoffRetries( &xNetworkContext, &mqttContext, &clientSessionPresent, &brokerSessionPresent );
 
-                /* Check if session is present and if there are any outgoing publishes
-                 * that need to resend. This is only valid if the broker is
-                 * re-establishing a session which was already present. */
-                if( brokerSessionPresent == true )
-                {
-                	DBG_LOG(AWS_MQTT_CLIENT, "An MQTT session with broker is re-established. "
-                               "Resending unacked publishes." );
+           if( returnStatus == EXIT_FAILURE )
+           {
+               /* Log error to indicate connection failure after all
+                * reconnect attempts are over. */
+           	DBG_ERR(AWS_MQTT_CLIENT, "Failed to connect to MQTT broker %.*s.",
+                           AWS_IOT_ENDPOINT_LENGTH,
+                           AWS_IOT_ENDPOINT );
+           }
+           else
+           {
+               /* Update the flag to indicate that an MQTT client session is saved.
+                * Once this flag is set, MQTT connect in the following iterations of
+                * this demo will be attempted without requesting for a clean session. */
+               clientSessionPresent = true;
 
-                    /* Handle all the resend of publish messages. */
-                    returnStatus = handlePublishResend( &mqttContext );
-                }
-                else
-                {
-                	DBG_LOG(AWS_MQTT_CLIENT, "A clean MQTT connection is established."
-                               " Cleaning up all the stored outgoing publishes.");
+               /* Check if session is present and if there are any outgoing publishes
+                * that need to resend. This is only valid if the broker is
+                * re-establishing a session which was already present. */
+               if( brokerSessionPresent == true )
+               {
+               	DBG_LOG(AWS_MQTT_CLIENT, "An MQTT session with broker is re-established. "
+                              "Resending unacked publishes." );
 
-                    /* Clean up the outgoing publishes waiting for ack as this new
-                     * connection doesn't re-establish an existing session. */
-                    cleanupOutgoingPublishes();
-                }
+                   /* Handle all the resend of publish messages. */
+                   returnStatus = handlePublishResend( &mqttContext );
+               }
+               else
+               {
+               	DBG_LOG(AWS_MQTT_CLIENT, "A clean MQTT connection is established."
+                              " Cleaning up all the stored outgoing publishes.");
 
-                /* If TLS session is established, execute Subscribe/Publish loop. */
-                returnStatus = subscribePublishLoop( &mqttContext );
+                   /* Clean up the outgoing publishes waiting for ack as this new
+                    * connection doesn't re-establish an existing session. */
+                   cleanupOutgoingPublishes();
+               }
 
-                /* End TLS session, then close TCP connection. */
-                cleanupESPSecureMgrCerts( &xNetworkContext );
-                ( void ) xTlsDisconnect( &xNetworkContext );
-            }
+               /* If TLS session is established, execute Subscribe/Publish loop. */
+               returnStatus = subscribePublishLoop( &mqttContext );
 
-            if( returnStatus == EXIT_SUCCESS )
-            {
-                /* Log message indicating an iteration completed successfully. */
-            	DBG_LOG(AWS_MQTT_CLIENT, "Demo completed successfully." );
-            }
+               /* End TLS session, then close TCP connection. */
+               cleanupESPSecureMgrCerts( &xNetworkContext );
+               ( void ) xTlsDisconnect( &xNetworkContext );
+           }
 
-            DBG_LOG(AWS_MQTT_CLIENT, "Short delay before starting the next iteration...." );
+           if( returnStatus == EXIT_SUCCESS )
+           {
+               /* Log message indicating an iteration completed successfully. */
+           	DBG_LOG(AWS_MQTT_CLIENT, "Demo completed successfully." );
+           }
 
-            vTaskDelay( MQTT_SUBPUB_LOOP_DELAY_SECONDS * 1000 );
-        }
-    }
-    else
-    {
-    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to initializeMqtt() ");
-    }
+           DBG_LOG(AWS_MQTT_CLIENT, "Short delay before starting the next iteration...." );
+
+           vTaskDelay( MQTT_SUBPUB_LOOP_DELAY_SECONDS * 1000 );
+       }
+   }
+   else
+   {
+   	DBG_ERR(AWS_MQTT_CLIENT, "Failed to initializeMqtt() ");
+   }
 }
 
 
-#define TEST_LINK "a2hueufpq2hwn9-ats.iot.eu-north-1.amazonaws.com"
 
-bool aws_mqtt_client_init(void)
+//void mqtt_manager(void)
+//{
+//
+//
+//}
+
+bool mqtt_is_connected(void)
 {
+    return mqtt_status.connect_status;
+}
+
+bool mqtt_is_wait_to_connect(void)
+{
+    return mqtt_status.wait_to_connect_status;
+}
+
+bool mqtt_init(void)
+{
+    int returnStatus = EXIT_FAILURE;
+
+	returnStatus = initializeMqtt( &mqttContext, &xNetworkContext );
+	if( returnStatus == EXIT_SUCCESS )
+	{
+		mqtt_status.init_status = true;
+		return true;
+	}
+    return false;
+}
+
+bool mqtt_is_init(void)
+{
+	return mqtt_status.init_status;
+}
+
+bool mqtt_connect(void)
+{
+	int returnStatus = EXIT_FAILURE;
+
+	if(mqtt_status.init_status == true)
+	{
+		clientSessionPresent = false;
+		brokerSessionPresent = false;
+
+		returnStatus = connectToServerWithBackoffRetries( &xNetworkContext,
+				&mqttContext, &clientSessionPresent, &brokerSessionPresent );
+
+		if( returnStatus == EXIT_FAILURE )
+		{
+			/* Log error to indicate connection failure after all
+			 * reconnect attempts are over. */
+			DBG_ERR(AWS_MQTT_CLIENT, "Failed to connect to MQTT broker %.*s.",
+						AWS_IOT_ENDPOINT_LENGTH,
+						AWS_IOT_ENDPOINT );
+			return false;
+		}
+		mqtt_status.wait_to_connect_status = true;
+		mqtt_status.connect_status = true;
+	}
+	else
+	{
+		return false;
+	}
+    return true;
+}
+
+bool mqtt_disconnecting(void)
+{
+	int returnStatus = EXIT_FAILURE;
+
+	if(mqtt_status.init_status == true && mqtt_status.connect_status == true)
+	{
+		returnStatus = disconnectMqttSession(&mqttContext);
+
+		if(returnStatus == EXIT_FAILURE)
+		{
+			return false;
+		}
+	}
+	else
+	{
+		return false;
+	}
+    return true;
+}
+
+
+
+bool subscribe_to_topic( char * topic_name, uint16_t topic_len )
+{
+    int returnStatus = EXIT_SUCCESS;
+    MQTTStatus_t mqttStatus;
+
+    //assert( mqttContext != NULL );
+
+    /* Start with everything at 0. */
+    ( void ) memset( ( void * ) pGlobalSubscriptionList, 0x00, sizeof( pGlobalSubscriptionList ) );
+
+    /* This example subscribes to only one topic and uses QOS1. */
+    pGlobalSubscriptionList[ 0 ].qos = MQTTQoS0;
+    pGlobalSubscriptionList[ 0 ].pTopicFilter = topic_name;
+    pGlobalSubscriptionList[ 0 ].topicFilterLength = topic_len;
+
+    /* Generate packet identifier for the SUBSCRIBE packet. */
+    globalSubscribePacketIdentifier = 1;//MQTT_GetPacketId( pMqttContext );
+
+    /* Send SUBSCRIBE packet. */
+    mqttStatus = MQTT_Subscribe( &mqttContext,
+                                 pGlobalSubscriptionList,
+                                 sizeof( pGlobalSubscriptionList ) / sizeof( MQTTSubscribeInfo_t ),
+                                 globalSubscribePacketIdentifier );
+
+    if( mqttStatus != MQTTSuccess )
+    {
+    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to send SUBSCRIBE packet to broker with error = %s.",
+                    MQTT_Status_strerror( mqttStatus ) );
+        //returnStatus = EXIT_FAILURE;
+    	return false;
+    }
+    else
+    {
+    	DBG_LOG(AWS_MQTT_CLIENT, "SUBSCRIBE sent for topic %.*s to broker.",
+                   MQTT_EXAMPLE_TOPIC_LENGTH,
+                   MQTT_EXAMPLE_TOPIC );
+    }
+
+    return true;
+}
+
+
+bool mqtt_get_message(void)
+{
+	if(mqtt_status.init_status == false)
+	{
+
+
+		return false;
+	}
+	return mqtt_status.message_status;
+}
+
+bool mqtt_publish_message(char * topic_name, uint16_t topic_len, char * data, uint16_t data_len)
+{
+
+	if(mqtt_status.init_status == true)
+	{
+//		int returnStatus = EXIT_SUCCESS;
+		MQTTStatus_t mqttStatus = MQTTSuccess;
+		uint8_t publishIndex = MAX_OUTGOING_PUBLISHES;
+
+		//assert( pMqttContext != NULL );
+
+		/* Get the next free index for the outgoing publish. All QoS1 outgoing
+		 * publishes are stored until a PUBACK is received. These messages are
+		 * stored for supporting a resend if a network connection is broken before
+		 * receiving a PUBACK. */
+//		returnStatus = getNextFreeIndexForOutgoingPublishes( &publishIndex );
+//
+//		if( returnStatus == EXIT_FAILURE )
+//		{
+//			DBG_ERR(AWS_MQTT_CLIENT, "Unable to find a free spot for outgoing PUBLISH message." );
+//		}
+//		else
+//		{
+			/* This example publishes to only one topic and uses QOS1. */
+			outgoingPublishPackets[ publishIndex ].pubInfo.qos = MQTTQoS0;
+			outgoingPublishPackets[ publishIndex ].pubInfo.pTopicName = topic_name;
+			outgoingPublishPackets[ publishIndex ].pubInfo.topicNameLength = topic_len;
+			outgoingPublishPackets[ publishIndex ].pubInfo.pPayload = data;
+			outgoingPublishPackets[ publishIndex ].pubInfo.payloadLength = data_len;
+
+			/* Get a new packet id. */
+			outgoingPublishPackets[ publishIndex ].packetId = 0;//MQTT_GetPacketId( pMqttContext );
+
+			/* Send PUBLISH packet. */
+			mqttStatus = MQTT_Publish( &mqttContext,
+									   &outgoingPublishPackets[ publishIndex ].pubInfo,
+									   outgoingPublishPackets[ publishIndex ].packetId );
+
+			if( mqttStatus != MQTTSuccess )
+			{
+				DBG_ERR(AWS_MQTT_CLIENT, "Failed to send PUBLISH packet to broker with error = %s.",
+							MQTT_Status_strerror( mqttStatus ) );
+				//cleanupOutgoingPublishAt( publishIndex );
+				//returnStatus = EXIT_FAILURE;
+				return false;
+			}
+			else
+			{
+				DBG_LOG(AWS_MQTT_CLIENT, "PUBLISH sent for topic %.*s to broker with packet ID %u.",
+						   MQTT_EXAMPLE_TOPIC_LENGTH,
+						   MQTT_EXAMPLE_TOPIC,
+						   outgoingPublishPackets[ publishIndex ].packetId );
+			}
+//		}
+
+//		return returnStatus;
+
+		return true;
+	}
+
+    return false;
+}
+
+
+//#define TEST_LINK "a2hueufpq2hwn9-ats.iot.eu-north-1.amazonaws.com"
+//
+//bool aws_mqtt_client_init(void)
+//{
    //create LTE task
 //  aws_mqtt_task_handle = osThreadNew(aws_iot_mqtt_task, NULL, &aws_mqtt_task_attributes);
 //  if (aws_mqtt_task_handle == NULL)
@@ -1911,7 +2169,7 @@ bool aws_mqtt_client_init(void)
   //init_dns();
   //get_ip_to_connect(TEST_LINK);
 
-  return true;
-}
+//  return true;
+//}
 
 /*-----------------------------------------------------------*/
