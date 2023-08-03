@@ -5,6 +5,7 @@
 #include "can.h"
 #include "lte_gps_control.h"
 #include "drs.h"
+#include "sd_card_mngr.h"
 
 /******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                  */ 
@@ -49,7 +50,7 @@ int cli_led(int argc, char **argv)
 
 int cli_sys_reset(int argc, char **argv)
 {
-  HAL_NVIC_SystemReset();
+  sd_card_prepare_to_reboot(true);
   return 0;
 }
 

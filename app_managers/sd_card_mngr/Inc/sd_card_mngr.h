@@ -71,6 +71,7 @@ RV_t sd_card_check_for_presenting(void);
 RV_t sd_card_data_record_handler(data_record_t data_record);
 RV_t sd_card_internal_evt_handler(uint8_t *evt_msg);
 RV_t sd_card_cli_command_handler(int status, int argc, char ** argv);
+void sd_card_prepare_to_reboot(bool state);
 
 osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void);
 

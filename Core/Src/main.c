@@ -39,6 +39,7 @@
 #include "qspi_mngr.h"
 #include "flash_common.h"
 #include "sd_card_mngr.h"
+#include "sys_evt_mngr.h"
 
 /* USER CODE END Includes */
 
@@ -140,7 +141,7 @@ int main(void)
   get_sim_code(sim_code);
   DBG_LOG(MAIN_MODULE, "SIM code: %s",sim_code);
   
-  
+  sys_evt_mngr_init();
   /* end test */
   /* USER CODE END 2 */
 

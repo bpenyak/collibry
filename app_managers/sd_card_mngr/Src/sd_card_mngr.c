@@ -1,13 +1,14 @@
 #include "sd_card_mngr.h"
 #include <string.h>
 #include "sdmmc.h"
+#include "sys_evt_mngr.h"
 
 #define SD_CARD_MODULE     "SD_CRD"
 
 static void sd_card_task(void *arg);
-static RV_t sd_card_check_reason_to_storing_data(void);
+static RV_t sd_card_check_reason_to_storing_data(sd_card_data_t *msg_ptr);
 static RV_t sd_card_storing_data_handler(void);
-static RV_t sd_card_data_store(sd_card_data_operation_t operation);
+static RV_t sd_card_data_store(sd_card_data_operation_t operation, sd_card_data_t *msg_ptr);
 static RV_t sd_card_get_log_file_path(uint8_t *path);
 static uint16_t sd_card_get_free_spase_mb(void);
 static uint8_t sd_card_get_free_spase_proc(void);
@@ -15,8 +16,11 @@ static void sd_card_free_space_checker(void);
 static RV_t sd_card_delete_old_file(void);
 static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename);
 static void sd_card_get_oldest_file_by_name(uint16_t file_counter, uint8_t *filename);
+static RV_t get_msg_from_sd_card_queue(sd_card_data_t *msg_ptr);
 
 static sd_card_file_table_t file_table[SD_CARD_MAX_FILE_IN_DISK] = {0};
+static bool reboot_status = false;
+
 // Definitions for SD_card data record queue
 static osMessageQueueId_t sd_card_data_record_queue_handle;
 const osMessageQueueAttr_t sd_card_data_record_queue_handle_attributes = {
@@ -186,6 +190,16 @@ RV_t sd_card_mngr_init(void)
   } while (0);
 
  return status; 
+}
+
+void sd_card_prepare_to_reboot(bool state)
+{
+  reboot_status = state;
+}
+
+static bool get_prepare_to_reboot_status(void)
+{
+  return reboot_status;
 }
 
 RV_t sd_card_mngr_deinit(void)
@@ -443,7 +457,7 @@ static uint8_t sd_card_get_free_spase_proc(void)
   return free_space;
 }
 
-static RV_t sd_card_check_reason_to_storing_data(void)
+static RV_t sd_card_check_reason_to_storing_data(sd_card_data_t *msg_ptr)
 {
   RV_t status = RV_FAILURE;
   uint32_t message_count = 0;
@@ -452,19 +466,26 @@ static RV_t sd_card_check_reason_to_storing_data(void)
   message_count = osMessageQueueGetCount(get_sd_card_data_record_queue_hndlr());
   if((!start_storing) && (message_count > SD_CARD_MAX_MSG_LEN_TO_STORING)) 
   {
-#ifdef SD_CARD_LOG_ENABLE
+    #ifdef SD_CARD_LOG_ENABLE
     DBG_ERR(SD_CARD_MODULE, "START log write");
-#endif
+    #endif
     start_storing = true;
   }
 
   if (start_storing && (message_count > SD_CARD_MIN_MSG_LEN_TO_STORING))
   {
     status = RV_SUCCESS;
+    status = get_msg_from_sd_card_queue(msg_ptr); 
   }
   else if (start_storing && (message_count <= SD_CARD_MIN_MSG_LEN_TO_STORING))
   {
     start_storing = false;
+  }
+  // prepare to reboot
+  if (get_prepare_to_reboot_status() && (message_count > SD_CARD_MIN_MSG_LEN_TO_STORING))
+  {
+    status = RV_SUCCESS;
+    status = get_msg_from_sd_card_queue(msg_ptr); 
   }
 
   return status;
@@ -510,7 +531,7 @@ static RV_t sd_card_get_log_file_path(uint8_t *path)
   return status;  
 }
 
-static RV_t sd_card_data_store(sd_card_data_operation_t operation)
+static RV_t sd_card_data_store(sd_card_data_operation_t operation,  sd_card_data_t *str_buf)
 {
   RV_t status = RV_FAILURE;
   static bool is_mount_fs = false;
@@ -522,8 +543,7 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation)
   FRESULT res;
 
   uint8_t path[SD_CARD_FILE_NAME_MAX_LENGHT] = {'\0'};
-  sd_card_data_t str_buf = {0};
-  
+ 
 
   switch (operation)
   {
@@ -578,18 +598,14 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation)
 
     // Try to write data to file
     if (is_mount_fs && is_file_open)
-    {
-      status = get_msg_from_sd_card_queue(&str_buf);    
-
-      if (RV_SUCCESS == status) 
-      {
+    {   
         // If created data string is success. Try to append data to log file
         if (FR_OK != f_lseek(&file, f_size(&file)))
         {
           status = RV_FAILURE;
         }
         
-        if (FR_OK != f_write(&file, &str_buf.sd_data, strlen(str_buf.sd_data), &bytes_written))
+        if (FR_OK != f_write(&file, str_buf->sd_data, strlen(str_buf->sd_data), &bytes_written))
         {
           status = RV_FAILURE;
         }
@@ -598,7 +614,7 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation)
         {
           status = RV_FAILURE;
         }
-      }
+
     }
 
     break;
@@ -638,11 +654,15 @@ static RV_t sd_card_storing_data_handler(void)
 {
   RV_t status = RV_FAILURE;
   static bool is_storing = false;
+  sd_card_data_t str_buf = {0};
   
-  if (RV_SUCCESS == sd_card_check_reason_to_storing_data())
+  if (RV_SUCCESS == sd_card_check_reason_to_storing_data(&str_buf))
   {
     is_storing = true;
-    status = sd_card_data_store(SD_CARD_STORING_START);
+    if (RV_SUCCESS == sd_card_check_for_presenting())
+    {
+      status = sd_card_data_store(SD_CARD_STORING_START, &str_buf);
+    }
   }
   else
   {
@@ -651,13 +671,30 @@ static RV_t sd_card_storing_data_handler(void)
       #ifdef SD_CARD_LOG_ENABLE
     	DBG_ERR(SD_CARD_MODULE, "END log write");
       #endif
-      status = sd_card_data_store(SD_CARD_STORING_STOP);   
+      status = RV_SUCCESS;
+      if (RV_SUCCESS == sd_card_check_for_presenting())
+      {
+        status = sd_card_data_store(SD_CARD_STORING_STOP, &str_buf);   
+      }
       if (RV_SUCCESS == status)
       {
         is_storing = false;
+        if (get_prepare_to_reboot_status())
+        {
+          #ifdef SD_CARD_LOG_ENABLE
+          DBG_ERR(SD_CARD_MODULE, "Prepare to REBOOT");
+          #endif
+          sys_evt_t sys_evt_data;
+          sys_evt_data.system_event = SYS_REBOOT;
+          sys_evt_mngr_send_to_queue(sys_evt_data);
+          sd_card_prepare_to_reboot(false);
+        }
       }
     }
-    sd_card_free_space_checker();
+    if (RV_SUCCESS == sd_card_check_for_presenting())
+    {
+      sd_card_free_space_checker();
+    }
   }
   return status;
 }
@@ -666,10 +703,10 @@ static void sd_card_task(void *arg)
 {
   for (;;)
   {
-    if (RV_SUCCESS == sd_card_check_for_presenting())
-    {
+    // if (RV_SUCCESS == sd_card_check_for_presenting())
+    // {
       sd_card_storing_data_handler();
-    }
+    // }
     osDelay(SD_CARD_TASK_DELAY);
   }
 }
