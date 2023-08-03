@@ -29,7 +29,7 @@ osThreadId_t sd_card_task_handle;
 const osThreadAttr_t sd_card_task_attributes = {
     .name = "sd_card_task",
     .stack_size = SD_CARD_TASK_SIZE,
-    .priority = osPriorityLow,
+    .priority = osPriorityIdle,
 };
 
 osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void)
@@ -161,10 +161,14 @@ RV_t sd_card_mngr_init(void)
     is_init = true;
 
     MX_SDMMC1_SD_Init();
+#ifdef SD_CARD_LOG_ENABLE
     DBG_LOG(SD_CARD_MODULE, "sd card inited");
+#endif
 
     MX_FATFS_Init();
+#ifdef SD_CARD_LOG_ENABLE
     DBG_LOG(SD_CARD_MODULE, "FAT FS inited");
+#endif
     status = RV_SUCCESS;
 
     sd_card_data_record_queue_handle = osMessageQueueNew(SD_CARD_DATA_QUEUE_LENGHT, sizeof(sd_card_data_t), &sd_card_data_record_queue_handle_attributes);
@@ -200,8 +204,9 @@ RV_t sd_card_mngr_deinit(void)
     HAL_SD_DeInit(&hsd1);  
     vTaskDelete(sd_card_task_handle);
     vQueueDelete(sd_card_data_record_queue_handle);
-
+#ifdef SD_CARD_LOG_ENABLE
     DBG_LOG(SD_CARD_MODULE, "sd card deinited");
+#endif
     status = RV_SUCCESS;
 
   } while (0);
@@ -333,11 +338,14 @@ static RV_t sd_card_delete_old_file(void)
   {
     sd_card_get_oldest_file_by_name(file_counter, deleting_file_name);
     res = f_unlink(deleting_file_name);
+#ifdef SD_CARD_LOG_ENABLE
     DBG_LOG(SD_CARD_MODULE,"Oldest file %s is deleted \n", deleting_file_name);
+#endif
   }
 
   f_closedir(&dir);
   res= f_mount(NULL, SDPath, 1);
+  return status;
 }
 
 static void sd_card_free_space_checker(void)
@@ -379,9 +387,10 @@ static uint16_t sd_card_get_free_spase_mb(void)
 
     /* Print the free space (assuming 512 bytes/sector) */
     free_space = (uint16_t)(fre_sect / 2) / 1024;
+#ifdef SD_CARD_LOG_ENABLE
     DBG_LOG(SD_CARD_MODULE, "SD card total size: %d KiB, free size %d KiB",tot_sect / 2, fre_sect / 2);
     DBG_LOG(SD_CARD_MODULE, "SD card total size: %d MB, free size %d MB",(tot_sect / 2) / 1024, (fre_sect / 2) / 1024);
-
+#endif
   }
 
   return free_space;
@@ -426,7 +435,9 @@ static uint8_t sd_card_get_free_spase_proc(void)
 
     /* Print the free space (assuming 512 bytes/sector) */
     free_space = (uint8_t)(((float)(fre_sect / 2) / 1024) / ((float)(tot_sect / 2) / 1024) * 100);
+#ifdef SD_CARD_LOG_ENABLE
     DBG_LOG(SD_CARD_MODULE, "SD card free size in procent: %d", free_space);
+#endif
   }
 
   return free_space;
@@ -441,13 +452,14 @@ static RV_t sd_card_check_reason_to_storing_data(void)
   message_count = osMessageQueueGetCount(get_sd_card_data_record_queue_hndlr());
   if((!start_storing) && (message_count > SD_CARD_MAX_MSG_LEN_TO_STORING)) 
   {
+#ifdef SD_CARD_LOG_ENABLE
     DBG_ERR(SD_CARD_MODULE, "START log write");
+#endif
     start_storing = true;
   }
 
   if (start_storing && (message_count > SD_CARD_MIN_MSG_LEN_TO_STORING))
   {
-    //DBG_LOG(SD_CARD_MODULE, "SD card stored messages: %d", message_count);
     status = RV_SUCCESS;
   }
   else if (start_storing && (message_count <= SD_CARD_MIN_MSG_LEN_TO_STORING))
@@ -636,7 +648,9 @@ static RV_t sd_card_storing_data_handler(void)
   {
     if (is_storing)
     {
+      #ifdef SD_CARD_LOG_ENABLE
     	DBG_ERR(SD_CARD_MODULE, "END log write");
+      #endif
       status = sd_card_data_store(SD_CARD_STORING_STOP);   
       if (RV_SUCCESS == status)
       {

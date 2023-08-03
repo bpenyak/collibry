@@ -262,7 +262,7 @@ RV_t can_ctrl_init_filter(void)
   .msg_id = 0x680,
   .start_bit = 0,
   .stop_bit = 23,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .collection_type = CAN_CTRL_COLLECT_BY_CHANGE,
   .frequency_ms = 100,
   };
 

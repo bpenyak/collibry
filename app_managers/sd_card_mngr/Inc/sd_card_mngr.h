@@ -16,8 +16,10 @@
 #include "drs.h"
 #include "rtc.h"
 
+#define SD_CARD_LOG_ENABLE              1
+
 #define SD_CARD_TASK_SIZE               1024 * 10
-#define SD_CARD_TASK_DELAY              10
+#define SD_CARD_TASK_DELAY              5
 #define SD_CARD_DATA_QUEUE_LENGHT       500
 #define SD_CARD_MAX_PROCENT_QUEUE_LEN_TO_STORING  80
 #define SD_CARD_MAX_MSG_LEN_TO_STORING  ((SD_CARD_DATA_QUEUE_LENGHT * SD_CARD_MAX_PROCENT_QUEUE_LEN_TO_STORING) / 100) // start storing data to sd card if capacity sd card data queue below the 80%
