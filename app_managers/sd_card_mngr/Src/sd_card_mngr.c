@@ -703,31 +703,7 @@ static void sd_card_task(void *arg)
 {
   for (;;)
   {
-    // if (RV_SUCCESS == sd_card_check_for_presenting())
-    // {
-      sd_card_storing_data_handler();
-    // }
+    sd_card_storing_data_handler();
     osDelay(SD_CARD_TASK_DELAY);
   }
 }
-
-/// test ///
-void sd_test_write_file(void)
-{
-
-  static data_record_t datarecord = {0};
-  uint8_t msg_data[8] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08};
-
-  rtc_datetime_t datetime = {0};
-
-  get_datetime(&datetime);
-  datarecord.record_type = DATA_REC_RD_TYPE_CAN;
-  datarecord.timestamp = RTC_ToEpoch(&datetime.time, &datetime.date);
-  datarecord.payload.can.can_id = CAN_1;
-  datarecord.payload.can.msg_id = 0x650;
-  memcpy(&datarecord.payload.can.data, msg_data, sizeof(msg_data)); 
-
-  set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
-
-}
-//// test end //////////

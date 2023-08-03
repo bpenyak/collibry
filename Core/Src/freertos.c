@@ -123,38 +123,18 @@ void StartDefaultTask(void *argument)
   /* USER CODE BEGIN StartDefaultTask */
   /* Infinite loop */
   static bool is_send = false;
-  can_data_t  tx_2_data = 
-  {
-    .can_id = CAN_2,
-    .msg_id = CAN_2_TX_TEST_ID,
-    .msg_len = 8,
-    .msg_data = {1,2,3,4,5,6,7,8},
-  };
-  
-  can_data_t  tx_1_data = 
-  {
-    .can_id = CAN_1,
-    .msg_id = CAN_1_TX_TEST_ID,
-    .msg_len = 8,
-    .msg_data = {8,7,6,5,4,3,2,1},
-  };
 
   for(;;)
   {
-    //can_data_xmtr_send(tx_1_data);
     HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
     osDelay(500);
     HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
-    osDelay(500);
-    //sd_test_write_file();
-  
+    osDelay(500);  
 
     if (!is_send)
     {
       is_send = true;
       otwc_requested_data(0);
-      //sd_test_write_file();
-      //test_queue();
     }
   }
   /* USER CODE END StartDefaultTask */
