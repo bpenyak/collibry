@@ -29,7 +29,7 @@ osThreadId_t sd_card_task_handle;
 const osThreadAttr_t sd_card_task_attributes = {
     .name = "sd_card_task",
     .stack_size = SD_CARD_TASK_SIZE,
-    .priority = osPriorityNormal,
+    .priority = osPriorityLow,
 };
 
 osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void)
@@ -441,11 +441,13 @@ static RV_t sd_card_check_reason_to_storing_data(void)
   message_count = osMessageQueueGetCount(get_sd_card_data_record_queue_hndlr());
   if((!start_storing) && (message_count > SD_CARD_MAX_MSG_LEN_TO_STORING)) 
   {
+    DBG_ERR(SD_CARD_MODULE, "START log write");
     start_storing = true;
   }
 
   if (start_storing && (message_count > SD_CARD_MIN_MSG_LEN_TO_STORING))
   {
+    //DBG_LOG(SD_CARD_MODULE, "SD card stored messages: %d", message_count);
     status = RV_SUCCESS;
   }
   else if (start_storing && (message_count <= SD_CARD_MIN_MSG_LEN_TO_STORING))
@@ -617,20 +619,30 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation)
   default:
     break;
   }
-
+  return status;
 }
 
 static RV_t sd_card_storing_data_handler(void)
 {
   RV_t status = RV_FAILURE;
+  static bool is_storing = false;
   
   if (RV_SUCCESS == sd_card_check_reason_to_storing_data())
   {
+    is_storing = true;
     status = sd_card_data_store(SD_CARD_STORING_START);
   }
   else
   {
-    status = sd_card_data_store(SD_CARD_STORING_STOP);    
+    if (is_storing)
+    {
+    	DBG_ERR(SD_CARD_MODULE, "END log write");
+      status = sd_card_data_store(SD_CARD_STORING_STOP);   
+      if (RV_SUCCESS == status)
+      {
+        is_storing = false;
+      }
+    }
     sd_card_free_space_checker();
   }
   return status;

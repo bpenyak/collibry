@@ -571,6 +571,13 @@ uint32_t get_tx_mailboxes_level(const CAN_HandleTypeDef *hcan)
 
 static void can_1_init_with_speed(can_speed_settings_t speed_setting)
 {
+ /* USER CODE BEGIN CAN1_Init 0 */
+
+  /* USER CODE END CAN1_Init 0 */
+
+  /* USER CODE BEGIN CAN1_Init 1 */
+
+  /* USER CODE END CAN1_Init 1 */
   hcan1.Instance = CAN1;
   hcan1.Init.Prescaler = speed_setting.prescaler;
   hcan1.Init.Mode = CAN_MODE_NORMAL;
@@ -587,6 +594,22 @@ static void can_1_init_with_speed(can_speed_settings_t speed_setting)
   {
     Error_Handler();
   }
+  /* USER CODE BEGIN CAN1_Init 2 */
+
+  CAN_FilterTypeDef hcan1_filter;
+
+  hcan1_filter.FilterMaskIdHigh = 0x0000;
+  hcan1_filter.FilterMaskIdLow = 0x0000;
+  hcan1_filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
+  hcan1_filter.FilterBank = 0;
+  hcan1_filter.FilterMode = CAN_FILTERMODE_IDMASK;
+  hcan1_filter.FilterScale = CAN_FILTERSCALE_32BIT;
+  hcan1_filter.FilterActivation = CAN_FILTER_ENABLE;
+  hcan1_filter.SlaveStartFilterBank = 14;
+
+  if (HAL_CAN_ConfigFilter(&hcan1, &hcan1_filter) != HAL_OK) {
+    Error_Handler();
+  }
 
 	/* Start the CAN peripheral */
 	if (HAL_CAN_Start(&hcan1) != HAL_OK)
@@ -599,11 +622,19 @@ static void can_1_init_with_speed(can_speed_settings_t speed_setting)
 	{
 		Error_Handler();
 	}
+  /* USER CODE END CAN1_Init 2 */
 
 }
 /* CAN2 init function */
 static void can_2_init_with_speed(can_speed_settings_t speed_setting)
 {
+ /* USER CODE BEGIN CAN2_Init 0 */
+
+  /* USER CODE END CAN2_Init 0 */
+
+  /* USER CODE BEGIN CAN2_Init 1 */
+
+  /* USER CODE END CAN2_Init 1 */
   hcan2.Instance = CAN2;
   hcan2.Init.Prescaler = speed_setting.prescaler;
   hcan2.Init.Mode = CAN_MODE_NORMAL;
@@ -620,6 +651,21 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
   {
     Error_Handler();
   }
+  /* USER CODE BEGIN CAN2_Init 2 */
+  CAN_FilterTypeDef hcan2_filter;
+
+  hcan2_filter.FilterMaskIdHigh = 0x0000;
+  hcan2_filter.FilterMaskIdLow = 0x0000;
+  hcan2_filter.FilterFIFOAssignment = CAN_FILTER_FIFO1;
+  hcan2_filter.FilterBank = 14;
+  hcan2_filter.FilterMode = CAN_FILTERMODE_IDMASK;
+  hcan2_filter.FilterScale = CAN_FILTERSCALE_32BIT;
+  hcan2_filter.FilterActivation = CAN_FILTER_ENABLE;
+  //hcan2_filter.SlaveStartFilterBank = 14;
+  
+  if (HAL_CAN_ConfigFilter(&hcan2, &hcan2_filter) != HAL_OK) {
+    Error_Handler();
+  }
 
 	/* Start the CAN peripheral */
 	if (HAL_CAN_Start(&hcan2) != HAL_OK)
@@ -632,8 +678,10 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
 	{
 		Error_Handler();
 	}
+  /* USER CODE END CAN2_Init 2 */
 
 }
+
 static RV_t flash_set_can_speed(can_settings_t *can_setting)
 {
   RV_t status = RV_FAILURE;

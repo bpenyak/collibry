@@ -167,141 +167,140 @@ RV_t can_ctrl_init_filter(void)
   // .frequency_ms = 1000,
   // };
 
-//    can_slot_settings_t can_slot_settings_1 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x620,
-//   .start_bit = 0,
-//   .stop_bit = 63,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+   can_slot_settings_t can_slot_settings_1 = {
+  .can_id = CAN_1,
+  .msg_id = 0x620,
+  .start_bit = 0,
+  .stop_bit = 63,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//    can_slot_settings_t can_slot_settings_2 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x621,
-//   .start_bit = 0,
-//   .stop_bit = 63,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+   can_slot_settings_t can_slot_settings_2 = {
+  .can_id = CAN_1,
+  .msg_id = 0x621,
+  .start_bit = 0,
+  .stop_bit = 55,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//   can_slot_settings_t can_slot_settings_3 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x622,
-//   .start_bit = 0,
-//   .stop_bit = 55,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+  can_slot_settings_t can_slot_settings_3 = {
+  .can_id = CAN_1,
+  .msg_id = 0x622,
+  .start_bit = 0,
+  .stop_bit = 55,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//    can_slot_settings_t can_slot_settings_4 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x623,
-//   .start_bit = 0,
-//   .stop_bit = 47,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+   can_slot_settings_t can_slot_settings_4 = {
+  .can_id = CAN_1,
+  .msg_id = 0x623,
+  .start_bit = 0,
+  .stop_bit = 47,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//    can_slot_settings_t can_slot_settings_5 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x624,
-//   .start_bit = 0,
-//   .stop_bit = 47,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+   can_slot_settings_t can_slot_settings_5 = {
+  .can_id = CAN_1,
+  .msg_id = 0x624,
+  .start_bit = 0,
+  .stop_bit = 47,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//    can_slot_settings_t can_slot_settings_6 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x625,
-//   .start_bit = 0,
-//   .stop_bit = 63,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+   can_slot_settings_t can_slot_settings_6 = {
+  .can_id = CAN_1,
+  .msg_id = 0x625,
+  .start_bit = 0,
+  .stop_bit = 63,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//    can_slot_settings_t can_slot_settings_7 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x626,
-//   .start_bit = 0,
-//   .stop_bit = 55,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+   can_slot_settings_t can_slot_settings_7 = {
+  .can_id = CAN_1,
+  .msg_id = 0x626,
+  .start_bit = 0,
+  .stop_bit = 55,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//   can_slot_settings_t can_slot_settings_8 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x627,
-//   .start_bit = 0,
-//   .stop_bit = 47,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+  can_slot_settings_t can_slot_settings_8 = {
+  .can_id = CAN_1,
+  .msg_id = 0x627,
+  .start_bit = 0,
+  .stop_bit = 47,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//   can_slot_settings_t can_slot_settings_9 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x628,
-//   .start_bit = 0,
-//   .stop_bit = 47,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+  can_slot_settings_t can_slot_settings_9 = {
+  .can_id = CAN_1,
+  .msg_id = 0x628,
+  .start_bit = 0,
+  .stop_bit = 47,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//   can_slot_settings_t can_slot_settings_10 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x629,
-//   .start_bit = 0,
-//   .stop_bit = 63,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+  can_slot_settings_t can_slot_settings_10 = {
+  .can_id = CAN_1,
+  .msg_id = 0x629,
+  .start_bit = 0,
+  .stop_bit = 55,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//   can_slot_settings_t can_slot_settings_11 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x680,
-//   .start_bit = 0,
-//   .stop_bit = 23,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+  can_slot_settings_t can_slot_settings_11 = {
+  .can_id = CAN_1,
+  .msg_id = 0x680,
+  .start_bit = 0,
+  .stop_bit = 23,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 100,
+  };
 
-//   can_slot_settings_t can_slot_settings_12 = {
-//   .can_id = CAN_1,
-//   .msg_id = 0x681,
-//   .start_bit = 0,
-//   .stop_bit = 55,
-//   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//   .frequency_ms = 2000,
-//   };
+  can_slot_settings_t can_slot_settings_12 = {
+  .can_id = CAN_1,
+  .msg_id = 0x681,
+  .start_bit = 0,
+  .stop_bit = 55,
+  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+  .frequency_ms = 1000,
+  };
 
-//   can_slot_settings_t can_slot_settings_13 = {
-//    .can_id = CAN_2,
-//    .msg_id = 0x228,
-//    .start_bit = 0,
-//    .stop_bit = 63,
-//    .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-//    .frequency_ms = 1000,
-//    };
+  can_slot_settings_t can_slot_settings_13 = {
+   .can_id = CAN_1,
+   .msg_id = 0x630,
+   .start_bit = 0,
+   .stop_bit = 63,
+   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+   .frequency_ms = 5000,
+   };
 
 // // TODO: add init settings from FLASH memory
-// //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_otw);
-// //  status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_1);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_2);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_3);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_4);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_5);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_6);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_7);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_8);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_9);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_10);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_11);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_12);
-// status |= can_ctrl_set_settings_to_slot(can_slot_settings_13);
-//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_13);
-  flash_get_can_filter(can_slot_setting);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_otw);
+//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_1);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_2);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_3);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_4);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_5);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_6);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_7);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_8);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_9);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_10);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_11);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_12);
+status |= can_ctrl_set_settings_to_slot(can_slot_settings_13);
+//flash_get_can_filter(can_slot_setting);
   return status;
 }
 
@@ -315,7 +314,7 @@ static RV_t can_check_receive_bit_lenght(can_data_t can_data, can_slot_settings_
   else
   {
     #ifdef CAN_CTRL_LOG_ENABLE
-    DBG_LOG(CAN_CTRL_MODULE, "Received data lenght not the same in can slot setting: rx len: %d  set len: %d", ((can_data.msg_len * 8) - 1), can_slot_setting.stop_bit);
+    DBG_LOG(CAN_CTRL_MODULE, "Received data lenght not the same in can slot setting:ID: %X rx len: %d  set len: %d", can_data.msg_id, ((can_data.msg_len * 8) - 1), can_slot_setting.stop_bit);
     #endif
   }
   
