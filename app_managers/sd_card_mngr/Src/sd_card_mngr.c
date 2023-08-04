@@ -404,17 +404,17 @@ static uint16_t sd_card_get_free_spase_mb(void)
 
     res = f_mount(&file_system, SDPath, 1);
     res = f_getfree(SDPath, &fre_clust, &file_system);
-    res= f_mount(NULL, SDPath, 1);
+    res = f_mount(NULL, SDPath, 1);
 
     tot_sect = (file_system.n_fatent - 2) * file_system.csize;
     fre_sect = fre_clust * file_system.csize;
 
     /* Print the free space (assuming 512 bytes/sector) */
     free_space = (uint16_t)(fre_sect / 2) / 1024;
-#ifdef SD_CARD_LOG_ENABLE
+    #ifdef SD_CARD_LOG_ENABLE
     DBG_LOG(SD_CARD_MODULE, "SD card total size: %d KiB, free size %d KiB",tot_sect / 2, fre_sect / 2);
     DBG_LOG(SD_CARD_MODULE, "SD card total size: %d MB, free size %d MB",(tot_sect / 2) / 1024, (fre_sect / 2) / 1024);
-#endif
+    #endif
   }
 
   return free_space;
@@ -459,9 +459,10 @@ static uint8_t sd_card_get_free_spase_proc(void)
 
     /* Print the free space (assuming 512 bytes/sector) */
     free_space = (uint8_t)(((float)(fre_sect / 2) / 1024) / ((float)(tot_sect / 2) / 1024) * 100);
-#ifdef SD_CARD_LOG_ENABLE
+    
+    #ifdef SD_CARD_LOG_ENABLE
     DBG_LOG(SD_CARD_MODULE, "SD card free size in procent: %d", free_space);
-#endif
+    #endif
   }
 
   return free_space;
