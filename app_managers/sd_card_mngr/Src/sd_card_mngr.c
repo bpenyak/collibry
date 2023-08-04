@@ -17,6 +17,7 @@ static RV_t sd_card_delete_old_file(void);
 static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename);
 static void sd_card_get_oldest_file_by_name(uint16_t file_counter, uint8_t *filename);
 static RV_t get_msg_from_sd_card_queue(sd_card_data_t *msg_ptr);
+static bool get_prepare_to_reboot_status(void);
 
 static sd_card_file_table_t file_table[SD_CARD_MAX_FILE_IN_DISK] = {0};
 static bool reboot_status = false;
@@ -97,6 +98,13 @@ RV_t sd_card_data_record_handler(data_record_t data_record)
   RTC_DateTypeDef date = {0};
   sd_card_data_t str_data = {0};
   
+do
+{
+  if (get_prepare_to_reboot_status())
+  {
+    break;
+  }
+
   if (RV_SUCCESS == sd_card_check_for_presenting())
   {
     switch (data_record.record_type)
@@ -148,6 +156,8 @@ RV_t sd_card_data_record_handler(data_record_t data_record)
     }
     status = set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &str_data, SD_CARD_QUEUE_MSG_PRIOR, SD_CARD_QUEUE_MSG_TIMEOUT);
   }
+
+} while (0);
 
   return status;
 }
@@ -254,7 +264,7 @@ RV_t sd_card_internal_evt_handler(uint8_t *evt_msg)
     {
       break;
     }
-
+   
     snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "T= %d:%d:%d_%d_%d_%d ",  (unsigned int)datetime.time.Hours,
                                                                                             (unsigned int)datetime.time.Minutes,
                                                                                             (unsigned int)datetime.time.Seconds,

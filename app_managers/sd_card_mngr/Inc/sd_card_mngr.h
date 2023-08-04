@@ -75,7 +75,6 @@ void sd_card_prepare_to_reboot(bool state);
 
 osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void);
 
-void sd_test_write_file(void);
 
 #ifdef __cplusplus
 }
