@@ -478,7 +478,7 @@ static RV_t sd_card_check_reason_to_storing_data(sd_card_data_t *msg_ptr)
   if((!start_storing) && (message_count > SD_CARD_MAX_MSG_LEN_TO_STORING)) 
   {
     #ifdef SD_CARD_LOG_ENABLE
-    DBG_ERR(SD_CARD_MODULE, "START log write");
+    DBG_WRN(SD_CARD_MODULE, "START log write");
     #endif
     start_storing = true;
   }
@@ -680,7 +680,7 @@ static RV_t sd_card_storing_data_handler(void)
     if (is_storing)
     {
       #ifdef SD_CARD_LOG_ENABLE
-    	DBG_ERR(SD_CARD_MODULE, "END log write");
+    	DBG_WRN(SD_CARD_MODULE, "END log write");
       #endif
       status = RV_SUCCESS;
       if (RV_SUCCESS == sd_card_check_for_presenting())
@@ -693,7 +693,7 @@ static RV_t sd_card_storing_data_handler(void)
         if (get_prepare_to_reboot_status())
         {
           #ifdef SD_CARD_LOG_ENABLE
-          DBG_ERR(SD_CARD_MODULE, "Prepare to REBOOT");
+          DBG_WRN(SD_CARD_MODULE, "Prepare to REBOOT");
           #endif
           sys_evt_t sys_evt_data;
           sys_evt_data.system_event = SYS_REBOOT;
