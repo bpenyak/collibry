@@ -40,12 +40,6 @@ typedef struct cli_cmd {
  */
 void cli_init(const cli_cmd_t *cmd, size_t caunt);
 
-/**
- * @brief CLI process
- * Should be registered as callback in CDC init
- * 
- */
-void cli_process(void);
 
 /**
  * @brief CLI printf

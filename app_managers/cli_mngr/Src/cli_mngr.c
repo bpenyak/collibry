@@ -1,6 +1,7 @@
 #include "cli_mngr.h"
 #include <stdarg.h>
 #include "microrl.h"
+#include "cli_cmd.h"
 
 #include "stream_buffer.h" 
 
@@ -9,7 +10,7 @@
 static uint8_t recv = 0;
 uint8_t tx_data[CLI_BUFF_SIZE] = {0};
 
- StreamBufferHandle_t stream_buffer_ex = NULL;
+StreamBufferHandle_t stream_buffer_ex = NULL;
 
 osThreadId_t cli_TaskHandle;
 /* Definitions for Task */
@@ -52,11 +53,6 @@ void cli_init(const cli_cmd_t *cmd, size_t count)
   microrl_init (&rl, usb_cdc_write_str);
   microrl_set_execute_callback (&rl, cli_execute_cb);
 
-}
-
-void cli_process(void)
-{
-  microrl_insert_char(&rl, (int)usb_cdc_read_char());
 }
 
 void cli_printf(char *str, ...)

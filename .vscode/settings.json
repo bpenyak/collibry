@@ -34,8 +34,9 @@
     "device_cfg.h": "c",
     "sdmmc.h": "c",
     "fatfs.h": "c",
-    "sd_card_mngr.h": "c"
+    "sd_card_mngr.h": "c",
+    "stm32f769i_sdram.h": "c",
+    "sdram_mngr.h": "c",
+    "common_types.h": "c",
   },
-"C_Cpp.errorSquiggles": "disabled",
-"idf.portWin": "COM5"
 }

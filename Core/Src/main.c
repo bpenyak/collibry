@@ -25,7 +25,6 @@
 #include "rtc.h"
 #include "usart.h"
 #include "gpio.h"
-#include "fmc.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -40,11 +39,15 @@
 #include "flash_common.h"
 #include "sd_card_mngr.h"
 #include "sys_evt_mngr.h"
+#include "sdram_mngr.h"
 
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+__attribute__((section("sdram_block"))) unsigned char myMemoryTest_1[1048576];
+
+__attribute__((section("sdram_block"))) unsigned char myMemoryTest_2[1048576];
 
 /* USER CODE END PTD */
 
@@ -98,7 +101,7 @@ int main(void)
   SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
-
+  sdram_mngr_init();
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -108,8 +111,6 @@ int main(void)
   MX_UART4_Init();
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
-  MX_USART6_UART_Init();
-  MX_FMC_Init();
   MX_RTC_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
@@ -134,6 +135,15 @@ int main(void)
  }
 
   otwc_init(cann_comm_otwc_cb);
+
+  memset(myMemoryTest_1, 0xAB, sizeof(myMemoryTest_1));
+  memset(myMemoryTest_2, 0xAB, sizeof(myMemoryTest_2));
+
+  if(!memcmp(myMemoryTest_1, myMemoryTest_2, sizeof(myMemoryTest_2)))
+  {
+	  DBG_LOG("","SDRAM compare ok! ");
+  }
+
   cli_mngr_init();
 
   /* test set SIM code  */
