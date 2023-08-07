@@ -48,12 +48,13 @@ extern "C" {
 #define CAN_CTRL_RX_TASK_NAME        "canRxTask"
 #define CAN_CTRL_RX_TASK_DELAY_MS    1
 
-#define CAN_CTRL_SLOT_LENGH          50
+#define CAN_CTRL_SLOT_LENGH          256
 #define CAN_CTRL_MIN_DATA_BIT        0
 #define CAN_CTRL_MAX_DATA_BIT        (CAN_MAX_DATA_LEN * 8)
 
 #define CAN_CTRL_MIN_COLLECT_TIME_MS    1000
 #define CAN_CTRL_MAX_COLLECT_TIME_MS    100000
+#define CAN_CTRL_DEF_COLLECT_TIME_MS    0
 
 #define CAN_CTRL_SLOT_SETTINGS_INIT  {            \
   .can_id = CAN_UNDEF,                            \
@@ -61,8 +62,8 @@ extern "C" {
   .start_bit = CAN_CTRL_MIN_DATA_BIT,             \
   .stop_bit = CAN_CTRL_MIN_DATA_BIT,              \
   .collection_type = CAN_CTRL_COLLECT_BY_TIME,    \
-  .frequency_ms = CAN_CTRL_MIN_COLLECT_TIME_MS,   \
-  .is_init = false,                               \
+  .frequency_ms = CAN_CTRL_DEF_COLLECT_TIME_MS,   \
+  .is_init = CAN_CTRL_SLOT_NOT_INIT,              \
 }
 
 #define CAN_CTRL_HANDLE_DATA_INIT      {    \
@@ -73,7 +74,7 @@ extern "C" {
   .msg_data = {0},                          \
   .epoch_time = 0,                          \
   .datetime = {0},                          \
-  .is_init = false,                         \
+  .is_init = CAN_CTRL_SLOT_NOT_INIT,        \
 }
 
 
@@ -84,6 +85,12 @@ typedef enum
   CAN_CTRL_COLLECT_TYPE_COUNT,
 }can_ctrl_collection_type_t;
 
+typedef enum 
+{
+  CAN_CTRL_SLOT_NOT_INIT = 0xABCD,
+  CAN_CTRL_SLOT_INIT = 0xDCBA,
+}can_slot_setting_init_t;
+
 typedef struct 
 {
   can_number_t   can_id;
@@ -93,7 +100,7 @@ typedef struct
   uint8_t   msg_data[CAN_MAX_DATA_LEN];
   uint64_t  epoch_time;
   rtc_datetime_t datetime;
-  bool      is_init;
+  can_slot_setting_init_t is_init;
 }can_data_hndl_t;
 
 typedef struct 
@@ -104,7 +111,7 @@ typedef struct
   uint8_t   stop_bit;
   can_ctrl_collection_type_t collection_type;
   uint16_t  frequency_ms;
-  bool      is_init;
+  can_slot_setting_init_t is_init;
 }can_slot_settings_t;
 
 
@@ -114,9 +121,13 @@ void canRxTaskHndlr(void *argument);
 RV_t can_ctrl_init(void);
 RV_t can_ctrl_deinit(void);
 
+RV_t can_ctrl_set_settings_to_slot_for_number(uint16_t slot_number, can_slot_settings_t datasettings);
 RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings);
 RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number);
+RV_t can_ctrl_get_settings_from_slot(uint16_t slot_number, can_slot_settings_t *datasettings);
 RV_t can_ctrl_delete_all_settings_from_slots(void);
+
+RV_t can_ctrl_init_filter(void);
 
 
 #ifdef __cplusplus

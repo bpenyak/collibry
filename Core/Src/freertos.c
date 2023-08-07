@@ -27,9 +27,11 @@
 /* USER CODE BEGIN Includes */
 #include "can.h"
 #include "rtc.h"
-
+#include "sd_card_mngr.h"
 #include "can_control_mngr.h"
 #include "can_comm_otwc.h"
+#include "qspi_mngr.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -55,7 +57,7 @@
 osThreadId_t defaultTaskHandle;
 const osThreadAttr_t defaultTask_attributes = {
   .name = "defaultTask",
-  .stack_size = 128 * 4,
+  .stack_size = 1024 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 
@@ -121,29 +123,13 @@ void StartDefaultTask(void *argument)
   /* USER CODE BEGIN StartDefaultTask */
   /* Infinite loop */
   static bool is_send = false;
-  can_data_t  tx_2_data = 
-  {
-    .can_id = CAN_2,
-    .msg_id = CAN_2_TX_TEST_ID,
-    .msg_len = 8,
-    .msg_data = {1,2,3,4,5,6,7,8},
-  };
-  
-  can_data_t  tx_1_data = 
-  {
-    .can_id = CAN_1,
-    .msg_id = CAN_1_TX_TEST_ID,
-    .msg_len = 8,
-    .msg_data = {8,7,6,5,4,3,2,1},
-  };
 
   for(;;)
   {
-    //can_data_xmtr_send(tx_1_data);
     HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
     osDelay(500);
     HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
-    osDelay(500);
+    osDelay(500);  
 
     if (!is_send)
     {

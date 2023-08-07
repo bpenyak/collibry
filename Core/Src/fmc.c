@@ -175,7 +175,7 @@ static void HAL_FMC_MspInit(void){
   HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
   /* GPIO_InitStruct */
-  GPIO_InitStruct.Pin = SDNCAS_Pin|SDCLK_Pin|NAND_INT_Pin|FMC_NE3_Pin
+  GPIO_InitStruct.Pin = SDNCAS_Pin|SDCLK_Pin|NAND_INT_Pin|GPIO_PIN_6
                           |A11_Pin|A13_Pin|A12_Pin|A10_Pin
                           |A15_Pin|A14_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
@@ -346,7 +346,7 @@ static void HAL_FMC_MspDeInit(void){
                           |D11_Pin|D4_Pin|D7_Pin|D9_Pin
                           |D12_Pin|D10_Pin);
 
-  HAL_GPIO_DeInit(GPIOG, SDNCAS_Pin|SDCLK_Pin|NAND_INT_Pin|FMC_NE3_Pin
+  HAL_GPIO_DeInit(GPIOG, SDNCAS_Pin|SDCLK_Pin|NAND_INT_Pin|GPIO_PIN_6
                           |A11_Pin|A13_Pin|A12_Pin|A10_Pin
                           |A15_Pin|A14_Pin);
 

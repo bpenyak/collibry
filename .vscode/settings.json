@@ -25,7 +25,17 @@
     "can_control_mngr.h": "c",
     "algorithm": "c",
     "limits": "c",
-    "dns.h": "c"
-},
-"C_Cpp.errorSquiggles": "disabled"
+    "dns.h": "c",
+    "n25q512a.h": "c",
+    "quadspi.h": "c",
+    "qspi.h": "c",
+    "queue.h": "c",
+    "cmsis_os.h": "c",
+    "device_cfg.h": "c",
+    "sdmmc.h": "c",
+    "fatfs.h": "c",
+    "sd_card_mngr.h": "c"
+  },
+"C_Cpp.errorSquiggles": "disabled",
+"idf.portWin": "COM5"
 }

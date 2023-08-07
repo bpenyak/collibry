@@ -23,25 +23,35 @@
 /* USER CODE BEGIN 0 */
 
 #include "string.h"
+#include "flash_common.h"
 /* define functions prototypes*/
+
+extern osMessageQueueId_t qspiQueueHandle;
 
 static RV_t can_queue_init(void);
 static void can_queue_deinit(void);
+static RV_t flash_get_can_speed(can_number_t can_id, can_settings_t *can_setting);
+static void can_1_init_with_speed(can_speed_settings_t speed_setting);
+static void can_2_init_with_speed(can_speed_settings_t speed_setting);
+
 static can_speed_settings_t can_speed_settings[CAN_SPEED_MAX_VAL] = {
-        CAN_SPEED_SETTINGS_INIT(120, CAN_BS1_4TQ, CAN_BS2_4TQ), //50kb
-        CAN_SPEED_SETTINGS_INIT(75, CAN_BS1_4TQ, CAN_BS2_4TQ),  //80kb
-        CAN_SPEED_SETTINGS_INIT(60, CAN_BS1_4TQ, CAN_BS2_4TQ),  //100kb
-        CAN_SPEED_SETTINGS_INIT(48, CAN_BS1_4TQ, CAN_BS2_4TQ),  //125kb
-        CAN_SPEED_SETTINGS_INIT(40, CAN_BS1_4TQ, CAN_BS2_4TQ),  //150kb
-        CAN_SPEED_SETTINGS_INIT(103, CAN_BS1_1TQ, CAN_BS2_1TQ), //175kb 	//  174757kbps - need to testing
-        CAN_SPEED_SETTINGS_INIT(30, CAN_BS1_4TQ, CAN_BS2_4TQ),  //200kb
-        CAN_SPEED_SETTINGS_INIT(30, CAN_BS1_3TQ, CAN_BS2_4TQ),  //225kb
-        CAN_SPEED_SETTINGS_INIT(24, CAN_BS1_4TQ, CAN_BS2_4TQ),  //250kb
-        CAN_SPEED_SETTINGS_INIT(49, CAN_BS1_1TQ, CAN_BS2_2TQ),  //275kb   //  275510kbps - need to testing
-        CAN_SPEED_SETTINGS_INIT(20, CAN_BS1_4TQ, CAN_BS2_4TQ),  //300kb
-        CAN_SPEED_SETTINGS_INIT(12, CAN_BS1_4TQ, CAN_BS2_4TQ),  //500kb
-        CAN_SPEED_SETTINGS_INIT(6, CAN_BS1_4TQ, CAN_BS2_4TQ),   //1000kb
+        CAN_SPEED_SETTINGS_INIT(50, 120, CAN_BS1_4TQ, CAN_BS2_4TQ), //50kb
+        CAN_SPEED_SETTINGS_INIT(80, 75, CAN_BS1_4TQ, CAN_BS2_4TQ),  //80kb
+        CAN_SPEED_SETTINGS_INIT(100, 60, CAN_BS1_4TQ, CAN_BS2_4TQ),  //100kb
+        CAN_SPEED_SETTINGS_INIT(125, 48, CAN_BS1_4TQ, CAN_BS2_4TQ),  //125kb
+        CAN_SPEED_SETTINGS_INIT(150, 40, CAN_BS1_4TQ, CAN_BS2_4TQ),  //150kb
+        CAN_SPEED_SETTINGS_INIT(175, 103, CAN_BS1_1TQ, CAN_BS2_1TQ), //175kb 	//  174757kbps - need to testing
+        CAN_SPEED_SETTINGS_INIT(200, 30, CAN_BS1_4TQ, CAN_BS2_4TQ),  //200kb
+        CAN_SPEED_SETTINGS_INIT(225, 30, CAN_BS1_3TQ, CAN_BS2_4TQ),  //225kb
+        CAN_SPEED_SETTINGS_INIT(250, 24, CAN_BS1_4TQ, CAN_BS2_4TQ),  //250kb
+        CAN_SPEED_SETTINGS_INIT(275, 49, CAN_BS1_1TQ, CAN_BS2_2TQ),  //275kb   //  275510kbps - need to testing
+        CAN_SPEED_SETTINGS_INIT(300, 20, CAN_BS1_4TQ, CAN_BS2_4TQ),  //300kb
+        CAN_SPEED_SETTINGS_INIT(500, 12, CAN_BS1_4TQ, CAN_BS2_4TQ),  //500kb
+        CAN_SPEED_SETTINGS_INIT(1000, 6, CAN_BS1_4TQ, CAN_BS2_4TQ),   //1000kb
 };
+
+static can_settings_t can_1_setting = {0};
+static can_settings_t can_2_setting = {0};
 
 /* end define functions prototypes*/
 
@@ -442,6 +452,16 @@ static void can_queue_deinit(void)
   
 }
 
+RV_t init_can_speed(void)
+{
+  RV_t status = RV_FAILURE;
+
+  status = flash_get_can_speed(CAN_1, &can_1_setting);
+  status |= flash_get_can_speed(CAN_2, &can_2_setting);
+
+  return status;
+}
+
 RV_t can_data_xmtr_init(void)
 {
   RV_t status = RV_FAILURE;
@@ -456,8 +476,26 @@ RV_t can_data_xmtr_init(void)
     
     is_init = true;
     status = can_queue_init();
-    MX_CAN1_Init();
-    MX_CAN2_Init();
+
+    for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
+    {
+      if (can_speed_settings[i].speed == can_1_setting.can_speed)
+      {
+        can_1_init_with_speed(can_speed_settings[i]);
+        status = RV_SUCCESS;
+        break;
+      }
+    }
+    
+    for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
+    {
+      if (can_speed_settings[i].speed == can_2_setting.can_speed)
+      {
+        can_2_init_with_speed(can_speed_settings[i]);
+        status = RV_SUCCESS;
+        break;
+      }
+    }
 
   } while (0);
   
@@ -533,6 +571,13 @@ uint32_t get_tx_mailboxes_level(const CAN_HandleTypeDef *hcan)
 
 static void can_1_init_with_speed(can_speed_settings_t speed_setting)
 {
+ /* USER CODE BEGIN CAN1_Init 0 */
+
+  /* USER CODE END CAN1_Init 0 */
+
+  /* USER CODE BEGIN CAN1_Init 1 */
+
+  /* USER CODE END CAN1_Init 1 */
   hcan1.Instance = CAN1;
   hcan1.Init.Prescaler = speed_setting.prescaler;
   hcan1.Init.Mode = CAN_MODE_NORMAL;
@@ -549,6 +594,22 @@ static void can_1_init_with_speed(can_speed_settings_t speed_setting)
   {
     Error_Handler();
   }
+  /* USER CODE BEGIN CAN1_Init 2 */
+
+  CAN_FilterTypeDef hcan1_filter;
+
+  hcan1_filter.FilterMaskIdHigh = 0x0000;
+  hcan1_filter.FilterMaskIdLow = 0x0000;
+  hcan1_filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
+  hcan1_filter.FilterBank = 0;
+  hcan1_filter.FilterMode = CAN_FILTERMODE_IDMASK;
+  hcan1_filter.FilterScale = CAN_FILTERSCALE_32BIT;
+  hcan1_filter.FilterActivation = CAN_FILTER_ENABLE;
+  hcan1_filter.SlaveStartFilterBank = 14;
+
+  if (HAL_CAN_ConfigFilter(&hcan1, &hcan1_filter) != HAL_OK) {
+    Error_Handler();
+  }
 
 	/* Start the CAN peripheral */
 	if (HAL_CAN_Start(&hcan1) != HAL_OK)
@@ -561,11 +622,19 @@ static void can_1_init_with_speed(can_speed_settings_t speed_setting)
 	{
 		Error_Handler();
 	}
+  /* USER CODE END CAN1_Init 2 */
 
 }
 /* CAN2 init function */
 static void can_2_init_with_speed(can_speed_settings_t speed_setting)
 {
+ /* USER CODE BEGIN CAN2_Init 0 */
+
+  /* USER CODE END CAN2_Init 0 */
+
+  /* USER CODE BEGIN CAN2_Init 1 */
+
+  /* USER CODE END CAN2_Init 1 */
   hcan2.Instance = CAN2;
   hcan2.Init.Prescaler = speed_setting.prescaler;
   hcan2.Init.Mode = CAN_MODE_NORMAL;
@@ -582,6 +651,21 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
   {
     Error_Handler();
   }
+  /* USER CODE BEGIN CAN2_Init 2 */
+  CAN_FilterTypeDef hcan2_filter;
+
+  hcan2_filter.FilterMaskIdHigh = 0x0000;
+  hcan2_filter.FilterMaskIdLow = 0x0000;
+  hcan2_filter.FilterFIFOAssignment = CAN_FILTER_FIFO1;
+  hcan2_filter.FilterBank = 14;
+  hcan2_filter.FilterMode = CAN_FILTERMODE_IDMASK;
+  hcan2_filter.FilterScale = CAN_FILTERSCALE_32BIT;
+  hcan2_filter.FilterActivation = CAN_FILTER_ENABLE;
+  //hcan2_filter.SlaveStartFilterBank = 14;
+  
+  if (HAL_CAN_ConfigFilter(&hcan2, &hcan2_filter) != HAL_OK) {
+    Error_Handler();
+  }
 
 	/* Start the CAN peripheral */
 	if (HAL_CAN_Start(&hcan2) != HAL_OK)
@@ -594,7 +678,79 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
 	{
 		Error_Handler();
 	}
+  /* USER CODE END CAN2_Init 2 */
 
+}
+
+static RV_t flash_set_can_speed(can_settings_t *can_setting)
+{
+  RV_t status = RV_FAILURE;
+  can_settings_t can_set[2] = {0};
+  qspi_data_t data = {0};
+
+  status = qspi_mngr_get_data((uint8_t*)can_set, FLASH_ADDR_CAN_SPEED, sizeof(can_set));
+
+  if (RV_SUCCESS == status)
+  {
+    switch (can_setting->can_id)
+    {
+    case CAN_1:
+      memcpy(&can_set[0], can_setting, sizeof(can_settings_t));
+      break;
+
+    case CAN_2:
+      memcpy(&can_set[1], can_setting, sizeof(can_settings_t));
+      break;
+
+    default:
+      break;
+    }
+  }
+  
+  data.len = sizeof(can_set);
+  data.data = (uint8_t*)can_set;
+  data.address = FLASH_ADDR_CAN_SPEED;
+  //xQueueSend(qspiQueueHandle, &data, pdMS_TO_TICKS(100));
+  status = qspi_mngr_set_data(&data);
+
+  return status;
+}
+
+static RV_t flash_get_can_speed(can_number_t can_id, can_settings_t *can_setting)
+{
+  RV_t status = RV_FAILURE;
+  static can_settings_t can_set[CAN_MAX_VAL - 1] = {0};
+ 
+  status = qspi_mngr_get_data((uint8_t*)can_set, FLASH_ADDR_CAN_SPEED, sizeof(can_set));
+
+  if (RV_SUCCESS == status)
+  {
+    switch (can_id)
+    {
+    case CAN_1:
+      memcpy(can_setting, &can_set[0], sizeof(can_settings_t));
+      if(RV_SUCCESS != can_check_speed_setting(can_setting->can_speed))
+      {
+    	  can_setting->can_id = CAN_1;
+        can_setting->can_speed = CAN1_SPEED_DEF;
+      }
+      break;
+
+    case CAN_2:
+      memcpy(can_setting, &can_set[1], sizeof(can_settings_t));
+      if(RV_SUCCESS != can_check_speed_setting(can_setting->can_speed))
+      {
+        can_setting->can_id = CAN_2;
+        can_setting->can_speed = CAN2_SPEED_DEF;
+      }
+      break;
+
+    default:
+      status = RV_FAILURE;
+      break;
+    }
+  }
+  return status;
 }
 
 RV_t can_set_speed(can_settings_t can_setting)
@@ -604,13 +760,31 @@ RV_t can_set_speed(can_settings_t can_setting)
   switch (can_setting.can_id)
   {
   case CAN_1:
-    status = HAL_CAN_DeInit(&hcan1);
-    can_1_init_with_speed(can_speed_settings[can_setting.speed_seting]);
+    HAL_CAN_DeInit(&hcan1);
+    for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
+    {
+      if (can_speed_settings[i].speed == can_setting.can_speed)
+      {
+        can_1_init_with_speed(can_speed_settings[i]);
+        memcpy(&can_1_setting, &can_setting, sizeof(can_settings_t));
+        status = RV_SUCCESS;
+        break;
+      }
+    }
     break;
 
   case CAN_2:
-    status = HAL_CAN_DeInit(&hcan2);
-    can_2_init_with_speed(can_speed_settings[can_setting.speed_seting]);
+    HAL_CAN_DeInit(&hcan2);
+    for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
+    {
+      if (can_speed_settings[i].speed == can_setting.can_speed)
+      {
+        can_2_init_with_speed(can_speed_settings[i]);
+        memcpy(&can_2_setting, &can_setting, sizeof(can_settings_t));
+        status = RV_SUCCESS;
+        break;
+      }
+    }
     break;
 
   default:
@@ -618,7 +792,47 @@ RV_t can_set_speed(can_settings_t can_setting)
     break;
   }
   
+  flash_set_can_speed(&can_setting);
+
   return status;
 }
 
+RV_t can_check_speed_setting(uint16_t can_speed)
+{
+  RV_t status = RV_FAILURE;
+
+  for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
+  {
+    if (can_speed_settings[i].speed == can_speed)
+    {
+      status = RV_SUCCESS;
+      break;
+    }
+  }
+  return status;
+}
+
+RV_t can_get_speed(can_settings_t *can_setting)
+{
+  RV_t status = RV_FAILURE;
+  assert_param(can_setting);
+
+  switch (can_setting->can_id)
+  {
+  case CAN_1:
+    can_setting->can_speed = can_1_setting.can_speed;
+    status = RV_SUCCESS;
+    break;
+
+  case CAN_2:
+    can_setting->can_speed = can_2_setting.can_speed;
+    status = RV_SUCCESS;
+    break;
+
+  default:
+    break;
+  }
+
+  return status;
+}
 /* USER CODE END 1 */

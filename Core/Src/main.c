@@ -19,8 +19,9 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "cmsis_os.h"
+#include "dma.h"
+#include "fatfs.h"
 #include "i2c.h"
-#include "quadspi.h"
 #include "rtc.h"
 #include "usart.h"
 #include "gpio.h"
@@ -35,6 +36,10 @@
 #include "can_comm_otwc.h"
 #include "cli_mngr.h"
 #include "device_cfg.h"
+#include "qspi_mngr.h"
+#include "flash_common.h"
+#include "sd_card_mngr.h"
+#include "sys_evt_mngr.h"
 
 /* USER CODE END Includes */
 
@@ -68,6 +73,7 @@ void MX_FREERTOS_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
 /* USER CODE END 0 */
 
 /**
@@ -97,33 +103,46 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_I2C1_Init();
+  MX_DMA_Init();
   MX_USART1_UART_Init();
-  MX_QUADSPI_Init();
   MX_UART4_Init();
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
   MX_USART6_UART_Init();
   MX_FMC_Init();
   MX_RTC_Init();
+  MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
-
+  qspi_mngr_init();
+  flash_data_init();
+  sd_card_mngr_init();
+    
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
-
-  DBG_LOG(MAIN_MODULE, "Device ID - %X", TM_DEVICE_ID);
+  
+  uint16_t dev_id = 0;
+  get_device_id(&dev_id);
+  DBG_LOG(MAIN_MODULE, "Device ID - %X", dev_id);
 
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
 
-  if (lte_gps_drv_init())
-  {
-    DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
-  }
+ if (lte_gps_drv_init())
+ {
+   DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
+ }
 
   otwc_init(cann_comm_otwc_cb);
   cli_mngr_init();
+
+  /* test set SIM code  */
+  uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
+  get_sim_code(sim_code);
+  DBG_LOG(MAIN_MODULE, "SIM code: %s",sim_code);
+  
+  sys_evt_mngr_init();
+  /* end test */
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -174,7 +193,7 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.PLL.PLLM = 25;
   RCC_OscInitStruct.PLL.PLLN = 432;
   RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV2;
-  RCC_OscInitStruct.PLL.PLLQ = 4;
+  RCC_OscInitStruct.PLL.PLLQ = 9;
   RCC_OscInitStruct.PLL.PLLR = 2;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {

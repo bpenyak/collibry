@@ -1,0 +1,491 @@
+
+#include "cli_cmd_private.h"
+#include "usart.h"
+#include "can_control_mngr.h"
+#include "can.h"
+#include "lte_gps_control.h"
+#include "drs.h"
+#include "sd_card_mngr.h"
+
+/******************************************************************************/ 
+/*                          PRIVATE FUNCTIONS                                  */ 
+/******************************************************************************/
+
+/******************************************************************************/ 
+/*                          PUBLIC FUNCTIONS                                  */ 
+/******************************************************************************/
+int cli_led(int argc, char **argv)
+{
+  // int8_t led = BSP_LED_LINK;
+  // bool state = false;
+  // bsp_led_init();
+  // if(!strcmp(argv[0], "set")) {
+  //   if(3 == argc) { //should be 4 parameters in cmd
+  //     // set led
+  //     if(!strcmp(argv[1], "0")) led = BSP_LED_LINK;
+  //     if(!strcmp(argv[1], "1")) led = BSP_LED_STATUS;
+  //     // set state
+  //     if(!strcmp(argv[2], "0")) state = false;
+  //     if(!strcmp(argv[2], "1")) state = true;
+  //     bsp_led_set(led, state);
+  //   }
+  // } else if(!strcmp(argv[0], "toggle")) {
+  //   if(2 == argc) { //should be 3 parameters in cmd
+  //     // set led
+  //     if(!strcmp(argv[1], "0")) led = BSP_LED_LINK;
+  //     if(!strcmp(argv[1], "1")) led = BSP_LED_STATUS;
+  //     bsp_led_toggle(led);
+  //   }
+  // } else if(!strcmp(argv[0], "pat")) {
+  //   if(!strcmp(argv[1], "0")) led_status_set(LED_STATUS_NORMAL);
+  //   if(!strcmp(argv[1], "1")) led_status_set(LED_STATUS_ERROR);
+  //   if(!strcmp(argv[1], "2")) led_status_set(LED_STATUS_BIND);
+  // } else {
+  //   return -1;
+  // }
+
+
+	return 0;
+}
+
+int cli_sys_reset(int argc, char **argv)
+{
+  sd_card_prepare_to_reboot(true);
+  return 0;
+}
+
+int cli_sys_nop(int argc, char **argv)
+{
+  cli_printf("OK \n");
+  return 0;
+}
+
+int cli_can_dataslot_filter(int argc, char **argv)
+{
+  can_slot_settings_t datasettings = CAN_CTRL_SLOT_SETTINGS_INIT;
+  RV_t status = RV_FAILURE;
+
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(7 <= argc) 
+    { //should be 8 parameters in cmd
+      // get slot number
+      int16_t slot_nm = atoi(argv[1]);
+      if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
+      {
+        datasettings.can_id = (can_number_t)atoi(argv[2]);
+        datasettings.msg_id = (uint32_t)strtol(argv[3], NULL, 16);
+        datasettings.start_bit = (uint8_t)atoi(argv[4]);
+        datasettings.stop_bit = (uint8_t)atoi(argv[5]);
+        if(!strcmp(argv[6], "T"))
+        {
+          datasettings.collection_type = CAN_CTRL_COLLECT_BY_TIME;
+          datasettings.frequency_ms = (uint16_t)atoi(argv[7]);
+        }
+        else if (!strcmp(argv[6], "C"))
+        {
+          datasettings.collection_type = CAN_CTRL_COLLECT_BY_CHANGE;
+        }
+      }
+      else
+      {
+        cli_printf("CAN slot setting number incorrect \n");
+      }
+      status = can_ctrl_set_settings_to_slot_for_number(slot_nm, datasettings);
+      if (RV_SUCCESS == status)
+      {
+        cli_printf("CAN slot setting %d is setted: \n", slot_nm);
+        cli_printf("Slot number: %d \n", slot_nm);
+        cli_printf("CAN_ID: %d \n", datasettings.can_id);
+        cli_printf("Message ID: %X \n", datasettings.msg_id);
+        cli_printf("Start bit: %d \n", datasettings.start_bit);
+        cli_printf("Stop bit: %d \n", datasettings.stop_bit);
+        cli_printf("Collections type: %d \n", datasettings.collection_type);
+        cli_printf("Collections frequency: %d \n", datasettings.frequency_ms);
+      }
+      else
+      {
+        cli_printf("CAN slot setting %d is not setted: \n", slot_nm);
+      }
+    }
+  } else if(!strcmp(argv[0], "ERASE")) 
+  {
+    if(2 == argc) 
+    { //should be 2 parameters in cmd
+      int16_t slot_nm = atoi(argv[1]);
+      if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
+      {
+        status = can_ctrl_delete_settings_from_slot((uint16_t)slot_nm);
+        if(RV_SUCCESS == status)
+        {
+          cli_printf("CAN slot setting %d is deleted \n", slot_nm);
+        }
+        else
+        {
+          cli_printf("CAN slot setting error \n");
+        }
+      }
+      else
+      {
+        cli_printf("CAN slot setting number incorrect \n");
+      }
+    }
+  } else if(!strcmp(argv[0], "GET"))
+  {
+    if(2 == argc) 
+    { //should be 2 parameters in cmd
+      int16_t slot_nm = atoi(argv[1]);
+      if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
+      {
+        status = can_ctrl_get_settings_from_slot((uint16_t)slot_nm, &datasettings);
+        if(RV_SUCCESS == status)
+        {
+          cli_printf("CAN slot setting %d is setted: \n", slot_nm);
+          cli_printf("Slot number: %d \n", slot_nm);
+          cli_printf("CAN_ID: %d \n", datasettings.can_id);
+          cli_printf("Message ID: %X \n", datasettings.msg_id);
+          cli_printf("Start bit: %d \n", datasettings.start_bit);
+          cli_printf("Stop bit: %d \n", datasettings.stop_bit);
+          cli_printf("Collections type: %d \n", datasettings.collection_type);
+          cli_printf("Collections frequency: %d \n", datasettings.frequency_ms);
+        }
+        else
+        {
+          cli_printf("CAN slot get setting error \n");
+        }
+      }
+      else
+      {
+        cli_printf("CAN slot setting number incorrect \n");
+      }
+    }
+  }
+  else if (!strcmp(argv[0], "ERASE_ALL"))
+  {
+    if(1 == argc) 
+    {
+      can_ctrl_delete_all_settings_from_slots();
+      cli_printf("All CAN slot setting erased\n");
+    }else
+    {
+      cli_printf("CAN slot setting command incorrect argument\n");
+    }
+  }
+  else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+int cli_can_set_speed(int argc, char **argv)
+{
+  can_settings_t can_setting = {0};
+  uint16_t can_speed = 0;
+  
+  if(3 == argc) 
+  { //should be 3 parameters in cmd
+    if(!strcmp(argv[0], "SET")) 
+    {
+      can_setting.can_id = (can_number_t)strtol(argv[1], NULL, 10);
+      if ((can_setting.can_id > CAN_UNDEF) && (can_setting.can_id < CAN_MAX_VAL))
+      {
+        can_setting.can_speed = (uint16_t)strtol(argv[2], NULL, 10);
+        if (RV_SUCCESS == can_check_speed_setting(can_setting.can_speed))
+        {
+          set_msg_to_queue(get_canSpeedQueueHandler(), &can_setting, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
+        }
+        else
+        {
+          cli_printf("CAN speed incorrect \n");
+        }
+      }
+      else
+      {
+        cli_printf("CAN number incorrect \n");
+      }
+    }
+  } 
+  else if (2 == argc)
+  {
+    if(!strcmp(argv[0], "GET")) 
+    {
+      can_setting.can_id = (can_number_t)strtol(argv[1], NULL, 10);
+      if ((can_setting.can_id > CAN_UNDEF) && (can_setting.can_id < CAN_MAX_VAL))
+      {
+        can_get_speed(&can_setting);
+        cli_printf("CAN number: %d, CAN speed: %d \n",can_setting.can_id, can_setting.can_speed);
+      }
+      else
+      {
+        cli_printf("CAN number incorrect \n");
+      }
+    }
+  }
+  else
+  {
+    return -1;
+  }
+  
+	return 0;
+}
+
+int cli_sim_pin_set(int argc, char **argv)
+{
+  uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(2 == argc) 
+    { 
+      // should be 2 parameters in cmd
+      if (RV_SUCCESS != set_sim_code(argv[1]))
+      {
+        cli_printf("PIN number incorrect \n");
+      }
+    }
+    else
+    {
+      cli_printf("SCP SET command: argument incorrect \n");
+    }
+  } else if(!strcmp(argv[0], "GET")) 
+  {
+    if(1 == argc) 
+    { 
+      //should be 1 parameters in cmd
+      get_sim_code(sim_code);
+      cli_printf("LTE modem sim code is: %s \n", sim_code);
+    }
+    else
+    {
+      cli_printf("SCP GET command: argument incorrect \n");
+    }
+  }else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+int cli_gps_coll_freq(int argc, char **argv)
+{
+  uint32_t freq_gps;
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(2 == argc) 
+    { 
+      freq_gps = strtol(argv[1], NULL, 10);
+      if (RV_SUCCESS != set_gps_freq(freq_gps))
+      {
+        cli_printf("GPS Frequency incorrect \n");
+      }      
+    }
+    else
+    {
+      cli_printf("CGC SET command: argument incorrect \n");
+    }
+  } else if(!strcmp(argv[0], "GET")) 
+  {
+    if(1 == argc) 
+    { 
+      get_gps_freq(&freq_gps);
+      cli_printf("GPS frequency is: %d\n", freq_gps);
+    }
+    else
+    {
+      cli_printf("CGC GET command: argument incorrect \n");
+    }
+  }else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+int cli_apn_set(int argc, char **argv)
+{
+  uint8_t apn_adr[TM_APN_ADDRESS_LEN] = {'\n'};
+
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(2 == argc) 
+    { 
+      if (RV_SUCCESS != set_apn_address(argv[1]))
+      {
+        cli_printf("APN data incorrect \n");
+      }
+    }
+    else
+    {
+      cli_printf("APN SET command: argument incorrect \n");
+    }
+  } else if(!strcmp(argv[0], "GET")) 
+  {
+    if(1 == argc) 
+    { 
+      get_apn_address(apn_adr);
+      cli_printf("APN address is: %s \n", apn_adr);
+    }
+    else
+    {
+      cli_printf("APN GET command: argument incorrect \n");
+    }
+  }else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+int cli_internet_number_set(int argc, char **argv)
+{
+  uint8_t int_num[TM_INTERNET_NUMBER_LEN] = {'\0'};
+
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(2 == argc) 
+    { 
+      if (RV_SUCCESS != set_internet_number(argv[1]))
+      {
+        cli_printf("Internet number incorrect \n");
+      }
+    }
+    else
+    {
+      cli_printf("CIN SET command: argument incorrect \n");
+    }
+  } else if(!strcmp(argv[0], "GET")) 
+  {
+    if(1 == argc) 
+    { 
+      get_internet_number(int_num);
+      cli_printf("Internet number is: %s \n", int_num);
+    }
+    else
+    {
+      cli_printf("CIN GET command: argument incorrect \n");
+    }
+  }else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+int cli_device_id_set(int argc, char **argv)
+{
+  uint16_t device_id = 0;
+  
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(2 == argc) 
+    { 
+      // should be 2 parameters in cmd
+      if (RV_SUCCESS != set_device_id(argv[1]))
+      {
+        cli_printf("ID lenght is incorrect. Must contain not more 4 hex digits \n");
+      }
+    }
+    else
+    {
+      cli_printf("DID SET command: argument incorrect \n");
+    }
+  } else if(!strcmp(argv[0], "GET")) 
+  {
+    if(1 == argc) 
+    { 
+      //should be 1 parameters in cmd
+      get_device_id(&device_id);
+      cli_printf("Device ID is: %X \n", device_id);
+    }
+    else
+    {
+      cli_printf("DID GET command: argument incorrect \n");
+    }
+  }else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+
+int cli_get_data_record(int argc, char **argv)
+{
+  RV_t status = RV_FAILURE;
+  data_record_t data_record = {0};
+
+  char tmp_buf[DRS_TEMP_DUMP_BUFFER_SIZE] = {0};
+  if(2 == argc) 
+  { 
+    //should be 1 parameters in cmd
+    status = drs_get_data_record(strtol(argv[0], NULL, 10), &data_record, strtol(argv[1], NULL, 10));
+    if (RV_SUCCESS == status)
+    {
+      switch (data_record.record_type)
+      {
+      case DATA_REC_RD_TYPE_CAN:
+        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td=0;\r\n", (unsigned int)data_record.payload.can.slot_id,
+                                                                                                                      (unsigned int)data_record.payload.can.can_id,
+                                                                                                                      (unsigned int)data_record.payload.can.msg_id,
+                                                                                                                      (unsigned int)data_record.payload.can.data[0],
+                                                                                                                      (unsigned int)data_record.payload.can.data[1],
+                                                                                                                      (unsigned int)data_record.payload.can.data[2],
+                                                                                                                      (unsigned int)data_record.payload.can.data[3],
+                                                                                                                      (unsigned int)data_record.payload.can.data[4],
+                                                                                                                      (unsigned int)data_record.payload.can.data[5],
+                                                                                                                      (unsigned int)data_record.payload.can.data[6],
+                                                                                                                      (unsigned int)data_record.payload.can.data[7]);
+        cli_printf("GDR data:\n %s \n:", tmp_buf);                                                                                                             
+        break;
+
+      case DATA_REC_RD_TYPE_GPS:
+        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=0;\r\n",  data_record.payload.gps.latitude,
+                                                                                                data_record.payload.gps.longtitude,
+                                                                                                data_record.payload.gps.altitude,
+                                                                                                data_record.payload.gps.speed,
+                                                                                                data_record.payload.gps.course);
+        cli_printf("GDR data:\n %s \n:", tmp_buf);                                                                                        
+        break;
+
+      case DATA_REC_RD_TYPE_GPIO:
+        /* code */
+        break;    
+
+      case DATA_REC_RD_TYPE_ADC:
+        /* code */
+        break; 
+
+      default:
+        cli_printf("GDR command: datatype incorrect \n");
+        break;
+      }
+    }
+    else
+    {
+      cli_printf("GDR get data from %d slot error \n", strtol(argv[0], NULL, 10));
+    }
+  }
+  else
+  {
+    cli_printf("GDR command: argument incorrect \n");
+    return -1;
+  }
+	return 0;
+}
+
+int cli_delete_all_flash(int argc, char **argv)
+{
+  RV_t status = RV_FAILURE;
+
+  status = qspi_mngr_erase_all();
+  if (RV_SUCCESS == status)
+  {
+    cli_printf("Flash erasing OK \n");
+  }
+  else
+  {
+    cli_printf("Flash erasing error \n");
+  }
+  
+	return 0;
+}

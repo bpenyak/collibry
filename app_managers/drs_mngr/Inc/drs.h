@@ -29,6 +29,7 @@ extern "C" {
 #include "lte_gps_control.h"
 
 #define DRS_QUEUE_LENGHT  250
+#define DRS_TEMP_DUMP_BUFFER_SIZE       100
 
 typedef enum
 {
@@ -101,7 +102,13 @@ void drs_deinit(void);
 void drs_dump_prepare(char *buf, uint32_t buf_size);
 drs_data_dump_state_t drs_get_data_dump_state(void);
 void drs_set_data_dump_state(drs_data_dump_state_t state);
+RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag);
 char *drs_get_data_dump_str_buffer(void);
+
+RV_t device_id_validator(uint8_t *dev_id);
+RV_t set_device_id(uint8_t  *data);
+void get_device_id(uint16_t  *dev_id);
+RV_t init_device_id(void);
 
 #ifdef __cplusplus
 }

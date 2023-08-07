@@ -150,7 +150,9 @@ static void http_post_request_sockets(char * ip_addr)
 	data[1] = '\"';
 
     // create device ID
-    snprintf(temp_str, 20, "ID - %d |  ", TM_DEVICE_ID);
+    uint16_t dev_id = 0;
+    get_device_id(&dev_id);
+    snprintf(temp_str, 20, "ID - %d |  ", dev_id);
     memcpy(&data[2], temp_str, strlen(temp_str));
 
     // create packed send counter

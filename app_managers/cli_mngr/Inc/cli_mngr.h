@@ -35,7 +35,7 @@ extern "C" {
 
 #define CLI_BUFF_SIZE 128
 
-#define CLI_TASK_STACK_SIZE  (1024 * 2)
+#define CLI_TASK_STACK_SIZE  (1024 * 3)
 #define CLI_TASK_PRIORITY    (osPriority_t) osPriorityLow
 #define CLI_TASK_NAME        "cli_task"
 

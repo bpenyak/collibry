@@ -1,15 +1,20 @@
 #include <string.h>
 #include "drs.h"
 #include "logs.h"
+#include "flash_common.h"
+#include "device_cfg.h"
+#include  "qspi_mngr.h"
+#include "sd_card_mngr.h"
 
 #define DRS_TASK_DELAY                  1
 #define DRS_CIRC_BUFFER_SIZE            500
 #define DRS_DUMP_BUFFER_SIZE            4096
-#define DRS_TEMP_DUMP_BUFFER_SIZE       100
 
 #define DRS_TEST_RECORDS_TO_DUMP_COUNT  50
 
 #define DRS_MODULE    "DRSM"
+
+static uint16_t device_id = TM_DEVICE_ID_DEF;
 
 // Definitions for Data Record input queue
 static osMessageQueueId_t data_record_queue_handle;
@@ -154,13 +159,21 @@ static void data_record_task(void *arg)
     data_record_t new_data_record;
     cbuf_handle_t cbuf = circular_buf_get_handle();
     DBG_LOG(DRS_MODULE, "Data Record task started!");
+    static RV_t is_power_on = RV_FAILURE;
 
     for (;;)
     {
+        if (RV_FAILURE == is_power_on)
+        {
+          is_power_on = sd_card_internal_evt_handler(SYS_EVT_POWER_ON);
+        }
+        
         if (RV_SUCCESS == get_msg_from_drs_queue(&new_data_record))
         {
             // We have a new data record. Lets store it in circular buffer
             circular_buf_put(cbuf, new_data_record);
+            // and send data to sd card queue for storing
+            sd_card_data_record_handler(new_data_record);
         }
 
         switch (drs_status.dump_state)
@@ -222,6 +235,7 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     data_record_t first_data_record;
     data_record_t next_data_record;
     cbuf_handle_t cbuf = circular_buf_get_handle();
+    uint16_t dev_id = 0;
 
     // Clear buf to be sure that we don't have any artefacts
     memset(buf, 0, buf_size);
@@ -229,7 +243,9 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     // Get first data record to know the very first timestamp
     circular_buf_get(cbuf, &first_data_record);
 
-    snprintf(buf, DRS_DUMP_BUFFER_SIZE, "dev=%X;\r\nfw=%X.%X.%X;\r\ntxn=%X;\r\nSTART;\r\nlogt=%X;\r\n", TM_DEVICE_ID,
+    get_device_id(&dev_id);
+
+    snprintf(buf, DRS_DUMP_BUFFER_SIZE, "dev=%X;\r\nfw=%X.%X.%X;\r\ntxn=%X;\r\nSTART;\r\nlogt=%X;\r\n", dev_id,
                                                                                                         TM_FW_VERSION_MAJOR,
                                                                                                         TM_FW_VERSION_MINOR,
                                                                                                         TM_FW_VERSION_BUILD,
@@ -437,3 +453,87 @@ static bool circular_buf_full(cbuf_handle_t me)
 	return me->full;
 }
 #endif
+
+RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag)
+{
+  RV_t status = RV_FAILURE;
+  cbuf_handle_t cbuf = circular_buf_get_handle();
+
+  if (circular_buf_size(cbuf) >= data_record_num)
+  {
+    memcpy(data_record, &cbuf->buffer[data_record_num] ,sizeof(data_record_t));
+    status = RV_SUCCESS;
+    if (erase_flag)
+    {
+      memset(&cbuf->buffer[data_record_num], 0, sizeof(data_record_t));
+    }
+  }
+  return status;
+}
+///////////////////////////
+RV_t device_id_validator(uint8_t *dev_id)
+{
+  RV_t status = RV_FAILURE;
+
+  if (TM_DEVICE_ID_LEN >= strlen(dev_id))
+  {
+    status = RV_SUCCESS;
+  }
+  
+  return status;
+}
+
+static RV_t flash_get_device_id(uint16_t  *dev_id)
+{
+  RV_t status = RV_FAILURE;
+  uint8_t data[TM_DEVICE_ID_LEN] = {0};
+
+  status = qspi_mngr_get_data(data, FLASH_ADDR_ID, TM_DEVICE_ID_LEN);
+
+  *dev_id = strtol(data, NULL, 16);
+
+  return status;
+}
+
+RV_t set_device_id(uint8_t  *data)
+{
+  RV_t status = RV_FAILURE;
+  qspi_data_t id_data = {0};
+
+  if (RV_SUCCESS == device_id_validator(data))
+  {
+    id_data.len = strlen(data);
+    id_data.data = data;
+    id_data.address = FLASH_ADDR_ID;
+
+    status = qspi_mngr_set_data(&id_data);
+    device_id = strtol(data, NULL, 16);
+  }
+
+  return status;
+}
+
+void get_device_id(uint16_t  *dev_id)
+{
+  *dev_id = device_id;
+}
+
+RV_t init_device_id(void)
+{
+  RV_t status = RV_FAILURE;
+  uint16_t temp_id = 0;
+
+  status = flash_get_device_id(&temp_id);
+  if (RV_SUCCESS == status)
+  {
+    if ((temp_id >= TM_DEVICE_ID_MIN) && (temp_id <= TM_DEVICE_ID_MAX))
+    {
+      device_id = temp_id;
+    }
+    else
+    {
+      device_id = TM_DEVICE_ID_DEF;
+    }
+  }
+  return status;
+}
