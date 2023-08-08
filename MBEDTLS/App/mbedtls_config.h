@@ -1,8 +1,3 @@
-#define OLD_SETTINGS 0
-
-
-#if OLD_SETTINGS
-
 /* USER CODE BEGIN Header */
 /**
   ******************************************************************************
@@ -20,6 +15,7 @@
   *
   ******************************************************************************
   */
+#if DISABLE_AUTOGEN
 /* USER CODE END Header */
 
 #ifndef MBEDTLS_CONFIG_H
@@ -1263,7 +1259,7 @@
  *
  * Enable sending of all alert messages
  */
-//#define MBEDTLS_SSL_ALL_ALERT_MESSAGES
+#define MBEDTLS_SSL_ALL_ALERT_MESSAGES
 
 /**
  * \def MBEDTLS_SSL_ASYNC_PRIVATE
@@ -2456,7 +2452,7 @@
  *
  * This module provides networking routines.
  */
-#define MBEDTLS_NET_C
+//#define MBEDTLS_NET_C
 
 /**
  * \def MBEDTLS_OID_C
@@ -3301,12 +3297,9 @@
 
 #include "mbedtls/check_config.h"
 
-/* USER CODE END 1 */
-
 #endif /* MBEDTLS_CONFIG_H */
 
-#else
-
+#endif /* DISABLE_AUTOGEN */
 
 
 #ifndef MBEDTLS_CONFIG_H
@@ -6575,7 +6568,7 @@
 #endif
 #include "mbedtls/check_config.h"
 
+
+/* USER CODE END 1 */
+
 #endif /* MBEDTLS_CONFIG_H */
-
-#endif //NEW SETTINGS
-
