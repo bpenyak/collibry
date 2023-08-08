@@ -29,7 +29,7 @@
 #include "semphr.h"
 #include "dns.h"
 #include "ip4_addr.h"
-#include "lwip_http.h"
+#include "network_mngr.h"
 
 #if (!USE_HAL_ETH_REGISTER_CALLBACKS)
 #undef  USE_HAL_ETH_REGISTER_CALLBACKS
@@ -99,16 +99,16 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
   {
     case PPPERR_NONE:               /* No error. */
     {
-      printf("ppp_link_status_cb: PPPERR_NONE\n\r");
-      printf("   our_ip4addr = %s\n\r", ip4addr_ntoa(netif_ip4_addr(pppif)));
-      printf("   his_ipaddr  = %s\n\r", ip4addr_ntoa(netif_ip4_gw(pppif)));
-      printf("   netmask     = %s\n\r", ip4addr_ntoa(netif_ip4_netmask(pppif)));
+      printf("ppp_link_status_cb: PPPERR_NONE\r\n");
+      printf("   our_ip4addr = %s\r\n", ip4addr_ntoa(netif_ip4_addr(pppif)));
+      printf("   his_ipaddr  = %s\r\n", ip4addr_ntoa(netif_ip4_gw(pppif)));
+      printf("   netmask     = %s\r\n", ip4addr_ntoa(netif_ip4_netmask(pppif)));
 
       ppp_set_usepeerdns(pcb, 1);
 
       setup_static_dns_servers();
 
-      http_client_task_resume();
+      network_task_resume();
     }
     break;
 
@@ -161,7 +161,7 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
         break;
     
     default:
-        printf("ppp_link_status_cb: unknown errCode %d\n", err_code);
+      printf("ppp_link_status_cb: unknown errCode %d\r\n", err_code);
         break;
   }
 }

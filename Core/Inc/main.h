@@ -83,8 +83,6 @@ void Error_Handler(void);
 #define I2C1_SDA_GPIO_Port GPIOB
 #define QSPI_BK1_NCS_Pin GPIO_PIN_6
 #define QSPI_BK1_NCS_GPIO_Port GPIOB
-#define SDNCAS_Pin GPIO_PIN_15
-#define SDNCAS_GPIO_Port GPIOG
 #define SD_CARD_PRESENT_Pin GPIO_PIN_12
 #define SD_CARD_PRESENT_GPIO_Port GPIOJ
 #define SD2_CLK_Pin GPIO_PIN_6
@@ -135,12 +133,6 @@ void Error_Handler(void);
 #define QSPI_BK1_IO0_GPIO_Port GPIOF
 #define QSPI_CLK_Pin GPIO_PIN_2
 #define QSPI_CLK_GPIO_Port GPIOB
-#define A6_Pin GPIO_PIN_12
-#define A6_GPIO_Port GPIOF
-#define A11_Pin GPIO_PIN_1
-#define A11_GPIO_Port GPIOG
-#define A9_Pin GPIO_PIN_15
-#define A9_GPIO_Port GPIOF
 #define LTE_DTR_Pin GPIO_PIN_4
 #define LTE_DTR_GPIO_Port GPIOJ
 #define A17_Pin GPIO_PIN_12

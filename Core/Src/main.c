@@ -22,9 +22,12 @@
 #include "dma.h"
 #include "fatfs.h"
 #include "i2c.h"
+#include "mbedtls.h"
+#include "rng.h"
 #include "rtc.h"
 #include "usart.h"
 #include "gpio.h"
+#include "fmc.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -40,6 +43,7 @@
 #include "sd_card_mngr.h"
 #include "sys_evt_mngr.h"
 #include "sdram_mngr.h"
+#include "print_server.h"
 
 /* USER CODE END Includes */
 
@@ -111,14 +115,21 @@ int main(void)
   MX_UART4_Init();
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
+  MX_FMC_Init();
   MX_RTC_Init();
   MX_I2C1_Init();
+  MX_RNG_Init();
+  MX_MBEDTLS_Init();
+  /* Call PreOsInit function */
+  MX_MBEDTLS_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
   qspi_mngr_init();
   flash_data_init();
   sd_card_mngr_init();
-    
+#if USE_PRINT_SERVER
+  print_server_init ();
+#endif
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
   
   uint16_t dev_id = 0;

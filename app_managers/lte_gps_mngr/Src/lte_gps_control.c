@@ -10,11 +10,11 @@
 #include "print_logs.h"
 #include "semphr.h"
 #include "lwip.h"
-#include "lwip_http.h"
 #include "stream_buffer.h"
 #include "logs.h"
 #include "qspi_mngr.h"
 #include "flash_common.h"
+#include "network_mngr.h"
 
 #define AT_RETRY_COUNT                          5
 #define AT_RETRY_DELAY                          2000
@@ -480,7 +480,7 @@ static bool state_connect_internet(modem_status_t * status_handle)
     {
         if (false == initial_setup)
         {
-            http_client_init();
+        	network_init();
             initial_setup = true;
         }
         status_handle->internet_connected = true;
@@ -535,9 +535,9 @@ static bool state_reconnect_internet(modem_status_t * status_handle)
             status_handle->internet_connected = true;
             ret_val = true;
 
-            if (false == http_work_permission_get_state())
+            if (false == network_work_permission_get_state())
             {
-                http_work_permission_release();
+            	network_work_permission_release();
             }
 
             DBG_LOG(LTE_GPS_MODEM, "Reconnect success!");
@@ -592,11 +592,11 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
 {
     bool status = false;
 
-    http_work_permission_release();
+    network_work_permission_release();
 
     if (!lte_module_switch_to_DATA_mode())
     {
-        http_work_permission_take();
+    	network_work_permission_take();
         DBG_ERR(LTE_GPS_MODEM, "Not connect to internet or didn`t call to APN PPP mode");
     }
     else
@@ -618,7 +618,7 @@ static bool at_handler(modem_status_t *modem_status_handle)
 {
     bool status = false;
 
-    http_work_permission_take();
+    network_work_permission_take();
 
     usart_switch_rx_buf(UART_RX_BUF_AT);
 
@@ -744,9 +744,9 @@ static modem_state_t state_error(modem_status_t * status_handle)
             lte_gps_hw_reboot();
 
             
-            if (false == http_work_permission_get_state())
+            if (false == network_work_permission_get_state())
             {
-                http_work_permission_release();
+            	network_work_permission_release();
             }
 
             next_state = STATE_CHECK_MODEM;
@@ -763,7 +763,7 @@ static modem_state_t state_error(modem_status_t * status_handle)
         DBG_LOG(LTE_GPS_MODEM, "Next state -> STATE_RECONNECT_INTERNET");
     }
 
-    http_client_task_suspend();
+    network_task_suspend();
 
     show_modem_status(status_handle);
     
@@ -1463,7 +1463,7 @@ static void modem_task(void *argument)
 {
   DBG_LOG(LTE_GPS_MODEM, "Start Task MODEM LTE");
 
-  http_work_permission_init();
+  network_work_permission_init();
 
   for(;;)
   {
