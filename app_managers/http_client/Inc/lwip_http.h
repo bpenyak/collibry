@@ -5,16 +5,16 @@
 
 // 0 - enable sending data to server by regular mode only
 // 1 - enable test mode with ignoring events of regular mode
-#define HTTP_TEST_MODE      0
+#define HTTP_TEST_MODE      1
 
-void http_client_init(void);
-void http_suspend(void);
-void http_resume(void);
-bool http_work_permission_init(void);
-bool http_work_permission_take(void);
-void http_work_permission_release(void);
-bool http_work_permission_get_state(void);
-void http_client_task_suspend(void);
-void http_client_task_resume(void);
+#if (HTTP_TEST_MODE == 1)
+
+void http_post_request_sockets(char * ip_addr);
+
+#else
+
+void http_post_send_data_dump(char *ip_addr, char *data_dump_buf);
+
+#endif //HTTP_TEST_MODE
 
 #endif /* LWIP_HTTP_H_ */

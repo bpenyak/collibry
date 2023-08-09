@@ -22,13 +22,16 @@
 #include "dma.h"
 #include "fatfs.h"
 #include "i2c.h"
+#include "rng.h"
 #include "rtc.h"
 #include "usart.h"
 #include "gpio.h"
+#include "mbedtls.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include <string.h>
 #include "can_control_mngr.h"
 #include "logs.h"
 #include "lte_gps_control.h"
@@ -40,6 +43,7 @@
 #include "sd_card_mngr.h"
 #include "sys_evt_mngr.h"
 #include "sdram_mngr.h"
+#include "print_server.h"
 
 /* USER CODE END Includes */
 
@@ -113,12 +117,17 @@ int main(void)
   MX_USART3_UART_Init();
   MX_RTC_Init();
   MX_I2C1_Init();
+  MX_RNG_Init();
+  /* Call PreOsInit function */
+  MX_MBEDTLS_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
   qspi_mngr_init();
   flash_data_init();
   sd_card_mngr_init();
-    
+#if USE_PRINT_SERVER
+  print_server_init ();
+#endif
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
   
   uint16_t dev_id = 0;
@@ -129,10 +138,10 @@ int main(void)
   can_data_xmtr_init();
   can_ctrl_init();
 
- if (lte_gps_drv_init())
- {
-   DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
- }
+  if (lte_gps_drv_init())
+  {
+    DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
+  }
 
   otwc_init(cann_comm_otwc_cb);
 
@@ -141,7 +150,7 @@ int main(void)
 
   if(!memcmp(myMemoryTest_1, myMemoryTest_2, sizeof(myMemoryTest_2)))
   {
-	  DBG_LOG("","SDRAM compare ok! ");
+	  DBG_LOG(MAIN_MODULE, "SDRAM compare OK!");
   }
 
   cli_mngr_init();
