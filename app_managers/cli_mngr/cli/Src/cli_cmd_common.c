@@ -6,6 +6,7 @@
 #include "lte_gps_control.h"
 #include "drs.h"
 #include "sd_card_mngr.h"
+#include "gpio_mngr.h"
 
 /******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                  */ 
@@ -454,5 +455,56 @@ int cli_delete_all_flash(int argc, char **argv)
     cli_printf("Flash erasing error \n");
   }
   
+	return 0;
+}
+
+int cli_configure_dig_output(int argc, char **argv)
+{;
+  RV_t status = RV_FAILURE;
+
+  if(!strcmp(argv[0], "SET"))
+  {
+    if(5 <= argc)
+    { 
+      gpio_handler_data_t gpio_data = {0};
+      gpio_data.io_pin = (gpio_io_t)atoi(argv[1]);
+      gpio_data.PinState = (GPIO_PinState)atoi(argv[2]);
+
+      if(!strcmp(argv[3], "T"))
+      {
+        gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
+      }
+      else if (!strcmp(argv[3], "P"))
+      {
+        gpio_data.gpio_bhwr = GPIO_BHWR_PERMANENT;
+      }
+      else
+      {
+        gpio_data.gpio_bhwr = GPIO_BHWR_MAX_VAL;
+      }
+      
+      gpio_data.timeout = strtol(argv[4], NULL, 10);
+
+      if (RV_SUCCESS == gpio_hndlr_data_output_validator(gpio_data))
+      {
+        set_data_to_gpio_queue(gpio_data);
+      }
+      else
+      {
+        cli_printf("GPIO data is wrong \n");
+      }
+    }
+  } 
+  else if(!strcmp(argv[0], "GET"))
+  {
+    if(2 == argc) 
+    { //should be 2 parameters in cmd
+
+    }
+  }
+  else 
+  {
+    return -1;
+  }
 	return 0;
 }

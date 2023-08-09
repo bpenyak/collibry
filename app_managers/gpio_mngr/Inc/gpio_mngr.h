@@ -1,0 +1,136 @@
+/**
+  ******************************************************************************
+  * @file    gpio_mngr.h
+  * @brief   This file contains all the function prototypes for
+  *          the gpio_mngr.c file
+  ******************************************************************************
+  * @attention
+  ******************************************************************************
+  */
+
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __GPIO_MNGR_H__
+#define __GPIO_MNGR_H__
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Includes ------------------------------------------------------------------*/
+#include "main.h"
+
+/* USER CODE BEGIN Includes */
+#include "common_types.h"
+#include "cmsis_os.h"
+#include "queue.h"
+#include "rtc.h"
+#include <stdbool.h>
+#include "logs.h"
+#include "gpio.h"
+
+
+#define GPIO_MNGR_LOG_ENABLE            1
+#define GPIO_MNGR_TASK_SIZE             1024 * 4
+#define GPIO_MNGR_QUEUE_LEN             5
+#define GPIO_MNGR_TASK_DELAY            50
+#define GPIO_DATA_QUEUE_MSG_PRIOR       0
+#define GPIO_DATA_QUEUE_MSG_TIMEOUT     50
+
+#define GPIO_DATA_INIT(io, port, pin) {	  \
+  .io_pin = io,                           \
+  .GPIO_PORT = port,                      \
+  .GPIO_Pin = pin,                        \
+}                                         \
+
+#define GPIO_PORT_DATA_INIT {                                                    \
+  GPIO_DATA_INIT(GPIO_OUT_0, DIGITAL_OUTPUT_0_GPIO_Port, DIGITAL_OUTPUT_0_Pin),  \
+  GPIO_DATA_INIT(GPIO_OUT_1, DIGITAL_OUTPUT_1_GPIO_Port, DIGITAL_OUTPUT_1_Pin),  \
+  GPIO_DATA_INIT(GPIO_OUT_2, DIGITAL_OUTPUT_2_GPIO_Port, DIGITAL_OUTPUT_2_Pin),  \
+  GPIO_DATA_INIT(GPIO_OUT_3, DIGITAL_OUTPUT_3_GPIO_Port, DIGITAL_OUTPUT_3_Pin),  \
+  GPIO_DATA_INIT(GPIO_IN_0, DIGITAL_INPUT_0_GPIO_Port, DIGITAL_INPUT_0_Pin),     \
+  GPIO_DATA_INIT(GPIO_IN_1, DIGITAL_INPUT_1_GPIO_Port, DIGITAL_INPUT_1_Pin),     \
+  GPIO_DATA_INIT(GPIO_IN_2, DIGITAL_INPUT_2_GPIO_Port, DIGITAL_INPUT_2_Pin),     \
+  GPIO_DATA_INIT(GPIO_IN_3, DIGITAL_INPUT_3_GPIO_Port, DIGITAL_INPUT_3_Pin),     \
+}                                                                                \
+
+#define GPIO_HNDLR_INIT(io, pn_tp, pn_st, gp_bhwr, tm_out) {	\
+  .io_pin = io,                                               \
+  .pin_type = pn_tp,                                          \
+  .PinState = pn_st,                                          \
+  .gpio_bhwr = gp_bhwr,                                       \
+  .timeout = tm_out,                                          \
+}                                                             \
+
+#define GPIO_HNDLR_DATA_INIT{                                                     \
+  GPIO_HNDLR_INIT(GPIO_OUT_0, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_MAX_VAL, 0), \
+  GPIO_HNDLR_INIT(GPIO_OUT_1, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_MAX_VAL, 0), \
+  GPIO_HNDLR_INIT(GPIO_OUT_2, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_MAX_VAL, 0), \
+  GPIO_HNDLR_INIT(GPIO_OUT_3, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_MAX_VAL, 0), \
+  GPIO_HNDLR_INIT(GPIO_IN_0,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_MAX_VAL, 0), \
+  GPIO_HNDLR_INIT(GPIO_IN_1,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_MAX_VAL, 0), \
+  GPIO_HNDLR_INIT(GPIO_IN_2,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_MAX_VAL, 0), \
+  GPIO_HNDLR_INIT(GPIO_IN_3,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_MAX_VAL, 0), \
+}                                                                                 \
+
+typedef enum
+{
+  GPIO_OUT_0,
+  GPIO_OUT_1,
+  GPIO_OUT_2,
+  GPIO_OUT_3,
+  GPIO_IN_0,
+  GPIO_IN_1,
+  GPIO_IN_2,
+  GPIO_IN_3,
+  GPIO_IO_MAX_VAL,
+}gpio_io_t;
+
+typedef enum
+{
+  GPIO_PIN_WORK_AS_OUTPUT,
+  GPIO_PIN_WORK_AS_INPUT,
+  GPIO_PIN_WORK_MAX_VAL,
+}gpio_work_t;
+
+typedef enum
+{
+  GPIO_BHWR_BY_TIME,
+  GPIO_BHWR_BY_CHANGE,
+  GPIO_BHWR_PERMANENT,
+  GPIO_BHWR_MAX_VAL,
+}gpio_behavior_t;
+
+typedef struct 
+{
+  gpio_io_t io_pin;
+  GPIO_TypeDef* GPIO_PORT; 
+  uint16_t GPIO_Pin;
+}gpio_io_port_data_t;
+
+typedef struct
+{
+  gpio_io_t       io_pin;
+  gpio_work_t     pin_type;
+  GPIO_PinState   PinState;
+  gpio_behavior_t gpio_bhwr;
+  uint32_t        timeout;
+}gpio_handler_data_t;
+
+
+
+RV_t gpio_mngr_pin_set_state(gpio_io_t gpio_pin, GPIO_PinState PinState);
+RV_t gpio_mngr_pin_get_state(gpio_io_t gpio_pin, GPIO_PinState *PinState);
+
+RV_t gpio_hndlr_data_input_validator(gpio_handler_data_t gpio_data);
+RV_t gpio_hndlr_data_output_validator(gpio_handler_data_t gpio_data);
+osMessageQueueId_t get_gpio_data_queue_hndlr(void);
+RV_t set_data_to_gpio_queue(gpio_handler_data_t gpio_data);
+
+RV_t gpio_mngr_init(void);
+RV_t gpio_mngr_deinit(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __GPIO_MNGR_H__ */

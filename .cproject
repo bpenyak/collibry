@@ -91,6 +91,7 @@
 									<listOptionValue builtIn="false" value="../app_managers/sd_card_mngr/Inc"/>
 									<listOptionValue builtIn="false" value="../app_managers/sys_evt_mngr/Inc"/>
 									<listOptionValue builtIn="false" value="../app_managers/sdram_mngr/Inc"/>
+									<listOptionValue builtIn="false" value="../app_managers/gpio_mngr/Inc"/>
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.otherflags.2096438777" name="Other flags" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.otherflags" useByScannerDiscovery="true" valueType="stringList">
 									<listOptionValue builtIn="false" value="-fcommon"/>

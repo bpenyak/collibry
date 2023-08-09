@@ -26,7 +26,6 @@
 #include "rtc.h"
 #include "usart.h"
 #include "gpio.h"
-#include "fmc.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -113,7 +112,6 @@ int main(void)
   MX_UART4_Init();
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
-  MX_FMC_Init();
   MX_RTC_Init();
   MX_I2C1_Init();
   MX_ADC1_Init();
@@ -156,6 +154,8 @@ int main(void)
   DBG_LOG(MAIN_MODULE, "SIM code: %s",sim_code);
   
   sys_evt_mngr_init();
+
+  gpio_mngr_init();
   /* end test */
   /* USER CODE END 2 */
 
