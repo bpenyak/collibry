@@ -19,11 +19,6 @@
 
 #define MBEDTLS_TLS_MODULE "MTLS"
 
-//#define ESP_LOGD(cmp, msg,...)  DBG_LOG(MBEDTLS_TLS_MODULE, msg, ##__VA_ARGS__)//printf(__VA_ARGS__);
-//#define ESP_LOGE(cmp, msg,...)  DBG_ERR(cmp, msg, ##__VA_ARGS__)//printf(__VA_ARGS__);
-//#define ESP_LOGI(cmp, msg,...)  DBG_LOG(cmp, msg, ##__VA_ARGS__)//printf(__VA_ARGS__);
-//#define ESP_LOGW(cmp, msg,...)  DBG_WRN(cmp, msg, ##__VA_ARGS__)//printf(__VA_ARGS__);
-
 #ifdef CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
 #include "esp_crt_bundle.h"
 #endif

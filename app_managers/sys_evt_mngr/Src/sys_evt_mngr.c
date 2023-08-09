@@ -2,7 +2,7 @@
 #include "sd_card_mngr.h"
 #include <string.h>
 
-#define SYS_EVT_MODULE     "SYS_EVT"
+#define SYS_EVT_MODULE      "SYSE"
 
 static void sys_evt_task(void *arg);
 

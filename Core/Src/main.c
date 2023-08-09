@@ -22,15 +22,16 @@
 #include "dma.h"
 #include "fatfs.h"
 #include "i2c.h"
-#include "mbedtls.h"
 #include "rng.h"
 #include "rtc.h"
 #include "usart.h"
 #include "gpio.h"
+#include "mbedtls.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include <string.h>
 #include "can_control_mngr.h"
 #include "logs.h"
 #include "lte_gps_control.h"
@@ -117,7 +118,6 @@ int main(void)
   MX_RTC_Init();
   MX_I2C1_Init();
   MX_RNG_Init();
-  MX_MBEDTLS_Init();
   /* Call PreOsInit function */
   MX_MBEDTLS_Init();
   /* USER CODE BEGIN 2 */
@@ -138,10 +138,10 @@ int main(void)
   can_data_xmtr_init();
   can_ctrl_init();
 
- if (lte_gps_drv_init())
- {
-   DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
- }
+  if (lte_gps_drv_init())
+  {
+    DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
+  }
 
   otwc_init(cann_comm_otwc_cb);
 
@@ -150,7 +150,7 @@ int main(void)
 
   if(!memcmp(myMemoryTest_1, myMemoryTest_2, sizeof(myMemoryTest_2)))
   {
-	  DBG_LOG("","SDRAM compare ok! ");
+	  DBG_LOG(MAIN_MODULE, "SDRAM compare OK!");
   }
 
   cli_mngr_init();

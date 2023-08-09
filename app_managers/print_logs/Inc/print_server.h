@@ -26,11 +26,11 @@ typedef enum
 	PRINT_SERVER_ERR_VALUE,
 } print_server_result;
 
-print_server_result print_server_init ();
+print_server_result print_server_init();
 
-print_server_result print_server_deinit ();
+print_server_result print_server_deinit();
 
-print_server_result print_server_write_data (char* ptr, int len);
+print_server_result print_server_write_data(char* ptr, int len);
 
 
 #endif // USE_PRINT_SERVER
