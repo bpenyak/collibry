@@ -32,7 +32,7 @@ extern "C" {
 #define GPIO_MNGR_LOG_ENABLE            1
 #define GPIO_MNGR_TASK_SIZE             1024 * 4
 #define GPIO_MNGR_QUEUE_LEN             5
-#define GPIO_MNGR_TASK_DELAY            50
+#define GPIO_MNGR_TASK_DELAY            100
 #define GPIO_DATA_QUEUE_MSG_PRIOR       0
 #define GPIO_DATA_QUEUE_MSG_TIMEOUT     50
 
@@ -53,24 +53,25 @@ extern "C" {
   GPIO_DATA_INIT(GPIO_IN_3, DIGITAL_INPUT_3_GPIO_Port, DIGITAL_INPUT_3_Pin),     \
 }                                                                                \
 
-#define GPIO_HNDLR_INIT(io, pn_tp, pn_st, gp_bhwr, tm_out) {	\
-  .io_pin = io,                                               \
-  .pin_type = pn_tp,                                          \
-  .PinState = pn_st,                                          \
-  .gpio_bhwr = gp_bhwr,                                       \
-  .timeout = tm_out,                                          \
-}                                                             \
+#define GPIO_HNDLR_INIT(io, pn_tp, pn_st, gp_bhwr, tm_out, start_time) {	\
+  .io_pin = io,                                                           \
+  .pin_type = pn_tp,                                                      \
+  .PinState = pn_st,                                                      \
+  .gpio_bhwr = gp_bhwr,                                                   \
+  .timeout = tm_out,                                                      \
+  .input_start_time = start_time                                          \
+}                                                                         \
 
-#define GPIO_HNDLR_DATA_INIT{                                                     \
-  GPIO_HNDLR_INIT(GPIO_OUT_0, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_MAX_VAL, 0), \
-  GPIO_HNDLR_INIT(GPIO_OUT_1, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_MAX_VAL, 0), \
-  GPIO_HNDLR_INIT(GPIO_OUT_2, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_MAX_VAL, 0), \
-  GPIO_HNDLR_INIT(GPIO_OUT_3, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_MAX_VAL, 0), \
-  GPIO_HNDLR_INIT(GPIO_IN_0,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_MAX_VAL, 0), \
-  GPIO_HNDLR_INIT(GPIO_IN_1,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_MAX_VAL, 0), \
-  GPIO_HNDLR_INIT(GPIO_IN_2,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_MAX_VAL, 0), \
-  GPIO_HNDLR_INIT(GPIO_IN_3,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_MAX_VAL, 0), \
-}                                                                                 \
+#define GPIO_HNDLR_DATA_INIT{                                                           \
+  GPIO_HNDLR_INIT(GPIO_OUT_0, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_PERMANENT, 0, 0),  \
+  GPIO_HNDLR_INIT(GPIO_OUT_1, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_PERMANENT, 0, 0),  \
+  GPIO_HNDLR_INIT(GPIO_OUT_2, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_PERMANENT, 0, 0),  \
+  GPIO_HNDLR_INIT(GPIO_OUT_3, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_PERMANENT, 0, 0),  \
+  GPIO_HNDLR_INIT(GPIO_IN_0,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_BY_CHANGE, 0, 0),  \
+  GPIO_HNDLR_INIT(GPIO_IN_1,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_BY_CHANGE, 0, 0),  \
+  GPIO_HNDLR_INIT(GPIO_IN_2,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_BY_CHANGE, 0, 0),  \
+  GPIO_HNDLR_INIT(GPIO_IN_3,  GPIO_PIN_WORK_AS_INPUT,   0, GPIO_BHWR_BY_CHANGE, 0, 0),  \
+}                                                                                       \
 
 typedef enum
 {
@@ -114,17 +115,19 @@ typedef struct
   GPIO_PinState   PinState;
   gpio_behavior_t gpio_bhwr;
   uint32_t        timeout;
+  uint32_t        input_start_time;
 }gpio_handler_data_t;
 
 
 
-RV_t gpio_mngr_pin_set_state(gpio_io_t gpio_pin, GPIO_PinState PinState);
-RV_t gpio_mngr_pin_get_state(gpio_io_t gpio_pin, GPIO_PinState *PinState);
+void gpio_mngr_output_pin_get_state(gpio_io_t gpio_pin, GPIO_PinState *pin_state);
 
 RV_t gpio_hndlr_data_input_validator(gpio_handler_data_t gpio_data);
 RV_t gpio_hndlr_data_output_validator(gpio_handler_data_t gpio_data);
 osMessageQueueId_t get_gpio_data_queue_hndlr(void);
 RV_t set_data_to_gpio_queue(gpio_handler_data_t gpio_data);
+
+RV_t init_gpio_mngr_setting_fron_flash(void);
 
 RV_t gpio_mngr_init(void);
 RV_t gpio_mngr_deinit(void);
