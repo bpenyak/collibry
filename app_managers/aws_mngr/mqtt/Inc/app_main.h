@@ -30,4 +30,6 @@ bool subscribe_to_topic( char * topic_name, uint16_t topic_len );
 
 void mqtt_process_loop(void);
 
+void periodic_send_data(void);
+
 #endif /* ifndef APP_MAIN_H */

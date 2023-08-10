@@ -24,7 +24,7 @@
 #include "app_main.h"
 #include "network_mngr.h"
 
-#define REQUEST_POST_DELAY                  200
+#define REQUEST_POST_DELAY                  100
 #define REGULAR_MODE_TASK_DELAY             100
 
 #define SIZE_IP_ADDR			                  16
@@ -142,10 +142,13 @@ static void network_task(void *param)
                 	if(in_progres_time > (start_time + 10000))
                 	{
                 		start_time = 0;
-                		aws_iot_demo_main();
+
+                		periodic_send_data();
+                		//aws_iot_demo_main();
                     	//network_manager();
                 	}
-                	//aws_iot_demo_main();
+
+                	aws_iot_demo_main();
                 	//mqtt_process_loop();
                     osDelay(REQUEST_POST_DELAY);
                 }

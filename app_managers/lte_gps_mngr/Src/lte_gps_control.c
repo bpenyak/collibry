@@ -205,7 +205,9 @@ static void modem_state_machine(void)
         }
         else
         {
-            current_state = STATE_CONNECT_NETWORK;
+        	// TODO: Skiped check CONNECT NETWORK
+            //current_state = STATE_CONNECT_NETWORK;
+        	current_state = STATE_CHECK_GPS;
         }
         break;
 

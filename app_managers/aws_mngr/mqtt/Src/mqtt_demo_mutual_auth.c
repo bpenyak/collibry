@@ -78,6 +78,13 @@
 #include "app_main.h"
 #include "cmsis_os2.h"
 
+
+#include "root_cert.h"
+#include "client_cert.h"
+#include "client_private_key.h"
+
+#include "mqtt_subscription_manager.h"
+
 /* Clock for timer. */
 //#include "clock.h"
 
@@ -113,28 +120,28 @@
 #define AWS_MQTT_CLIENT "MQTT"
 
 
-const char client_cert[] =                               			  \
-"-----BEGIN CERTIFICATE-----\r\n"									  \
-"MIIDWjCCAkKgAwIBAgIVAK869bFHKv2rmYFUx+wk1vWXvPZCMA0GCSqGSIb3DQEB\r\n"\
-"CwUAME0xSzBJBgNVBAsMQkFtYXpvbiBXZWIgU2VydmljZXMgTz1BbWF6b24uY29t\r\n"\
-"IEluYy4gTD1TZWF0dGxlIFNUPVdhc2hpbmd0b24gQz1VUzAeFw0yMzA3MTMxMzM1\r\n"\
-"MjZaFw00OTEyMzEyMzU5NTlaMB4xHDAaBgNVBAMME0FXUyBJb1QgQ2VydGlmaWNh\r\n"\
-"dGUwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDWOlHO8CPY1kLttDBF\r\n"\
-"sP+U/IxMyjGDcu6uQZ8gXC08tX2ueQgbnX78zIqi4FswCjnWFHvcJOqzY6mAs0P3\r\n"\
-"wRTJuO/8Ku4g2PN9gknNf83FFjViV5JzmvOP1l+hX22FMI26QVeWPWmIpozhJolu\r\n"\
-"2mgE1GFtOaY0QieWa6YGOzXIJLOIrbxsDFgLXXZfTadY1vEIqI7BZ4mqomGeM6H5\r\n"\
-"XBjMMfjTN1eNz4BTRBPoQOymS+hY34rnnVFaZ894xht1Pmz9e6W6M3efg2u2fPGm\r\n"\
-"ohufrrlm0OX4CkqtcmsJw/qjl/Sjtb7TqeMhGRUvCdE9RoThQBRjIyPfuQVG4EgE\r\n"\
-"LIHvAgMBAAGjYDBeMB8GA1UdIwQYMBaAFB3sPUkzEfQLGDFo4Ww4iUSbPWhQMB0G\r\n"\
-"A1UdDgQWBBSKquu7XIUAu/t2Z6Lb3n7GF0PI/DAMBgNVHRMBAf8EAjAAMA4GA1Ud\r\n"\
-"DwEB/wQEAwIHgDANBgkqhkiG9w0BAQsFAAOCAQEAclVNkwAp2x95gBj4bZNF45j2\r\n"\
-"CnONxcDvxtKhqWv0NJdDN3xbO+F83CzMf9jbO2hvtEwlz4ZOhhwmKDuHTZacBziE\r\n"\
-"ZkURV8y2ppkgzSsvlwIN9B8BCMpv0lFBT0EngD+5/7dW8bsFgfgxTMMjpta0ml1P\r\n"\
-"jCdIvXRzpKsaE8hfxZcmOguH/R2/6E49lik+wvgVTcdVem7P8s3aeirXXTwMCw0J\r\n"\
-"1LI0g3nFDQ5AjsRPF9K+g4aVLagBwVjn9GE6L8jT8XJaXuQpk28+5maJzJl5skpG\r\n"\
-"5HV00DAgbJXcwP/2yqL/sbtaxHsPk/rb4P0q5L3xxLmUmVH1fhJOBZTQeruc6g==\r\n"\
-"-----END CERTIFICATE-----\r\n";
-uint32_t size_client_cert = sizeof(client_cert);
+//const char client_cert[] =                               			  \
+//"-----BEGIN CERTIFICATE-----\r\n"									  \
+//"MIIDWjCCAkKgAwIBAgIVAK869bFHKv2rmYFUx+wk1vWXvPZCMA0GCSqGSIb3DQEB\r\n"\
+//"CwUAME0xSzBJBgNVBAsMQkFtYXpvbiBXZWIgU2VydmljZXMgTz1BbWF6b24uY29t\r\n"\
+//"IEluYy4gTD1TZWF0dGxlIFNUPVdhc2hpbmd0b24gQz1VUzAeFw0yMzA3MTMxMzM1\r\n"\
+//"MjZaFw00OTEyMzEyMzU5NTlaMB4xHDAaBgNVBAMME0FXUyBJb1QgQ2VydGlmaWNh\r\n"\
+//"dGUwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDWOlHO8CPY1kLttDBF\r\n"\
+//"sP+U/IxMyjGDcu6uQZ8gXC08tX2ueQgbnX78zIqi4FswCjnWFHvcJOqzY6mAs0P3\r\n"\
+//"wRTJuO/8Ku4g2PN9gknNf83FFjViV5JzmvOP1l+hX22FMI26QVeWPWmIpozhJolu\r\n"\
+//"2mgE1GFtOaY0QieWa6YGOzXIJLOIrbxsDFgLXXZfTadY1vEIqI7BZ4mqomGeM6H5\r\n"\
+//"XBjMMfjTN1eNz4BTRBPoQOymS+hY34rnnVFaZ894xht1Pmz9e6W6M3efg2u2fPGm\r\n"\
+//"ohufrrlm0OX4CkqtcmsJw/qjl/Sjtb7TqeMhGRUvCdE9RoThQBRjIyPfuQVG4EgE\r\n"\
+//"LIHvAgMBAAGjYDBeMB8GA1UdIwQYMBaAFB3sPUkzEfQLGDFo4Ww4iUSbPWhQMB0G\r\n"\
+//"A1UdDgQWBBSKquu7XIUAu/t2Z6Lb3n7GF0PI/DAMBgNVHRMBAf8EAjAAMA4GA1Ud\r\n"\
+//"DwEB/wQEAwIHgDANBgkqhkiG9w0BAQsFAAOCAQEAclVNkwAp2x95gBj4bZNF45j2\r\n"\
+//"CnONxcDvxtKhqWv0NJdDN3xbO+F83CzMf9jbO2hvtEwlz4ZOhhwmKDuHTZacBziE\r\n"\
+//"ZkURV8y2ppkgzSsvlwIN9B8BCMpv0lFBT0EngD+5/7dW8bsFgfgxTMMjpta0ml1P\r\n"\
+//"jCdIvXRzpKsaE8hfxZcmOguH/R2/6E49lik+wvgVTcdVem7P8s3aeirXXTwMCw0J\r\n"\
+//"1LI0g3nFDQ5AjsRPF9K+g4aVLagBwVjn9GE6L8jT8XJaXuQpk28+5maJzJl5skpG\r\n"\
+//"5HV00DAgbJXcwP/2yqL/sbtaxHsPk/rb4P0q5L3xxLmUmVH1fhJOBZTQeruc6g==\r\n"\
+//"-----END CERTIFICATE-----\r\n";
+//uint32_t size_client_cert = sizeof(client_cert);
 
 
 const char client_key [] =											  \
@@ -1209,6 +1216,58 @@ static int handleResubscribe( MQTTContext_t * pMqttContext )
 
 /*-----------------------------------------------------------*/
 
+static void mqttEventCallback( MQTTContext_t * pMqttContext,
+                               MQTTPacketInfo_t * pPacketInfo,
+                               MQTTDeserializedInfo_t * pDeserializedInfo )
+{
+    assert( pMqttContext != NULL );
+    assert( pPacketInfo != NULL );
+    assert( pDeserializedInfo != NULL );
+
+    /* Handle incoming publish. The lower 4 bits of the publish packet
+     * type is used for the dup, QoS, and retain flags. Hence masking
+     * out the lower bits to check if the packet is publish. */
+    if( ( pPacketInfo->type & 0xF0U ) == MQTT_PACKET_TYPE_PUBLISH )
+    {
+        assert( pDeserializedInfo->pPublishInfo != NULL );
+        /* Handle incoming publish. */
+        SubscriptionManager_DispatchHandler( pMqttContext, pDeserializedInfo->pPublishInfo );
+    }
+    else
+    {
+        /* Handle other packets. */
+        switch( pPacketInfo->type )
+        {
+            case MQTT_PACKET_TYPE_SUBACK:
+            	DBG_LOG(AWS_MQTT_CLIENT, "Received SUBACK.\n\n" );
+                break;
+
+            case MQTT_PACKET_TYPE_UNSUBACK:
+            	DBG_LOG(AWS_MQTT_CLIENT, "Received UNSUBACK.\n\n" );
+                break;
+
+            case MQTT_PACKET_TYPE_PINGRESP:
+
+                /* Nothing to be done from application as library handles
+                 * PINGRESP. */
+            	DBG_WRN(AWS_MQTT_CLIENT, "PINGRESP should not be handled by the application "
+                           "callback when using MQTT_ProcessLoop.\n\n" );
+                break;
+
+            case MQTT_PACKET_TYPE_PUBACK:
+            	DBG_LOG(AWS_MQTT_CLIENT, "PUBACK received for packet id %u.\n\n",
+                           pDeserializedInfo->packetIdentifier );
+//                sem_post( &ackSemaphore );
+                break;
+
+            /* Any other packet type is invalid. */
+            default:
+            	DBG_ERR(AWS_MQTT_CLIENT, "Unknown packet type received:(%02x).\n\n",
+                            pPacketInfo->type );
+        }
+    }
+}
+
 static void eventCallback( MQTTContext_t * pMqttContext,
                            MQTTPacketInfo_t * pPacketInfo,
                            MQTTDeserializedInfo_t * pDeserializedInfo )
@@ -1602,7 +1661,7 @@ static int initializeMqtt( MQTTContext_t * pMqttContext,
     mqttStatus = MQTT_Init( pMqttContext,
                             &transport,
 							xTaskGetTickCount,//getTimeFunction,
-                            eventCallback,
+							mqttEventCallback,//eventCallback,
                             &networkBuffer );
 
     if( mqttStatus != MQTTSuccess )
@@ -1861,11 +1920,15 @@ static MQTTStatus_t processLoopWithTimeout( MQTTContext_t * pMqttContext,
 //  .priority = AWS_MQTT_TASK_PRIORITY,
 //};
 
-
+void mqtt_start(void);
 //static void aws_iot_mqtt_task(void *param)
 void aws_iot_demo_main(void)
 {
    int returnStatus = EXIT_SUCCESS;
+   
+   mqtt_start();
+
+#if OLD_MQTT   
    MQTTContext_t mqttContext = { 0 };
    NetworkContext_t xNetworkContext = { 0 };
    bool clientSessionPresent = false;
@@ -1946,6 +2009,7 @@ void aws_iot_demo_main(void)
    {
    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to initializeMqtt() ");
    }
+#endif //OLD_MQTT   
 }
 
 
@@ -2171,5 +2235,720 @@ bool mqtt_publish_message(char * topic_name, uint16_t topic_len, char * data, ui
 
 //  return true;
 //}
+
+
+
+/**
+ * @brief Maximum number or retries to publish a message in case of failures.
+ */
+#define MQTT_PUBLISH_RETRY_MAX_ATTEMPS      ( 3U )
+/**
+ * @brief Keep a flag for indicating if the MQTT connection is alive.
+ */
+static bool mqttInited = false;
+/**
+ * @brief Network connection context used in this demo.
+ */
+static NetworkContext_t networkContext;
+/**
+ * @brief MQTT connection context used in this demo.
+ */
+static MQTTContext_t mqttContext;
+/**
+ * @brief Keep a flag for indicating if the MQTT connection is alive.
+ */
+static bool mqttSessionEstablished = false;
+
+SemaphoreHandle_t mqtt_sem;
+
+bool mqtt_permission_init(void)
+{
+  bool status = false;
+
+  mqtt_sem = xSemaphoreCreateMutex();
+  if( mqtt_sem != NULL )
+  {
+    status = true;
+  }
+  return status;
+}
+
+bool mqtt_permission_take(void)
+{
+  bool status = false;
+  if (NULL != mqtt_sem)
+  {
+    if (xSemaphoreTake( mqtt_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    {
+      status = true;
+    }
+    else
+    {
+      status = false;
+    }
+  }
+
+  return status;
+}
+
+void mqtt_permission_release(void)
+{
+  if (NULL != mqtt_sem)
+  {
+    xSemaphoreGive( mqtt_sem );
+  }
+}
+
+
+
+static int establish_mqtt_session( MQTTContext_t * pMqttContext )
+{
+    int returnStatus = EXIT_SUCCESS;
+    MQTTStatus_t mqttStatus = MQTTBadParameter;
+    MQTTConnectInfo_t connectInfo = { 0 };
+
+    bool sessionPresent = false;
+
+    if( pMqttContext == NULL )
+    {
+    	return -1;
+    }
+
+    /* Establish MQTT session by sending a CONNECT packet. */
+
+    /* If #createCleanSession is true, start with a clean session
+     * i.e. direct the MQTT broker to discard any previous session data.
+     * If #createCleanSession is false, directs the broker to attempt to
+     * reestablish a session which was already present. */
+    connectInfo.cleanSession = true;
+
+    /* The client identifier is used to uniquely identify this MQTT client to
+     * the MQTT broker. In a production device the identifier can be something
+     * unique, such as a device serial number. */
+    connectInfo.pClientIdentifier = CLIENT_IDENTIFIER;
+    connectInfo.clientIdentifierLength = CLIENT_IDENTIFIER_LENGTH;
+
+    /* The maximum time interval in seconds which is allowed to elapse
+     * between two Control Packets.
+     * It is the responsibility of the Client to ensure that the interval between
+     * Control Packets being sent does not exceed the this Keep Alive value. In the
+     * absence of sending any other Control Packets, the Client MUST send a
+     * PINGREQ Packet. */
+    connectInfo.keepAliveSeconds = MQTT_KEEP_ALIVE_INTERVAL_SECONDS;
+
+    /* Use the username and password for authentication, if they are defined.
+     * Refer to the AWS IoT documentation below for details regarding client
+     * authentication with a username and password.
+     * https://docs.aws.amazon.com/iot/latest/developerguide/custom-authentication.html
+     * An authorizer setup needs to be done, as mentioned in the above link, to use
+     * username/password based client authentication.
+     *
+     * The username field is populated with voluntary metrics to AWS IoT.
+     * The metrics collected by AWS IoT are the operating system, the operating
+     * system's version, the hardware platform, and the MQTT Client library
+     * information. These metrics help AWS IoT improve security and provide
+     * better technical support.
+     *
+     * If client authentication is based on username/password in AWS IoT,
+     * the metrics string is appended to the username to support both client
+     * authentication and metrics collection. */
+    #ifdef CLIENT_USERNAME
+        connectInfo.pUserName = CLIENT_USERNAME_WITH_METRICS;
+        connectInfo.userNameLength = strlen( CLIENT_USERNAME_WITH_METRICS );
+        connectInfo.pPassword = CLIENT_PASSWORD;
+        connectInfo.passwordLength = strlen( CLIENT_PASSWORD );
+    #else
+        connectInfo.pUserName = METRICS_STRING;
+        connectInfo.userNameLength = METRICS_STRING_LENGTH;
+        /* Password for authentication is not used. */
+        connectInfo.pPassword = NULL;
+        connectInfo.passwordLength = 0U;
+    #endif /* ifdef CLIENT_USERNAME */
+
+    if( mqtt_permission_take() == true )
+    {
+        /* Send MQTT CONNECT packet to broker. */
+        mqttStatus = MQTT_Connect( pMqttContext, &connectInfo, NULL, CONNACK_RECV_TIMEOUT_MS, &sessionPresent );
+
+        mqtt_permission_release();
+    }
+    else
+    {
+    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mutex for executing MQTT_Connect");
+    }
+
+    if( mqttStatus != MQTTSuccess )
+    {
+        returnStatus = EXIT_FAILURE;
+        DBG_ERR(AWS_MQTT_CLIENT, "Connection with MQTT broker failed.");
+    }
+    else
+    {
+    	DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection successfully established with broker.");
+    }
+
+    return returnStatus;
+}
+
+static int connect_to_server_with_backoff_retries( NetworkContext_t * pNetworkContext )
+{
+    int returnStatus = EXIT_SUCCESS;
+    BackoffAlgorithmStatus_t backoffAlgStatus = BackoffAlgorithmSuccess;
+    TlsTransportStatus_t tlsStatus = TLS_TRANSPORT_SUCCESS;
+    BackoffAlgorithmContext_t reconnectParams;
+    pNetworkContext->pcHostname = AWS_IOT_ENDPOINT;
+    pNetworkContext->xPort = AWS_MQTT_PORT;
+    pNetworkContext->pxTls = NULL;
+    pNetworkContext->xTlsContextSemaphore = xSemaphoreCreateMutexStatic(&xTlsContextSemaphoreBuffer);
+
+    pNetworkContext->disableSni = 0;
+    uint16_t nextRetryBackOff;
+
+    /* Initialize credentials for establishing TLS session. */
+    pNetworkContext->pcServerRootCA = root_cert;
+    pNetworkContext->pcServerRootCASize = size_root_cert;
+	pNetworkContext->pcClientCert = client_cert;
+	pNetworkContext->pcClientCertSize = size_client_cert;
+	pNetworkContext->pcClientKey = client_private_key;
+	pNetworkContext->pcClientKeySize = size_client_private_key;
+
+    /* AWS IoT requires devices to send the Server Name Indication (SNI)
+     * extension to the Transport Layer Security (TLS) protocol and provide
+     * the complete endpoint address in the host_name field. Details about
+     * SNI for AWS IoT can be found in the link below.
+     * https://docs.aws.amazon.com/iot/latest/developerguide/transport-security.html */
+
+    if( AWS_MQTT_PORT == 443 )
+    {
+        /* Pass the ALPN protocol name depending on the port being used.
+         * Please see more details about the ALPN protocol for the AWS IoT MQTT
+         * endpoint in the link below.
+         * https://aws.amazon.com/blogs/iot/mqtt-with-tls-client-authentication-on-port-443-why-it-is-useful-and-how-it-works/
+         *
+         * For username and password based authentication in AWS IoT,
+         * #AWS_IOT_PASSWORD_ALPN is used. More details can be found in the
+         * link below.
+         * https://docs.aws.amazon.com/iot/latest/developerguide/custom-authentication.html
+         */
+
+        static const char * pcAlpnProtocols[] = { NULL, NULL };
+
+        #ifdef CLIENT_USERNAME
+            pcAlpnProtocols[0] = AWS_IOT_PASSWORD_ALPN;
+        #else
+            pcAlpnProtocols[0] = AWS_IOT_MQTT_ALPN;
+        #endif
+
+        pNetworkContext->pAlpnProtos = pcAlpnProtocols;
+    } else {
+        pNetworkContext->pAlpnProtos = NULL;
+    }
+
+    /* Initialize reconnect attempts and interval */
+    BackoffAlgorithm_InitializeParams( &reconnectParams,
+                                       CONNECTION_RETRY_BACKOFF_BASE_MS,
+                                       CONNECTION_RETRY_MAX_BACKOFF_DELAY_MS,
+                                       CONNECTION_RETRY_MAX_ATTEMPTS );
+
+    /* Attempt to connect to MQTT broker. If connection fails, retry after
+     * a timeout. Timeout value will exponentially increase until maximum
+     * attempts are reached.
+     */
+    do
+    {
+        /* Establish a TLS session with the MQTT broker. This example connects
+         * to the MQTT broker as specified in AWS_IOT_ENDPOINT and AWS_MQTT_PORT
+         * at the demo config header. */
+        LogInfo( ( "Establishing a TLS session to %.*s:%d.",
+                   AWS_IOT_ENDPOINT_LENGTH,
+                   AWS_IOT_ENDPOINT,
+                   AWS_MQTT_PORT ) );
+        tlsStatus = xTlsConnect ( pNetworkContext );
+        if( tlsStatus != TLS_TRANSPORT_SUCCESS )
+        {
+            /* Generate a random number and get back-off value (in milliseconds) for the next connection retry. */
+            backoffAlgStatus = BackoffAlgorithm_GetNextBackoff( &reconnectParams, generateRandomNumber(), &nextRetryBackOff );
+
+            if( backoffAlgStatus == BackoffAlgorithmRetriesExhausted )
+            {
+                LogError( ( "Connection to the broker failed, all attempts exhausted." ) );
+                returnStatus = EXIT_FAILURE;
+            }
+            else if( backoffAlgStatus == BackoffAlgorithmSuccess )
+            {
+                LogWarn( ( "Connection to the broker failed. Retrying connection "
+                           "after %hu ms backoff.",
+                           ( unsigned short ) nextRetryBackOff ) );
+                //Clock_SleepMs( nextRetryBackOff );
+                vTaskDelay( nextRetryBackOff/portTICK_PERIOD_MS );
+            }
+        }
+    } while( ( tlsStatus != TLS_TRANSPORT_SUCCESS ) && ( backoffAlgStatus == BackoffAlgorithmSuccess ) );
+
+    return returnStatus;
+}
+
+static void disconnect( void )
+{
+    /* Disconnect from broker. */
+	DBG_LOG(AWS_MQTT_CLIENT, "Disconnecting the MQTT connection with %s.", AWS_IOT_ENDPOINT );
+
+    if( mqttSessionEstablished == true )
+    {
+        if( mqtt_permission_take() == true )
+        {
+            /* Disconnect MQTT session. */
+            MQTT_Disconnect( &mqttContext );
+
+            /* Clear the mqtt session flag. */
+            mqttSessionEstablished = false;
+
+            mqtt_permission_release();
+        }
+        else
+        {
+        	DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mutex to execute MQTT_Disconnect");
+        }
+    }
+    else
+    {
+    	DBG_ERR(AWS_MQTT_CLIENT, "MQTT already disconnected." );
+    }
+
+    /* End TLS session, then close TCP connection. */
+    ( void ) xTlsDisconnect( &networkContext );
+}
+
+static int establishConnection( void )
+{
+    int returnStatus = EXIT_FAILURE;
+
+    /* Attempt to connect to the MQTT broker. If connection fails, retry after
+     * a timeout. Timeout value will be exponentially increased till the maximum
+     * attempts are reached or maximum timeout value is reached. The function
+     * returns EXIT_FAILURE if the TCP connection cannot be established to
+     * broker after configured number of attempts. */
+    returnStatus = connect_to_server_with_backoff_retries( &networkContext );
+
+    if( returnStatus != EXIT_SUCCESS )
+    {
+        /* Log error to indicate connection failure. */
+    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to connect to MQTT broker %.*s.",
+                    AWS_IOT_ENDPOINT_LENGTH,
+                    AWS_IOT_ENDPOINT );
+    }
+    else
+    {
+        /* Establish MQTT session on top of TCP+TLS connection. */
+    	DBG_LOG(AWS_MQTT_CLIENT, "Creating an MQTT connection to %.*s.",
+                   AWS_IOT_ENDPOINT_LENGTH,
+                   AWS_IOT_ENDPOINT );
+
+        /* Sends an MQTT Connect packet using the established TLS session,
+         * then waits for connection acknowledgment (CONNACK) packet. */
+        returnStatus = establish_mqtt_session( &mqttContext );
+
+        if( returnStatus != EXIT_SUCCESS )
+        {
+        	DBG_ERR(AWS_MQTT_CLIENT, "Failed creating an MQTT connection to %.*s.",
+                        AWS_IOT_ENDPOINT_LENGTH,
+                        AWS_IOT_ENDPOINT );
+        }
+        else
+        {
+        	DBG_LOG(AWS_MQTT_CLIENT, "Success creating MQTT connection to %.*s.",
+                        AWS_IOT_ENDPOINT_LENGTH,
+                        AWS_IOT_ENDPOINT );
+
+            mqttSessionEstablished = true;
+        }
+    }
+
+    return returnStatus;
+}
+
+typedef enum MqttStatus
+{
+    MqttSuccess = 0,          /*!< @brief OTA MQTT interface success. */
+    MqttPublishFailed = 0xa0, /*!< @brief Attempt to publish a MQTT message failed. */
+    MqttSubscribeFailed,      /*!< @brief Failed to subscribe to a topic. */
+    MqttUnsubscribeFailed     /*!< @brief Failed to unsubscribe from a topic. */
+} MqttStatus_t;
+
+
+//typedef enum Event
+//{
+//    AgentEventStart = 0,           /*!< @brief Start the OTA state machine */
+//    AgentEventStartSelfTest,       /*!< @brief Event to trigger self test. */
+//    AgentEventRequestJobDocument,  /*!< @brief Event for requesting job document. */
+//    AgentEventReceivedJobDocument, /*!< @brief Event when job document is received. */
+//    AgentEventCreateFile,          /*!< @brief Event to create a file. */
+//    AgentEventRequestFileBlock,    /*!< @brief Event to request file blocks. */
+//    AgentEventReceivedFileBlock,   /*!< @brief Event to trigger when file block is received. */
+//    AgentEventRequestTimer,        /*!< @brief Event to request event timer. */
+//    AgentEventCloseFile,           /*!< @brief Event to trigger closing file. */
+//    AgentEventSuspend,             /*!< @brief Event to suspend ota task */
+//    AgentEventResume,              /*!< @brief Event to resume suspended task */
+//    AgentEventUserAbort,           /*!< @brief Event triggered by user to stop agent. */
+//    AgentEventShutdown,            /*!< @brief Event to trigger ota shutdown */
+//    AgentEventMax                  /*!< @brief Last event specifier */
+//} Event_t;
+
+/**
+ * @ingroup ota_private_struct_types
+ * @brief  The OTA Agent event and data structures.
+ */
+
+//typedef struct EventData
+//{
+//    uint8_t data[ 2048 ]; /*!< Buffer for storing event information. */
+//    uint32_t dataLength;                 /*!< Total space required for the event. */
+//    bool bufferUsed;                     /*!< Flag set when buffer is used otherwise cleared. */
+//} EventData_t;
+
+/**
+ * @ingroup ota_private_struct_types
+ * @brief Stores information about the event message.
+ *
+ */
+//typedef struct OtaEventMsg
+//{
+//    EventData_t * pEventData; /*!< Event status message. */
+//    Event_t eventId;          /*!< Identifier for the event. */
+//} EventMsg_t;
+
+static void mqttDataCallback( MQTTContext_t * pContext,
+                              MQTTPublishInfo_t * pPublishInfo )
+{
+//EventData_t * pData;
+//EventMsg_t eventMsg = { 0 };
+
+    assert( pPublishInfo != NULL );
+    assert( pContext != NULL );
+
+    ( void ) pContext;
+
+    DBG_LOG(AWS_MQTT_CLIENT, "Received message callback, size = %d.\n\n"
+    						 "Received message callback, data = %s.\n\n",
+							 pPublishInfo->payloadLength,
+							 pPublishInfo->pPayload);
+
+//    pData = EventBufferGet();
+
+//    if( pData != NULL )
+//    {
+//        memcpy( pData->data, pPublishInfo->pPayload, pPublishInfo->payloadLength );
+//        pData->dataLength = pPublishInfo->payloadLength;
+//        eventMsg.eventId = AgentEventReceivedFileBlock;
+//        eventMsg.pEventData = pData;
+//
+//        /* Send job document received event. */
+//        //OTA_SignalEvent( &eventMsg );
+//    }
+//    else
+//    {
+//    	DBG_ERR(AWS_MQTT_CLIENT, "No OTA data buffers available." );
+//    }
+}
+
+
+static void registerSubscriptionManagerCallback( const char * pTopicFilter,
+                                                 uint16_t topicFilterLength )
+{
+    bool isMatch = false;
+    MQTTStatus_t mqttStatus = MQTTSuccess;
+    SubscriptionManagerStatus_t subscriptionStatus = SUBSCRIPTION_MANAGER_SUCCESS;
+
+    uint16_t index = 0U;
+
+    /* For suppressing compiler-warning: unused variable. */
+    ( void ) mqttStatus;
+
+    /* Lookup table for message string. */
+    static const char * const pWildCardTopicFilters[] = {"device_test_1/example/topic"};
+
+    /* Match the input topic filter against the wild-card pattern of topics filters
+    * relevant for the Update service to determine the type of topic filter. */
+    for( ; index < 1; index++ )
+    {
+        mqttStatus = MQTT_MatchTopic( pTopicFilter,
+                                      topicFilterLength,
+                                      pWildCardTopicFilters[ index ],
+                                      strlen( pWildCardTopicFilters[ index ] ),
+                                      &isMatch );
+    	mqttStatus = MQTTSuccess;
+
+        assert( mqttStatus == MQTTSuccess );
+
+        if( isMatch )
+        {
+            /* Register callback to subscription manager. */
+            subscriptionStatus = SubscriptionManager_RegisterCallback( pWildCardTopicFilters[ index ],
+                                                                       strlen( pWildCardTopicFilters[ index ] ),
+																	   mqttDataCallback );
+
+            if( subscriptionStatus != SUBSCRIPTION_MANAGER_SUCCESS )
+            {
+            	DBG_WRN(AWS_MQTT_CLIENT, "Failed to register a callback to subscription manager with error = %d.",
+                           subscriptionStatus );
+            }
+
+            break;
+        }
+    }
+}
+
+
+static MqttStatus_t mqttPublish( const char * const pacTopic,
+                                    uint16_t topicLen,
+                                    const char * pMsg,
+                                    uint32_t msgSize,
+                                    uint8_t qos )
+{
+    MqttStatus_t ret = MqttSuccess;
+
+    MQTTStatus_t mqttStatus = MQTTBadParameter;
+    MQTTPublishInfo_t publishInfo = { 0 };
+    MQTTContext_t * pMqttContext = &mqttContext;
+    BackoffAlgorithmStatus_t backoffAlgStatus = BackoffAlgorithmSuccess;
+    BackoffAlgorithmContext_t reconnectParams;
+    uint16_t nextRetryBackOff;
+
+
+    /* Initialize reconnect attempts and interval */
+    BackoffAlgorithm_InitializeParams( &reconnectParams,
+                                       CONNECTION_RETRY_BACKOFF_BASE_MS,
+                                       CONNECTION_RETRY_MAX_BACKOFF_DELAY_MS,
+                                       MQTT_PUBLISH_RETRY_MAX_ATTEMPS );
+
+    /* Set the required publish parameters. */
+    publishInfo.pTopicName = pacTopic;
+    publishInfo.topicNameLength = topicLen;
+    publishInfo.qos = qos;
+    publishInfo.pPayload = pMsg;
+    publishInfo.payloadLength = msgSize;
+
+    if( mqtt_permission_take() == true )
+    {
+        do
+        {
+            mqttStatus = MQTT_Publish( pMqttContext,
+                                       &publishInfo,
+                                       MQTT_GetPacketId( pMqttContext ) );
+
+            if( qos == 1 )
+            {
+                /* Loop to receive packet from transport interface. */
+                mqttStatus = MQTT_ReceiveLoop( &mqttContext );
+            }
+
+            if( mqttStatus != MQTTSuccess )
+            {
+                /* Generate a random number and get back-off value (in milliseconds) for the next connection retry. */
+                backoffAlgStatus = BackoffAlgorithm_GetNextBackoff( &reconnectParams, generateRandomNumber(), &nextRetryBackOff );
+
+                if( backoffAlgStatus == BackoffAlgorithmRetriesExhausted )
+                {
+                	DBG_ERR(AWS_MQTT_CLIENT,"Publish failed, all attempts exhausted." );
+                }
+                else if( backoffAlgStatus == BackoffAlgorithmSuccess )
+                {
+                	DBG_WRN(AWS_MQTT_CLIENT,"Publish failed. Retrying connection "
+                               "after %hu ms backoff.",
+                               ( unsigned short ) nextRetryBackOff );
+                    vTaskDelay( nextRetryBackOff/portTICK_PERIOD_MS );
+                }
+            }
+        } while( ( mqttStatus != MQTTSuccess ) && ( backoffAlgStatus == BackoffAlgorithmSuccess ) );
+
+        mqtt_permission_release();
+    }
+    else
+    {
+    	DBG_ERR(AWS_MQTT_CLIENT,"Failed to acquire mqtt mutex for executing MQTT_Publish"
+                    ",errno=%s",
+                    strerror( errno ));
+    }
+
+    if( mqttStatus != MQTTSuccess )
+    {
+    	DBG_ERR(AWS_MQTT_CLIENT,"Failed to send PUBLISH packet to broker with error = %u.", mqttStatus );
+
+        ret = MqttPublishFailed;
+    }
+    else
+    {
+    	DBG_LOG(AWS_MQTT_CLIENT, "Sent PUBLISH packet to broker %.*s to broker.\n\n",
+                   topicLen,
+                   pacTopic );
+    }
+
+    return ret;
+}
+
+static MqttStatus_t mqttSubscribe( const char * pTopicFilter,
+                                      uint16_t topicFilterLength,
+                                      uint8_t qos )
+{
+    MqttStatus_t otaRet = MqttSuccess;
+
+    MQTTStatus_t mqttStatus = MQTTBadParameter;
+    MQTTContext_t * pMqttContext = &mqttContext;
+    MQTTSubscribeInfo_t pSubscriptionList[ 1 ];
+
+    assert( pMqttContext != NULL );
+    assert( pTopicFilter != NULL );
+    assert( topicFilterLength > 0 );
+
+    ( void ) qos;
+
+    /* Start with everything at 0. */
+    ( void ) memset( ( void * ) pSubscriptionList, 0x00, sizeof( pSubscriptionList ) );
+
+    /* Set the topic and topic length. */
+    pSubscriptionList[ 0 ].pTopicFilter = pTopicFilter;
+    pSubscriptionList[ 0 ].topicFilterLength = topicFilterLength;
+
+    if( mqtt_permission_take() == true )
+    {
+        /* Send SUBSCRIBE packet. */
+        mqttStatus = MQTT_Subscribe( pMqttContext,
+                                     pSubscriptionList,
+                                     sizeof( pSubscriptionList ) / sizeof( MQTTSubscribeInfo_t ),
+                                     MQTT_GetPacketId( pMqttContext ) );
+
+        mqtt_permission_release();
+    }
+    else
+    {
+    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mqtt mutex for executing MQTT_Subscribe"
+                    ",errno=%s",
+                    strerror( errno ) );
+    }
+
+    if( mqttStatus != MQTTSuccess )
+    {
+    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to send SUBSCRIBE packet to broker with error = %u.",
+                    mqttStatus );
+
+        otaRet = MqttSubscribeFailed;
+    }
+    else
+    {
+    	DBG_LOG(AWS_MQTT_CLIENT,  "SUBSCRIBE topic %.*s to broker.\n\n",
+                   topicFilterLength,
+                   pTopicFilter );
+
+        registerSubscriptionManagerCallback( pTopicFilter, topicFilterLength );
+    }
+
+    return otaRet;
+}
+
+
+void mqtt_start(void)
+{
+
+    int returnStatus = EXIT_SUCCESS;
+
+    static bool mqttMutexInitialized = false;
+
+    if(mqttMutexInitialized != true)
+    {
+    	if( mqtt_permission_init() == true)
+		{
+			mqttMutexInitialized = true;
+		}
+		else
+		{
+			DBG_ERR(AWS_MQTT_CLIENT, "Failed to initialize mutex for mqtt apis");
+			returnStatus = EXIT_FAILURE;
+		}
+    }
+
+    if((mqttInited != true) &&  (mqttMutexInitialized == true))
+    {
+		/* Initialize MQTT library. Initialization of the MQTT library needs to be
+		 * done only once in this demo. */
+		returnStatus = initializeMqtt( &mqttContext, &networkContext );
+    }
+
+    if( (mqttSessionEstablished != true) &&  (mqttMutexInitialized == true))
+    {
+        /* Connect to MQTT broker and create MQTT connection. */
+        if( EXIT_SUCCESS == establishConnection() )
+        {
+        	DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection is Success !");
+
+        	MqttStatus_t mqtt_status = mqttSubscribe( "device_test_1/example/topic", 27, 0);
+
+        	DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
+
+        	mqtt_status = mqttSubscribe( "device_test_1/example/topic1", 28, 0);
+
+        	DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
+        }
+        else
+        {
+        	DBG_ERR(AWS_MQTT_CLIENT, "MQTT connection is FAILED !");
+        }
+    }
+
+    if(( mqttSessionEstablished == true) &&  (mqttMutexInitialized == true))
+	{
+        MQTTStatus_t mqttStatus = MQTTBadParameter;
+
+//    	const char send_data[] = {"{\nmessage: DATA IS READY FOR TEST AWS MQTT CLIENT.\n}"};
+//    	uint32_t size_data_send = strlen(send_data);
+//
+//    	DBG_LOG(AWS_MQTT_CLIENT, "Publish message %s", send_data);
+//
+//    	MqttStatus_t mqtt_status = mqttPublish( "device_test_1/example/topic_get", 31, send_data, size_data_send, 0 );
+//
+//    	DBG_LOG(AWS_MQTT_CLIENT, "Get Publish status = %d", mqtt_status);
+
+
+        /* Acquire the mqtt mutex lock. */
+        if( mqtt_permission_take() == true )
+        {
+            /* Loop to receive packet from transport interface. */
+            mqttStatus = MQTT_ProcessLoop( &mqttContext );
+
+            mqtt_permission_release();
+        }
+        else
+        {
+        	DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mutex to execute process loop");
+        }
+
+		if( ( mqttStatus == MQTTSuccess ) || ( mqttStatus == MQTTNeedMoreBytes ) )
+		{
+			DBG_LOG(AWS_MQTT_CLIENT, "MQTT in progress");
+		}
+		else
+		{
+			DBG_ERR(AWS_MQTT_CLIENT, "MQTT ERROR get data");
+			disconnect();
+		}
+	}
+}
+
+
+void periodic_send_data(void)
+{
+	if(mqttSessionEstablished == true)
+	{
+		const char send_data[] = {"{\nmessage: DATA IS READY FOR TEST AWS MQTT CLIENT.\n}"};
+		uint32_t size_data_send = strlen(send_data);
+
+		DBG_LOG(AWS_MQTT_CLIENT, "Publish message %s", send_data);
+
+		MqttStatus_t mqtt_status = mqttPublish( "device_test_1/example/topic_get", 31, send_data, size_data_send, 0 );
+
+		DBG_LOG(AWS_MQTT_CLIENT, "Get Publish status = %d", mqtt_status);
+	}
+}
+
+
 
 /*-----------------------------------------------------------*/

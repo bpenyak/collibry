@@ -259,7 +259,16 @@ int mbedtls_net_recv( void *ctx, unsigned char *buf, size_t len )
       return MBEDTLS_ERR_SSL_WANT_READ;
     }
 /* USER CODE BEGIN 15 */
+    if((errno == EAGAIN) || (errno == EWOULDBLOCK))
+    {
+      //return MBEDTLS_ERR_SSL_TIMEOUT;
+      return 0; //data is empty
+    }
 
+    if(errno == ENOTCONN)
+    {
+      return MBEDTLS_ERR_NET_CONNECT_FAILED;
+    }
 /* USER CODE END 15 */
     return MBEDTLS_ERR_NET_RECV_FAILED;
   }

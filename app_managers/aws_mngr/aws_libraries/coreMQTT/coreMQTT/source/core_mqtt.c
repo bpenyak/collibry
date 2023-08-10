@@ -3064,8 +3064,8 @@ MQTTStatus_t MQTT_ProcessLoop( MQTTContext_t * pContext )
         pContext->controlPacketSent = false;
         status = receiveSingleIteration( pContext, true );
     }
-
     return status;
+
 }
 
 /*-----------------------------------------------------------*/
