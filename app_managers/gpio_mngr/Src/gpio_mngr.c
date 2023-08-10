@@ -375,7 +375,7 @@ static void input_pins_hndlr(void)
   }
 } 
 
-static prepared_out_pin(gpio_handler_data_t gpio_data)
+static set_output_pin(gpio_handler_data_t gpio_data)
 {
   uint32_t timestamp = 0;
 
@@ -458,7 +458,7 @@ static void gpio_mngr_task(void *arg)
           break;
 
         case GPIO_PIN_WORK_AS_OUTPUT:
-          prepared_out_pin(gpio_data);
+            set_output_pin(gpio_data);
           break;
 
         default:
