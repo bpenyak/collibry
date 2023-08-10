@@ -375,6 +375,68 @@ static void input_pins_hndlr(void)
   }
 } 
 
+static prepared_out_pin(gpio_handler_data_t gpio_data)
+{
+  uint32_t timestamp = 0;
+
+  if (gpio_hndlr_data[gpio_data.io_pin].PinState != gpio_data.PinState)
+  {
+    update_output_pin_state(gpio_data.io_pin, gpio_data.PinState);
+    gpio_mngr_update_data(gpio_data);
+
+    //TODO: set pin state in datarecord
+
+    if (gpio_data.gpio_bhwr != GPIO_BHWR_BY_TIME)
+    {
+      flash_set_gpio_settings(gpio_hndlr_data);
+    }
+    else
+    {
+      gpio_hndlr_data[gpio_data.io_pin].input_start_time = pdTICKS_TO_MS(xTaskGetTickCount());
+    }
+    
+    #ifdef GPIO_MNGR_LOG_ENABLE
+      DBG_WRN(GPIO_MODULE, "Set output pin %d state %d", gpio_data.io_pin, gpio_hndlr_data[gpio_data.io_pin].PinState);
+    #endif
+  }
+}
+
+static void output_pins_hndlr(void)
+{
+  GPIO_PinState pin_state = GPIO_PIN_RESET;
+  uint32_t timestamp = 0;
+
+  for (size_t i = GPIO_OUT_0; i <= GPIO_OUT_3; i++)
+  {
+    if (gpio_hndlr_data[i].gpio_bhwr == GPIO_BHWR_BY_TIME)
+    {
+      timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
+      if((gpio_hndlr_data[i].input_start_time + gpio_hndlr_data[i].timeout) < timestamp)
+      {
+        gpio_hndlr_data[i].input_start_time = timestamp;
+
+        if (gpio_hndlr_data[i].PinState == GPIO_PIN_SET)
+        {
+          gpio_hndlr_data[i].PinState = GPIO_PIN_RESET;
+        }
+        else if (gpio_hndlr_data[i].PinState == GPIO_PIN_RESET)
+        {
+          gpio_hndlr_data[i].PinState = GPIO_PIN_SET;
+        }
+        
+        gpio_hndlr_data[i].gpio_bhwr = GPIO_BHWR_PERMANENT;
+        update_output_pin_state(i, gpio_hndlr_data[i].PinState);
+        gpio_mngr_update_data(gpio_hndlr_data[i]);
+
+        #ifdef GPIO_MNGR_LOG_ENABLE
+          DBG_WRN(GPIO_MODULE, "Set output pin %d state %d by time", i, gpio_hndlr_data[i].PinState);
+        #endif
+        //TODO: set pin state in datarecord
+      }
+    }
+  }
+} 
+
 static void gpio_mngr_task(void *arg)
 {
   init_gpio_state_after_start(gpio_hndlr_data);
@@ -387,23 +449,17 @@ static void gpio_mngr_task(void *arg)
     {
       status = get_msg_from_gpio_queue(&gpio_data);
       if (RV_SUCCESS == status)
-      {
-        gpio_mngr_update_data(gpio_data);
-        
+      {     
         switch (gpio_data.pin_type)
         {
-        case GPIO_PIN_WORK_AS_OUTPUT:
-            if (gpio_data.gpio_bhwr != GPIO_BHWR_BY_TIME)
-            {
-              flash_set_gpio_settings(gpio_hndlr_data);
-            }
-            update_output_pin_state(gpio_data.io_pin, gpio_data.PinState);
-            
+        case GPIO_PIN_WORK_AS_INPUT:
+            gpio_mngr_update_data(gpio_data);
+            flash_set_gpio_settings(gpio_hndlr_data);
           break;
 
-        case GPIO_PIN_WORK_AS_INPUT:
-          flash_set_gpio_settings(gpio_hndlr_data);
-        break;
+        case GPIO_PIN_WORK_AS_OUTPUT:
+          prepared_out_pin(gpio_data);
+          break;
 
         default:
           break;
@@ -412,6 +468,7 @@ static void gpio_mngr_task(void *arg)
     }
 
     input_pins_hndlr();
+    output_pins_hndlr();
 
     osDelay(GPIO_MNGR_TASK_DELAY);
   }
