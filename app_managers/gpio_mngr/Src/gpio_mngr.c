@@ -143,6 +143,11 @@ RV_t init_gpio_mngr_setting_from_flash(void)
 
     memcpy(gpio_hndlr_data, temp_gpio_hndlr_data, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
 
+    for (size_t i = 0; i < GPIO_IO_MAX_VAL; i++)
+    {
+      gpio_hndlr_data[i].input_start_time = 0;
+    }
+    
   } while (0);
   
   return status;
@@ -606,7 +611,7 @@ static void adc_pins_hndlr(void)
 
 static void gpio_mngr_task(void *arg)
 {
-  flash_set_gpio_settings(gpio_hndlr_data);
+  //flash_set_gpio_settings(gpio_hndlr_data);
   init_gpio_state_after_start(gpio_hndlr_data);
 
   for (;;)
