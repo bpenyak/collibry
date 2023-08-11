@@ -536,35 +536,42 @@ static void gpio_queue_data_hndlr(void)
   }
 }
 
-static void get_val_from_adc(gpio_io_t adc_ch, uint32_t *adc_val)
+static void get_val_from_adc(gpio_io_t adc_ch, float *adc_val)
 {
+  float input_voltage = 0;
+  uint32_t adc_v = 0;
+
   switch (adc_ch)
   {
   case GPIO_ADC_0:
-    *adc_val = adc_results_dma[0];
+    adc_v = adc_results_dma[0];
     break;
 
   case GPIO_ADC_1:
-    *adc_val = adc_results_dma[1];
+    adc_v = adc_results_dma[1];
     break;
     
   case GPIO_ADC_2:
-    *adc_val = adc_results_dma[2];
+    adc_v = adc_results_dma[2];
     break;
 
   case GPIO_ADC_3:
-    *adc_val = adc_results_dma[3];
+    adc_v = adc_results_dma[3];
     break;  
 
   default:
     break;
   }
   
+  input_voltage = (float)((adc_v / (float)GPIO_MNGR_ADC_12B_MAX_VAL) * GPIO_MNGR_ADC_REF_VOLTAGE);
+  float r_koef = (float)(GPIO_MNGR_ADC_RES_LOW / (GPIO_MNGR_ADC_RES_LOW + GPIO_MNGR_ADC_RES_HIGHT));
+  *adc_val =  (float)(input_voltage / r_koef);
+
 }
 
 static void adc_pins_hndlr(void)
 {
-  uint32_t adc_v = 0;
+  float adc_v = 0;
   uint32_t timestamp = 0;
   
   for (size_t i = GPIO_ADC_0; i <= GPIO_ADC_3; i++)
@@ -579,7 +586,7 @@ static void adc_pins_hndlr(void)
           get_val_from_adc(i, &adc_v);
           gpio_hndlr_data[i].adc_val = adc_v;
           #ifdef GPIO_MNGR_LOG_ENABLE
-            DBG_WRN(GPIO_MODULE, "Get ADC pin %d state %d by time", i - (GPIO_IN_3 + 1), adc_v);
+            DBG_WRN(GPIO_MODULE, "Get ADC pin %d state %.2f by time", i - (GPIO_IN_3 + 1), adc_v);
           #endif
           //TODO: set pin val in datarecord
         }

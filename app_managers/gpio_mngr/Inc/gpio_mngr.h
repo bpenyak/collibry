@@ -28,6 +28,10 @@ extern "C" {
 #include "logs.h"
 #include "gpio.h"
 
+#define GPIO_MNGR_ADC_12B_MAX_VAL       0b111111111111
+#define GPIO_MNGR_ADC_REF_VOLTAGE       3.3
+#define GPIO_MNGR_ADC_RES_HIGHT         47000.0 // value in Ohm  
+#define GPIO_MNGR_ADC_RES_LOW           10000.0 // value in Ohm
 
 #define GPIO_MNGR_LOG_ENABLE            1
 #define GPIO_MNGR_TASK_SIZE             1024 * 4
