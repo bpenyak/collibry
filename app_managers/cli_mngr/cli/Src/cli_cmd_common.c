@@ -639,7 +639,7 @@ int cli_configure_adc_input(int argc, char **argv)
       if ((pin_number >= GPIO_ADC_0) && (pin_number <= GPIO_ADC_3))
       {
         gpio_mngr_adc_pin_get_val(pin_number, &adc_val);
-        cli_printf("State of ADC input pin %d is %.00f: \n", (gpio_io_t)atoi(argv[1]), adc_val);
+        cli_printf("State of ADC input pin %d is %.2f V: \n", (gpio_io_t)atoi(argv[1]), adc_val);
       }
       else
       {
