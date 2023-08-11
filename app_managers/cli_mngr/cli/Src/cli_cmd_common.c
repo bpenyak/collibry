@@ -580,7 +580,70 @@ int cli_configure_dig_input(int argc, char **argv)
       }
       else
       {
-        cli_printf("Pin number %d is wrong \n", pin_number);
+        cli_printf("Pin number %d is wrong \n", pin_number - (GPIO_OUT_3 + 1));
+        return -1;
+      }
+    }
+  }
+  else 
+  {
+    return -1;
+  }
+	return 0;
+}
+
+int cli_configure_adc_input(int argc, char **argv)
+{
+  RV_t status = RV_FAILURE;
+
+  if(!strcmp(argv[0], "SET"))
+  {
+    if(4 >= argc)
+    { 
+      gpio_handler_data_t gpio_data = {0};
+      gpio_data.pin_type = GPIO_PIN_WORK_AS_ADC;
+      gpio_data.timeout = 0;
+      gpio_data.input_start_time = 0;
+      gpio_data.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+      gpio_data.PinState = 0;
+
+      if(!strcmp(argv[2], "T"))
+      {
+        gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
+        gpio_data.timeout = strtol(argv[3], NULL, 10);
+      }
+      else
+      {
+        gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
+      }
+      
+      if (RV_SUCCESS == gpio_hndlr_data_adc_validator(gpio_data))
+      {
+        set_data_to_gpio_queue(gpio_data);
+      }
+      else
+      {
+        cli_printf("ADC data is wrong \n");
+        return -1;
+      }
+    }
+  } 
+  else if(!strcmp(argv[0], "GET"))
+  {
+    if(2 == argc) 
+    { //should be 2 parameters in cmd
+      float adc_val = 0.0;
+      gpio_io_t pin_number = 0;
+      pin_number = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+
+      if ((pin_number >= GPIO_ADC_0) && (pin_number <= GPIO_ADC_3))
+      {
+        gpio_mngr_adc_pin_get_val(pin_number, &adc_val);
+        cli_printf("State of ADC input pin %d is %.00f: \n", (gpio_io_t)atoi(argv[1]), adc_val);
+      }
+      else
+      {
+        cli_printf("Pin ADC number %d is wrong \n", pin_number - (GPIO_IN_3 + 1));
         return -1;
       }
     }

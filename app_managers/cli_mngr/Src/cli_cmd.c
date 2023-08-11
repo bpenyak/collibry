@@ -23,6 +23,7 @@ static const cli_cmd_t cmd[] =
   CLI_CMD_SET("DAD", cli_delete_all_flash, "Deleting all deta from flash memory"),
   CLI_CMD_SET("CDO", cli_configure_dig_output, "CDO <command> <output_ID> <state> <return_type> <timeout>"),
   CLI_CMD_SET("CDI", cli_configure_dig_input, "CDi <command> <input_ID> <return_type> <timeout>"),
+  CLI_CMD_SET("CAI", cli_configure_adc_input, "CAI <command> <input_ID> <return_type> <timeout>"),
 };
 
 /******************************************************************************/ 

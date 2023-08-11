@@ -3,6 +3,8 @@
 #include "qspi_mngr.h"
 
 #include "flash_common.h"
+#include "adc.h"
+#include "main.h"
 
 #define GPIO_MODULE     "GPIO"
 
@@ -16,7 +18,12 @@ static RV_t get_input_gpio_state(gpio_io_t gpio_pin, GPIO_PinState *PinState);
 static RV_t update_output_pin_state(gpio_io_t gpio_pin, GPIO_PinState PinState);
 
 static gpio_io_port_data_t gpio_port_data[GPIO_IO_MAX_VAL] = GPIO_PORT_DATA_INIT;
+
 static gpio_handler_data_t gpio_hndlr_data[GPIO_IO_MAX_VAL] = GPIO_HNDLR_DATA_INIT;
+
+volatile uint32_t adc_results_dma[4]; 
+const int adc_channel_count = sizeof (adc_results_dma) / sizeof adc_results_dma[0];
+volatile int adcConversionComplete = 0;
 
 // Definitions for gpio_data queue
 static osMessageQueueId_t gpio_data_queue_handle;
@@ -37,6 +44,8 @@ osMessageQueueId_t get_gpio_data_queue_hndlr(void)
 {
   return gpio_data_queue_handle;
 }
+
+ADC_HandleTypeDef hadc1;
 
 static RV_t flash_set_gpio_settings(gpio_handler_data_t *gpio_settings)
 {
@@ -64,7 +73,7 @@ static RV_t flash_get_gpio_settings(gpio_handler_data_t *gpio_settings)
   return status;
 }
 
-RV_t init_gpio_mngr_setting_fron_flash(void)
+RV_t init_gpio_mngr_setting_from_flash(void)
 {
   RV_t status = RV_FAILURE;
 
@@ -99,6 +108,24 @@ RV_t init_gpio_mngr_setting_fron_flash(void)
     for (size_t i = GPIO_IN_0; i <= GPIO_IN_3; i++)
     {
       status = gpio_hndlr_data_input_validator(temp_gpio_hndlr_data[i]);
+      if (RV_SUCCESS != status)
+      {
+        break;
+      }
+      else
+      {
+        status = RV_SUCCESS;
+      }
+    }
+
+    if (RV_SUCCESS != status)
+    {
+      break;
+    }
+
+    for (size_t i = GPIO_ADC_0; i <= GPIO_ADC_3; i++)
+    {
+      status = gpio_hndlr_data_adc_validator(temp_gpio_hndlr_data[i]);
       if (RV_SUCCESS != status)
       {
         break;
@@ -154,6 +181,11 @@ RV_t gpio_mngr_init(void)
       break;
     }
     is_init = true;
+
+
+    HAL_ADC_Start(&hadc1);
+    HAL_ADC_Start_DMA(&hadc1, adc_results_dma, adc_channel_count);
+    
 
     gpio_data_queue_handle = osMessageQueueNew(GPIO_MNGR_QUEUE_LEN, sizeof(gpio_handler_data_t), &gpio_data_queue_handle_attributes);
     if (NULL == gpio_data_queue_handle)
@@ -259,6 +291,38 @@ RV_t gpio_hndlr_data_output_validator(gpio_handler_data_t gpio_data)
   return status;
 }
 
+RV_t gpio_hndlr_data_adc_validator(gpio_handler_data_t gpio_data)
+{
+  RV_t status = RV_FAILURE;
+
+  do
+  {
+    if ((gpio_data.gpio_bhwr != GPIO_BHWR_BY_TIME))
+    {
+      break;
+    }
+    
+    if ((gpio_data.io_pin < GPIO_ADC_0) || (gpio_data.io_pin > GPIO_ADC_3))
+    {
+      break;
+    }
+    
+    if (gpio_data.pin_type != GPIO_PIN_WORK_AS_ADC)
+    {
+      break;
+    }
+    
+    if (gpio_data.timeout < GPIO_MNGR_MIN_ADC_TIMEOUT_MS)
+    {
+      break;
+    }
+
+    status = RV_SUCCESS;  
+  } while (0);
+
+  return status;
+}
+
 RV_t set_data_to_gpio_queue(gpio_handler_data_t gpio_data)
 {
   RV_t status = RV_FAILURE;
@@ -270,6 +334,11 @@ RV_t set_data_to_gpio_queue(gpio_handler_data_t gpio_data)
 void gpio_mngr_pin_get_state(gpio_io_t gpio_pin, GPIO_PinState *pin_state)
 {
   *pin_state = gpio_hndlr_data[gpio_pin].PinState;
+}
+
+void gpio_mngr_adc_pin_get_val(gpio_io_t gpio_pin, float *adc_v)
+{
+  *adc_v = gpio_hndlr_data[gpio_pin].adc_val;
 }
 
 static RV_t update_output_pin_state(gpio_io_t gpio_pin, GPIO_PinState PinState)
@@ -437,38 +506,109 @@ static void output_pins_hndlr(void)
   }
 } 
 
-static void gpio_mngr_task(void *arg)
+static void gpio_queue_data_hndlr(void)
 {
-  init_gpio_state_after_start(gpio_hndlr_data);
   gpio_handler_data_t gpio_data;
   RV_t status = RV_FAILURE;
+  
+  if (osMessageQueueGetCount(get_gpio_data_queue_hndlr()))
+  {
+    status = get_msg_from_gpio_queue(&gpio_data);
+    if (RV_SUCCESS == status)
+    {     
+      switch (gpio_data.pin_type)
+      {
+      case GPIO_PIN_WORK_AS_INPUT:
+          gpio_mngr_update_data(gpio_data);
+          flash_set_gpio_settings(gpio_hndlr_data);
+        break;
+      case GPIO_PIN_WORK_AS_OUTPUT:
+          set_output_pin(gpio_data);
+        break;
+      case GPIO_PIN_WORK_AS_ADC:
+          gpio_mngr_update_data(gpio_data);
+          flash_set_gpio_settings(gpio_hndlr_data);
+        break;
+      default:
+        break;
+      }
+    }
+  }
+}
+
+static void get_val_from_adc(gpio_io_t adc_ch, uint32_t *adc_val)
+{
+  switch (adc_ch)
+  {
+  case GPIO_ADC_0:
+    *adc_val = adc_results_dma[0];
+    break;
+
+  case GPIO_ADC_1:
+    *adc_val = adc_results_dma[1];
+    break;
+    
+  case GPIO_ADC_2:
+    *adc_val = adc_results_dma[2];
+    break;
+
+  case GPIO_ADC_3:
+    *adc_val = adc_results_dma[3];
+    break;  
+
+  default:
+    break;
+  }
+  
+}
+
+static void adc_pins_hndlr(void)
+{
+  uint32_t adc_v = 0;
+  uint32_t timestamp = 0;
+  
+  for (size_t i = GPIO_ADC_0; i <= GPIO_ADC_3; i++)
+  {
+    switch (gpio_hndlr_data[i].gpio_bhwr)
+    {
+    case GPIO_BHWR_BY_TIME:
+        timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
+        if((gpio_hndlr_data[i].input_start_time + gpio_hndlr_data[i].timeout) < timestamp)
+        {
+          gpio_hndlr_data[i].input_start_time = timestamp;
+          get_val_from_adc(i, &adc_v);
+          gpio_hndlr_data[i].adc_val = adc_v;
+          #ifdef GPIO_MNGR_LOG_ENABLE
+            DBG_WRN(GPIO_MODULE, "Get ADC pin %d state %d by time", i - (GPIO_IN_3 + 1), adc_v);
+          #endif
+          //TODO: set pin val in datarecord
+        }
+      break;
+
+    case GPIO_BHWR_BY_CHANGE:
+      // TODO:
+      break;
+
+    default:
+      break;
+    }
+  }
+
+  
+} 
+
+static void gpio_mngr_task(void *arg)
+{
+  flash_set_gpio_settings(gpio_hndlr_data);
+  init_gpio_state_after_start(gpio_hndlr_data);
 
   for (;;)
   {
-    if (osMessageQueueGetCount(get_gpio_data_queue_hndlr()))
-    {
-      status = get_msg_from_gpio_queue(&gpio_data);
-      if (RV_SUCCESS == status)
-      {     
-        switch (gpio_data.pin_type)
-        {
-        case GPIO_PIN_WORK_AS_INPUT:
-            gpio_mngr_update_data(gpio_data);
-            flash_set_gpio_settings(gpio_hndlr_data);
-          break;
 
-        case GPIO_PIN_WORK_AS_OUTPUT:
-            set_output_pin(gpio_data);
-          break;
-
-        default:
-          break;
-        }
-      }
-    }
-
+    gpio_queue_data_hndlr();
     input_pins_hndlr();
     output_pins_hndlr();
+    adc_pins_hndlr();
 
     osDelay(GPIO_MNGR_TASK_DELAY);
   }
