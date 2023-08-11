@@ -6,7 +6,7 @@
 
 
 
-#define TM_WEBSERVER_IP_LINK			      "colibri1.uat.link"
+#define TM_WEBSERVER_IP_LINK			"colibri1.uat.link"
 #define TM_WEBSERVER_IP                 "185.95.21.12" // not used for now, please enter correct link in TM_WEBSERVER_IP_LINK
 #define TM_WEBSERVER_PORT               8001
 #define TM_SIM_CARD_PIN_DEF             "5924"

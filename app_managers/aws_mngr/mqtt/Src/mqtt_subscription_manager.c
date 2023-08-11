@@ -29,12 +29,10 @@
 /* Standard includes. */
 #include <string.h>
 #include <assert.h>
+#include <aws_mqtt_mngr.h>
 
 #include "logs.h"
 /* Include demo config. */
-#include "demo_config.h"
-
-/* Include header for the subscription manager. */
 #include "mqtt_subscription_manager.h"
 
 #define MQTT_MNGR "MNGM"
@@ -163,7 +161,7 @@ SubscriptionManagerStatus_t SubscriptionManager_RegisterCallback( const char * p
 
         returnStatus = SUBSCRIPTION_MANAGER_SUCCESS;
 
-        DBG_ERR(MQTT_MNGR,"Added callback to registry: TopicFilter=%.*s",
+        DBG_LOG(MQTT_MNGR,"Added callback to registry: TopicFilter=%.*s",
                     topicFilterLength,
                     pTopicFilter );
     }
