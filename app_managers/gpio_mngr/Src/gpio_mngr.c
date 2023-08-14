@@ -5,6 +5,8 @@
 #include "flash_common.h"
 #include "adc.h"
 #include "main.h"
+#include "drs.h"
+#include "rtc.h"
 
 #define GPIO_MODULE     "GPIO"
 
@@ -16,6 +18,7 @@ static RV_t get_msg_from_gpio_queue(gpio_handler_data_t *msg_ptr);
 static void gpio_mngr_update_data(gpio_handler_data_t data);
 static RV_t get_input_gpio_state(gpio_io_t gpio_pin, GPIO_PinState *PinState);
 static RV_t update_output_pin_state(gpio_io_t gpio_pin, GPIO_PinState PinState);
+static RV_t set_gpio_data_to_datarecord(gpio_handler_data_t gpio_data);
 
 static gpio_io_port_data_t gpio_port_data[GPIO_IO_MAX_VAL] = GPIO_PORT_DATA_INIT;
 
@@ -147,7 +150,7 @@ RV_t init_gpio_mngr_setting_from_flash(void)
     {
       gpio_hndlr_data[i].input_start_time = 0;
     }
-    
+
   } while (0);
   
   return status;
@@ -422,10 +425,11 @@ static void input_pins_hndlr(void)
           gpio_hndlr_data[i].input_start_time = timestamp;
           get_input_gpio_state(i, &pin_state);
           gpio_hndlr_data[i].PinState = pin_state;
+          set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
+
           #ifdef GPIO_MNGR_LOG_ENABLE
             DBG_WRN(GPIO_MODULE, "Get input pin %d state %d by time", i - (GPIO_OUT_3 + 1), pin_state);
           #endif
-          //TODO: set pin state in datarecord
         }
       break;
 
@@ -435,10 +439,11 @@ static void input_pins_hndlr(void)
         if (gpio_hndlr_data[i].PinState != pin_state)
         {
           gpio_hndlr_data[i].PinState = pin_state;
+          set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
+
           #ifdef GPIO_MNGR_LOG_ENABLE
             DBG_WRN(GPIO_MODULE, "Get input pin %d state %d by change", i - (GPIO_OUT_3 + 1), pin_state);
           #endif
-          //TODO: set pin state in datarecord
         }
         
       break;
@@ -458,7 +463,7 @@ static set_output_pin(gpio_handler_data_t gpio_data)
     update_output_pin_state(gpio_data.io_pin, gpio_data.PinState);
     gpio_mngr_update_data(gpio_data);
 
-    //TODO: set pin state in datarecord
+    set_gpio_data_to_datarecord(gpio_hndlr_data[gpio_data.io_pin]);
 
     if (gpio_data.gpio_bhwr != GPIO_BHWR_BY_TIME)
     {
@@ -501,6 +506,7 @@ static void output_pins_hndlr(void)
         gpio_hndlr_data[i].gpio_bhwr = GPIO_BHWR_PERMANENT;
         update_output_pin_state(i, gpio_hndlr_data[i].PinState);
         gpio_mngr_update_data(gpio_hndlr_data[i]);
+        set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
 
         #ifdef GPIO_MNGR_LOG_ENABLE
           DBG_WRN(GPIO_MODULE, "Set output pin %d state %d by time", i, gpio_hndlr_data[i].PinState);
@@ -590,6 +596,8 @@ static void adc_pins_hndlr(void)
           gpio_hndlr_data[i].input_start_time = timestamp;
           get_val_from_adc(i, &adc_v);
           gpio_hndlr_data[i].adc_val = adc_v;
+          set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
+          
           #ifdef GPIO_MNGR_LOG_ENABLE
             DBG_WRN(GPIO_MODULE, "Get ADC pin %d state %.2f by time", i - (GPIO_IN_3 + 1), adc_v);
           #endif
@@ -608,6 +616,45 @@ static void adc_pins_hndlr(void)
 
   
 } 
+
+static RV_t set_gpio_data_to_datarecord(gpio_handler_data_t gpio_data)
+{
+  RV_t status = RV_FAILURE;
+  data_record_t datarecord = {0};
+
+  datarecord.timestamp = RTC_GetEpochTime();
+  datarecord.payload.gpio.gpio_bhwr = gpio_data.gpio_bhwr;
+  datarecord.payload.gpio.pin_type = gpio_data.pin_type;
+  datarecord.payload.gpio.timeout = gpio_data.timeout;
+
+  switch (gpio_data.pin_type)
+  {
+  case GPIO_PIN_WORK_AS_OUTPUT:
+  datarecord.record_type = DATA_REC_RD_TYPE_GPIO;
+      datarecord.payload.gpio.io_pin = gpio_data.io_pin;
+      datarecord.payload.gpio.PinState = gpio_data.PinState;
+    break;
+
+  case GPIO_PIN_WORK_AS_INPUT:
+    datarecord.record_type = DATA_REC_RD_TYPE_GPIO;
+    datarecord.payload.gpio.io_pin = gpio_data.io_pin - (GPIO_OUT_3 + 1);
+    datarecord.payload.gpio.PinState = gpio_data.PinState;
+    break;
+
+  case GPIO_PIN_WORK_AS_ADC:
+    datarecord.record_type = DATA_REC_RD_TYPE_ADC;
+    datarecord.payload.gpio.io_pin = gpio_data.io_pin - (GPIO_IN_3 + 1);
+    datarecord.payload.gpio.adc_val = gpio_data.adc_val;
+    break;  
+
+  default:
+    break;
+  }
+
+  status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, GPIO_DATA_QUEUE_MSG_PRIOR, GPIO_DATA_QUEUE_MSG_TIMEOUT);
+
+  return status;
+}
 
 static void gpio_mngr_task(void *arg)
 {

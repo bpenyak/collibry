@@ -144,11 +144,32 @@ do
                                                                                               (unsigned int)date.Year + SD_CARD_YEAR_BASE);                                                                                   
       break;
     case DATA_REC_RD_TYPE_GPIO:
-      /* code */
+      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
+      snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gpio=%d,%d,%d,%d,%d,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gpio.io_pin,
+                                                                                              data_record.payload.gpio.pin_type,
+                                                                                              data_record.payload.gpio.PinState,
+                                                                                              data_record.payload.gpio.gpio_bhwr,
+                                                                                              data_record.payload.gpio.timeout,
+                                                                                              (unsigned int)time.Hours,
+                                                                                              (unsigned int)time.Minutes,
+                                                                                              (unsigned int)time.Seconds,
+                                                                                              (unsigned int)date.Date,
+                                                                                              (unsigned int)date.Month,
+                                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE); 
       status = RV_SUCCESS; 
       break;    
     case DATA_REC_RD_TYPE_ADC:
-      /* code */
+      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
+      snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "adc=%d,%.3f,%d,%d,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gpio.io_pin,
+                                                                                              data_record.payload.gpio.adc_val,
+                                                                                              data_record.payload.gpio.gpio_bhwr,
+                                                                                              data_record.payload.gpio.timeout,
+                                                                                              (unsigned int)time.Hours,
+                                                                                              (unsigned int)time.Minutes,
+                                                                                              (unsigned int)time.Seconds,
+                                                                                              (unsigned int)date.Date,
+                                                                                              (unsigned int)date.Month,
+                                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE); 
       status = RV_SUCCESS; 
       break; 
     default: 

@@ -34,7 +34,7 @@ extern "C" {
 #define GPIO_MNGR_ADC_RES_LOW           10000.0 // value in Ohm
 
 #define GPIO_MNGR_LOG_ENABLE            1
-#define GPIO_MNGR_TASK_SIZE             1024 * 4
+#define GPIO_MNGR_TASK_SIZE             1024 * 6
 #define GPIO_MNGR_QUEUE_LEN             5
 #define GPIO_MNGR_TASK_DELAY            100
 #define GPIO_DATA_QUEUE_MSG_PRIOR       0
@@ -132,8 +132,8 @@ typedef struct
 
 typedef struct
 {
-  gpio_io_t       io_pin;
   gpio_work_t     pin_type;
+  gpio_io_t       io_pin;
   GPIO_PinState   PinState;
   gpio_behavior_t gpio_bhwr;
   uint32_t        timeout;
@@ -141,6 +141,15 @@ typedef struct
   float           adc_val;
 }gpio_handler_data_t;
 
+typedef struct
+{
+  gpio_io_t       io_pin;
+  gpio_work_t     pin_type;
+  GPIO_PinState   PinState;
+  gpio_behavior_t gpio_bhwr;
+  float           adc_val;
+  uint32_t        timeout;
+}gpio_data_t;
 
 void gpio_mngr_pin_get_state(gpio_io_t gpio_pin, GPIO_PinState *pin_state);
 void gpio_mngr_adc_pin_get_val(gpio_io_t gpio_pin, float *adc_v);
