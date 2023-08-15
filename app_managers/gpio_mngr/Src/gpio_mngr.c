@@ -412,7 +412,7 @@ static RV_t get_input_gpio_state(gpio_io_t gpio_pin, GPIO_PinState *PinState)
 static void input_pins_hndlr(void)
 {
   GPIO_PinState pin_state = GPIO_PIN_RESET;
-  uint32_t timestamp = 0;
+  uint64_t timestamp = 0;
 
   for (size_t i = GPIO_IN_0; i <= GPIO_IN_3; i++)
   {
@@ -456,8 +456,6 @@ static void input_pins_hndlr(void)
 
 static set_output_pin(gpio_handler_data_t gpio_data)
 {
-  uint32_t timestamp = 0;
-
   if (gpio_hndlr_data[gpio_data.io_pin].PinState != gpio_data.PinState)
   {
     update_output_pin_state(gpio_data.io_pin, gpio_data.PinState);
@@ -483,7 +481,7 @@ static set_output_pin(gpio_handler_data_t gpio_data)
 static void output_pins_hndlr(void)
 {
   GPIO_PinState pin_state = GPIO_PIN_RESET;
-  uint32_t timestamp = 0;
+  uint64_t timestamp = 0;
 
   for (size_t i = GPIO_OUT_0; i <= GPIO_OUT_3; i++)
   {
@@ -583,7 +581,7 @@ static void get_val_from_adc(gpio_io_t adc_ch, float *adc_val)
 static void adc_pins_hndlr(void)
 {
   float adc_v = 0;
-  uint32_t timestamp = 0;
+  uint64_t timestamp = 0;
   
   for (size_t i = GPIO_ADC_0; i <= GPIO_ADC_3; i++)
   {

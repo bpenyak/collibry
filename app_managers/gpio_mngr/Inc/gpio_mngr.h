@@ -137,7 +137,7 @@ typedef struct
   GPIO_PinState   PinState;
   gpio_behavior_t gpio_bhwr;
   uint32_t        timeout;
-  uint32_t        input_start_time;
+  uint64_t        input_start_time;
   float           adc_val;
 }gpio_handler_data_t;
 
