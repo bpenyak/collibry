@@ -283,11 +283,10 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
     }
     else if (DATA_REC_RD_TYPE_ADC == first_data_record.record_type)
     {
-        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "gpio=%d,%d,%.3f,%d,%d,td=0;\r\n", first_data_record.payload.gpio.io_pin,
-                                                                                        first_data_record.payload.gpio.pin_type,
-                                                                                        first_data_record.payload.gpio.adc_val,
-                                                                                        first_data_record.payload.gpio.gpio_bhwr,
-                                                                                        first_data_record.payload.gpio.timeout); 
+        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "adc=%d,%.3f,%d,%d,td=0;\r\n", first_data_record.payload.gpio.io_pin,
+                                                                                    first_data_record.payload.gpio.adc_val,
+                                                                                    first_data_record.payload.gpio.gpio_bhwr,
+                                                                                    first_data_record.payload.gpio.timeout); 
     }    
     strcat(buf, tmp_buf);
 
@@ -333,11 +332,11 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
         }
         else if (DATA_REC_RD_TYPE_ADC == next_data_record.record_type)
         {
-            snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "adc=%d,%.3f,%d,%d,td=%X;\r\n", next_data_record.payload.gpio.io_pin,
-                                                                                            next_data_record.payload.gpio.adc_val,
-                                                                                            next_data_record.payload.gpio.gpio_bhwr,
-                                                                                            next_data_record.payload.gpio.timeout,
-                                                                                            (unsigned int)(next_data_record.timestamp - first_data_record.timestamp)); 
+            snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "adc=%d,%.3f,%d,%d,td=%X;\r\n",next_data_record.payload.gpio.io_pin,
+                                                                                        next_data_record.payload.gpio.adc_val,
+                                                                                        next_data_record.payload.gpio.gpio_bhwr,
+                                                                                        next_data_record.payload.gpio.timeout,
+                                                                                        (unsigned int)(next_data_record.timestamp - first_data_record.timestamp)); 
         }        
         strcat(buf, tmp_buf);
     }

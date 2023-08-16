@@ -390,12 +390,6 @@ static RV_t update_output_pin_state(gpio_io_t gpio_pin, GPIO_PinState PinState)
   default:
     break;
   }
-
-  if (RV_SUCCESS == status)
-  {
-    //gpio_io_state[gpio_pin] = PinState;
-    //TODO: flash_set_pin_state();
-  }
   return status;
 }
 
@@ -509,7 +503,6 @@ static void output_pins_hndlr(void)
         #ifdef GPIO_MNGR_LOG_ENABLE
           DBG_WRN(GPIO_MODULE, "Set output pin %d state %d by time", i, gpio_hndlr_data[i].PinState);
         #endif
-        //TODO: set pin state in datarecord
       }
     }
   }
@@ -599,7 +592,6 @@ static void adc_pins_hndlr(void)
           #ifdef GPIO_MNGR_LOG_ENABLE
             DBG_WRN(GPIO_MODULE, "Get ADC pin %d state %.2f by time", i - (GPIO_IN_3 + 1), adc_v);
           #endif
-          //TODO: set pin val in datarecord
         }
       break;
 
