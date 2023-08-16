@@ -29,5 +29,8 @@
 #define SYS_EVT_LOST_CONNECTION_TO_AWS        "LOST_CONNECTION_TO_AWS"
 #define SYS_EVT_LOST_CONNECTION_TO_INTERNET   "LOST_CONNECTION_TO_INTERNET"
 
+#ifndef pdTICKS_TO_MS
+	#define pdTICKS_TO_MS( xTicks )   ( ( uint32_t ) ( xTicks ) * 1000 / configTICK_RATE_HZ )
+#endif
 
 #define PACKED __attribute__((packed, aligned(1)))

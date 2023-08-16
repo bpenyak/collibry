@@ -27,6 +27,7 @@ extern "C" {
 #include "lte_gps_control.h"
 #include "logs.h"
 #include "lte_gps_control.h"
+#include "gpio_mngr.h"
 
 #define DRS_QUEUE_LENGHT  250
 #define DRS_TEMP_DUMP_BUFFER_SIZE       100
@@ -82,6 +83,7 @@ typedef struct
     uint8_t        data[CAN_MAX_DATA_LEN];  
 } can_payload_t;
 
+
 typedef struct 
 {
     data_record_type_t record_type; // CAN or GPS or GPIO or ADC
@@ -89,7 +91,7 @@ typedef struct
     {
         can_payload_t    can;
         gps_parse_data_t gps;
-        //TODO: GPIO and ADC payloads
+        gpio_data_t      gpio;
         //All default values must be zero
     } payload;
     uint32_t timestamp;

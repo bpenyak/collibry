@@ -19,6 +19,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "cmsis_os.h"
+#include "adc.h"
 #include "dma.h"
 #include "fatfs.h"
 #include "i2c.h"
@@ -120,6 +121,7 @@ int main(void)
   MX_RNG_Init();
   /* Call PreOsInit function */
   MX_MBEDTLS_Init();
+  MX_ADC1_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
   qspi_mngr_init();
@@ -161,6 +163,8 @@ int main(void)
   DBG_LOG(MAIN_MODULE, "SIM code: %s",sim_code);
   
   sys_evt_mngr_init();
+
+  gpio_mngr_init();
   /* end test */
   /* USER CODE END 2 */
 

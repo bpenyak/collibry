@@ -174,6 +174,7 @@ static void data_record_task(void *arg)
             circular_buf_put(cbuf, new_data_record);
             // and send data to sd card queue for storing
             sd_card_data_record_handler(new_data_record);
+            
         }
 
         switch (drs_status.dump_state)
@@ -272,6 +273,21 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
                                                                                                 first_data_record.payload.gps.speed,
                                                                                                 first_data_record.payload.gps.course);
     }
+    else if (DATA_REC_RD_TYPE_GPIO == first_data_record.record_type)
+    {
+        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "gpio=%d,%d,%d,%d,%d,td=0;\r\n",first_data_record.payload.gpio.io_pin,
+                                                                                     first_data_record.payload.gpio.pin_type,
+                                                                                     first_data_record.payload.gpio.PinState,
+                                                                                     first_data_record.payload.gpio.gpio_bhwr,
+                                                                                     first_data_record.payload.gpio.timeout); 
+    }
+    else if (DATA_REC_RD_TYPE_ADC == first_data_record.record_type)
+    {
+        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "adc=%d,%.3f,%d,%d,td=0;\r\n", first_data_record.payload.gpio.io_pin,
+                                                                                    first_data_record.payload.gpio.adc_val,
+                                                                                    first_data_record.payload.gpio.gpio_bhwr,
+                                                                                    first_data_record.payload.gpio.timeout); 
+    }    
     strcat(buf, tmp_buf);
 
     for (uint32_t i = 0; i < (drs_status.max_records - 1); i++)
@@ -305,6 +321,23 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
                                                                                                      next_data_record.payload.gps.course,
                                                                                                      (unsigned int)(next_data_record.timestamp - first_data_record.timestamp));
         }
+        else if (DATA_REC_RD_TYPE_GPIO == next_data_record.record_type)
+        {
+            snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "gpio=%d,%d,%d,%d,%d,td=%X;\r\n",next_data_record.payload.gpio.io_pin,
+                                                                                          next_data_record.payload.gpio.pin_type,
+                                                                                          next_data_record.payload.gpio.PinState,
+                                                                                          next_data_record.payload.gpio.gpio_bhwr,
+                                                                                          next_data_record.payload.gpio.timeout,
+                                                                                          (unsigned int)(next_data_record.timestamp - first_data_record.timestamp)); 
+        }
+        else if (DATA_REC_RD_TYPE_ADC == next_data_record.record_type)
+        {
+            snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "adc=%d,%.3f,%d,%d,td=%X;\r\n",next_data_record.payload.gpio.io_pin,
+                                                                                        next_data_record.payload.gpio.adc_val,
+                                                                                        next_data_record.payload.gpio.gpio_bhwr,
+                                                                                        next_data_record.payload.gpio.timeout,
+                                                                                        (unsigned int)(next_data_record.timestamp - first_data_record.timestamp)); 
+        }        
         strcat(buf, tmp_buf);
     }
 

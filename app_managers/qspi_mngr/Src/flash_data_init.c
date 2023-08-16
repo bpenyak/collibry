@@ -14,4 +14,6 @@ void flash_data_init(void)
   init_gps_freq();
   init_internet_number();
   init_apn_address();
+  init_gpio_mngr_setting_from_flash();
+
 }
