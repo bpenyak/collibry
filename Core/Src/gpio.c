@@ -58,8 +58,8 @@ void MX_GPIO_Init(void)
   __HAL_RCC_GPIOH_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOJ, DIGITAL_OUTPUT_1_Pin|DIGITAL_OUTPUT_2_Pin|LTE_GPS_Power_Pin|LED3_Pin
-                          |DIGITAL_OUTPUT_0_Pin|LED1_Pin|LED2_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOJ, DIGITAL_OUTPUT_1_Pin|DIGITAL_OUTPUT_2_Pin|LTE_DTR_Pin|LTE_GPS_Power_Pin
+                          |LED3_Pin|DIGITAL_OUTPUT_0_Pin|LED1_Pin|LED2_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(DIGITAL_OUTPUT_3_GPIO_Port, DIGITAL_OUTPUT_3_Pin, GPIO_PIN_RESET);
@@ -67,8 +67,12 @@ void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(LED0_GPIO_Port, LED0_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_SET);
+  /*Configure GPIO pins : PJPin PJPin PJPin */
+  GPIO_InitStruct.Pin = DIGITAL_OUTPUT_1_Pin|DIGITAL_OUTPUT_2_Pin|DIGITAL_OUTPUT_0_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_MEDIUM;
+  HAL_GPIO_Init(GPIOJ, &GPIO_InitStruct);
 
   /*Configure GPIO pin : PtPin */
   GPIO_InitStruct.Pin = SD_CARD_PRESENT_Pin;
@@ -81,6 +85,25 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(EXPANDER_INT_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : PtPin */
+  GPIO_InitStruct.Pin = DIGITAL_OUTPUT_3_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_MEDIUM;
+  HAL_GPIO_Init(DIGITAL_OUTPUT_3_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : PKPin PKPin PKPin */
+  GPIO_InitStruct.Pin = DIGITAL_INPUT_0_Pin|DIGITAL_INPUT_1_Pin|DIGITAL_INPUT_2_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOK, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : PtPin */
+  GPIO_InitStruct.Pin = DIGITAL_INPUT_3_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(DIGITAL_INPUT_3_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : PtPin */
   GPIO_InitStruct.Pin = LED0_Pin;

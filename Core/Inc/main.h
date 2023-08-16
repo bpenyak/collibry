@@ -69,6 +69,8 @@ void Error_Handler(void);
 #define I2C1_SDA_GPIO_Port GPIOB
 #define QSPI_BK1_NCS_Pin GPIO_PIN_6
 #define QSPI_BK1_NCS_GPIO_Port GPIOB
+#define DIGITAL_OUTPUT_1_Pin GPIO_PIN_13
+#define DIGITAL_OUTPUT_1_GPIO_Port GPIOJ
 #define SD_CARD_PRESENT_Pin GPIO_PIN_12
 #define SD_CARD_PRESENT_GPIO_Port GPIOJ
 #define SD1_D3_Pin GPIO_PIN_11
@@ -77,6 +79,18 @@ void Error_Handler(void);
 #define SD1_D2_GPIO_Port GPIOC
 #define EXPANDER_INT_Pin GPIO_PIN_8
 #define EXPANDER_INT_GPIO_Port GPIOI
+#define DIGITAL_OUTPUT_3_Pin GPIO_PIN_6
+#define DIGITAL_OUTPUT_3_GPIO_Port GPIOK
+#define DIGITAL_INPUT_0_Pin GPIO_PIN_5
+#define DIGITAL_INPUT_0_GPIO_Port GPIOK
+#define DIGITAL_OUTPUT_2_Pin GPIO_PIN_14
+#define DIGITAL_OUTPUT_2_GPIO_Port GPIOJ
+#define DIGITAL_INPUT_1_Pin GPIO_PIN_4
+#define DIGITAL_INPUT_1_GPIO_Port GPIOK
+#define DIGITAL_INPUT_2_Pin GPIO_PIN_3
+#define DIGITAL_INPUT_2_GPIO_Port GPIOK
+#define DIGITAL_INPUT_3_Pin GPIO_PIN_15
+#define DIGITAL_INPUT_3_GPIO_Port GPIOJ
 #define SD1_CMD_Pin GPIO_PIN_2
 #define SD1_CMD_GPIO_Port GPIOD
 #define OSC32_IN_Pin GPIO_PIN_14
@@ -109,6 +123,8 @@ void Error_Handler(void);
 #define LTE_GPS_Power_GPIO_Port GPIOJ
 #define LED3_Pin GPIO_PIN_3
 #define LED3_GPIO_Port GPIOJ
+#define DIGITAL_OUTPUT_0_Pin GPIO_PIN_2
+#define DIGITAL_OUTPUT_0_GPIO_Port GPIOJ
 #define LED1_Pin GPIO_PIN_0
 #define LED1_GPIO_Port GPIOJ
 #define LED2_Pin GPIO_PIN_1

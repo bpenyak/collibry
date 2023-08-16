@@ -119,9 +119,9 @@ int main(void)
   MX_RTC_Init();
   MX_I2C1_Init();
   MX_RNG_Init();
+  MX_ADC1_Init();
   /* Call PreOsInit function */
   MX_MBEDTLS_Init();
-  MX_ADC1_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
   qspi_mngr_init();
