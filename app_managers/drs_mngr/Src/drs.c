@@ -5,12 +5,14 @@
 #include "device_cfg.h"
 #include  "qspi_mngr.h"
 #include "sd_card_mngr.h"
+#include "data_compressor.h"
+
 
 #define DRS_TASK_DELAY                  1
-#define DRS_CIRC_BUFFER_SIZE            500
-#define DRS_DUMP_BUFFER_SIZE            4096
+#define DRS_CIRC_BUFFER_SIZE            2000
+#define DRS_DUMP_BUFFER_SIZE            (4096 * 16)
 
-#define DRS_TEST_RECORDS_TO_DUMP_COUNT  50
+#define DRS_TEST_RECORDS_TO_DUMP_COUNT  1000
 
 #define DRS_MODULE    "DRSM"
 
@@ -27,12 +29,13 @@ osThreadId_t data_record_task_handle;
 /* Definitions for Task */
 const osThreadAttr_t data_record_task_attributes = {
     .name = "data_record_task",
-    .stack_size = 2048,
+    .stack_size = 1024 * 15,
     .priority = osPriorityNormal,
 };
 
 static drs_status_t drs_status; 
-static char dump_buffer[DRS_DUMP_BUFFER_SIZE];
+static char dump_buffer[DRS_DUMP_BUFFER_SIZE]; //TODO: increase to 
+__attribute__((section("sdram_block"))) char compr_buffer[DRS_DUMP_BUFFER_SIZE] = {'\0'};
 
 static void data_record_task(void *arg);
 
@@ -161,6 +164,10 @@ static void data_record_task(void *arg)
     DBG_LOG(DRS_MODULE, "Data Record task started!");
     static RV_t is_power_on = RV_FAILURE;
 
+    // cmp_test();
+    // lz4_test();
+    //miniz_test();
+
     for (;;)
     {
         if (RV_FAILURE == is_power_on)
@@ -186,15 +193,28 @@ static void data_record_task(void *arg)
                     DBG_LOG(DRS_MODULE, "Time to dump data records...");
 
                     drs_dump_prepare(dump_buffer, DRS_DUMP_BUFFER_SIZE);
+                    //lz4_compression(dump_buffer, compr_buffer, reg_buffer);
                     drs_status.dump_state = DRS_DATA_DUMP_READY;
 
-                    DBG_LOG(DRS_MODULE, "Dump buffer is ready -> %s", dump_buffer);
+                    //DBG_LOG(DRS_MODULE, "Dump buffer is ready -> %s", dump_buffer);
+                    DBG_CRT(DRS_MODULE, "Test dump buffer is ready");
                 }
             }
             break;
 
             case DRS_DATA_DUMP_READY:
             {
+                drs_status.dump_state = DRS_DATA_DUMP_SENT; // TODO: remove, TEMPORARY!!!
+
+                uint32_t compression_len = 0;
+                miniz_compres(dump_buffer, compr_buffer, &compression_len);
+                miniz_decompres(dump_buffer, DRS_DUMP_BUFFER_SIZE, compr_buffer, compression_len);
+                
+                memset(compr_buffer, 0, DRS_DUMP_BUFFER_SIZE);
+                compression_len = 0;
+                lz4_compression(dump_buffer, compr_buffer, &compression_len);
+                lz4_decompression(dump_buffer, DRS_DUMP_BUFFER_SIZE, compr_buffer, compression_len);
+
                 // Doing nothing. Waiting when HTTP task will start processing the dump buffer 
             }
             break;
@@ -208,9 +228,7 @@ static void data_record_task(void *arg)
             case DRS_DATA_DUMP_SENT:
             {
                 // HTTP task job is done. We can go to IDLE state;
-                
                 DBG_LOG(DRS_MODULE, "Dump buffer is sent.");
-
                 drs_status.dump_state = DRS_DATA_DUMP_IDLE;
             }
             break;
