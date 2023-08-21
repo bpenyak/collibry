@@ -207,7 +207,11 @@ static void data_record_task(void *arg)
                 drs_status.dump_state = DRS_DATA_DUMP_SENT; // TODO: remove, TEMPORARY!!!
                 uint32_t compression_len = 0;
 
-                data_compresing(dump_buffer, compr_buffer, &compression_len);
+                RV_t status = data_compresing(dump_buffer, compr_buffer, &compression_len);
+                if (RV_SUCCESS == status)
+                {
+                  DBG_LOG(DRS_MODULE, "Data compression succesfuly");
+                }
                 // Doing nothing. Waiting when HTTP task will start processing the dump buffer 
             }
             break;
