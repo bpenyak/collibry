@@ -18,13 +18,17 @@ extern "C" {
 #include "lz4.h"    
 #include "logs.h"
 
+#define DATA_COMPRESSING_USE_COMPRESSION  1
+#define DATA_COMPRESSING_FOR_SIZE 1
 
+#ifndef DATA_COMPRESSING_FOR_SIZE
+  #define DATA_COMPRESSING_FOR_SPEED
+#endif
 
-RV_t miniz_compres(char *source_str, char *compressing_str, uint32_t *cmp_size);
-RV_t miniz_decompres(char *source_str, uint32_t data_len, char *compressing_str, uint32_t cmp_len);
-RV_t lz4_compression(char *source_str, char *compressing_str, uint32_t *cmp_size);
-RV_t lz4_decompression(char *source_str, uint32_t data_len, char *compressing_str, uint32_t cmp_len);
+#define DATA_COMPRESSOR_LOG_ENABLE          1
+#define DATA_COMPRESSOR_MINIZ_DCMPRS_CHECK  1
 
+RV_t  data_compresing(char *source_str, char *compressing_str, uint32_t *cmp_size);
 
 #ifdef __cplusplus
 }

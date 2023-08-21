@@ -197,7 +197,7 @@ static void data_record_task(void *arg)
                     drs_status.dump_state = DRS_DATA_DUMP_READY;
 
                     //DBG_LOG(DRS_MODULE, "Dump buffer is ready -> %s", dump_buffer);
-                    DBG_CRT(DRS_MODULE, "Test dump buffer is ready");
+                    DBG_LOG(DRS_MODULE, "Test dump buffer is ready");
                 }
             }
             break;
@@ -205,16 +205,9 @@ static void data_record_task(void *arg)
             case DRS_DATA_DUMP_READY:
             {
                 drs_status.dump_state = DRS_DATA_DUMP_SENT; // TODO: remove, TEMPORARY!!!
-
                 uint32_t compression_len = 0;
-                miniz_compres(dump_buffer, compr_buffer, &compression_len);
-                miniz_decompres(dump_buffer, DRS_DUMP_BUFFER_SIZE, compr_buffer, compression_len);
-                
-                memset(compr_buffer, 0, DRS_DUMP_BUFFER_SIZE);
-                compression_len = 0;
-                lz4_compression(dump_buffer, compr_buffer, &compression_len);
-                lz4_decompression(dump_buffer, DRS_DUMP_BUFFER_SIZE, compr_buffer, compression_len);
 
+                data_compresing(dump_buffer, compr_buffer, &compression_len);
                 // Doing nothing. Waiting when HTTP task will start processing the dump buffer 
             }
             break;
