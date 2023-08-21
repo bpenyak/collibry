@@ -222,11 +222,11 @@ bool date_time_validator(rtc_datetime_t *datetime)
 
 
 // Convert Date/Time structures to epoch time
-uint32_t RTC_ToEpoch(RTC_TimeTypeDef *time, RTC_DateTypeDef *date) {
+uint64_t RTC_ToEpoch(RTC_TimeTypeDef *time, RTC_DateTypeDef *date) {
 	uint8_t  a;
 	uint16_t y;
 	uint8_t  m;
-	uint32_t JDN;
+	uint64_t JDN;
 
 	// These hardcore math's are taken from http://en.wikipedia.org/wiki/Julian_day
 
@@ -302,13 +302,28 @@ void RTC_FromEpoch(uint32_t epoch, RTC_TimeTypeDef *time, RTC_DateTypeDef *date)
     time->Seconds = sec;
 }
 
-uint32_t RTC_GetEpochTime(void)
+uint64_t RTC_GetEpochTime(void)
 {
     rtc_datetime_t datetime;
+    uint64_t epoch = 0;
+
+    static uint64_t catch_epoch = 0;
+
+
     get_datetime(&datetime);
 
-    uint32_t epoch = RTC_ToEpoch(&datetime.time, &datetime.date);
+    if (true == date_time_validator(&datetime))
+    {
+      epoch = RTC_ToEpoch(&datetime.time, &datetime.date);
 
+      // test code
+      if ((catch_epoch + 10) < epoch)
+      {
+        bool catch = true;
+      }
+      catch_epoch = epoch;
+      // end test code
+    }
     return epoch;
 }
 
