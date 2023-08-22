@@ -70,7 +70,6 @@ __attribute__((section("sdram_block"))) unsigned char myMemoryTest_2[1048576];
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -93,6 +92,7 @@ volatile uint32_t *DEMCR = (uint32_t *) 0xE000EDFC;
 int main(void)
 {
   /* USER CODE BEGIN 1 */
+
 CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
 DWT->LAR = 0xC5ACCE55;
 DWT->CYCCNT = 0;
