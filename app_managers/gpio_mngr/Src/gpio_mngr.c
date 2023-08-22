@@ -54,11 +54,19 @@ static RV_t flash_set_gpio_settings(gpio_handler_data_t *gpio_settings)
 {
   RV_t status = RV_FAILURE;
   qspi_data_t data = {0};
+  gpio_handler_data_t temp_gpio_hndlr_data[GPIO_IO_MAX_VAL] = GPIO_HNDLR_DATA_INIT;
 
+  memcpy(temp_gpio_hndlr_data, gpio_settings, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
+
+  for (size_t i = 0; i < GPIO_IO_MAX_VAL; i++)
+  {
+    temp_gpio_hndlr_data[i].input_start_time = 0;
+  }
+  
   uint16_t size = 0;
   
   data.len = sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL;
-  data.data = (uint8_t*)gpio_settings;
+  data.data = (uint8_t*)temp_gpio_hndlr_data;
   data.address = FLASH_ADDR_GPIO_STATUS;
   status = qspi_mngr_set_data(&data);
 
@@ -176,6 +184,7 @@ static RV_t get_msg_from_gpio_queue(gpio_handler_data_t *msg_ptr)
 static void gpio_mngr_update_data(gpio_handler_data_t data)
 {
   memcpy(&gpio_hndlr_data[data.io_pin], &data, sizeof(gpio_handler_data_t));
+  gpio_hndlr_data[data.io_pin].input_start_time = 0;
 }
 
 RV_t gpio_mngr_init(void)
@@ -413,8 +422,9 @@ static void input_pins_hndlr(void)
     switch (gpio_hndlr_data[i].gpio_bhwr)
     {
     case GPIO_BHWR_BY_TIME:
-        timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
-        if((gpio_hndlr_data[i].input_start_time + gpio_hndlr_data[i].timeout) < timestamp)
+        // timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
+        timestamp = RTC_GetEpochTime();        
+        if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) < timestamp)
         {
           gpio_hndlr_data[i].input_start_time = timestamp;
           get_input_gpio_state(i, &pin_state);
@@ -463,7 +473,10 @@ static set_output_pin(gpio_handler_data_t gpio_data)
     }
     else
     {
-      gpio_hndlr_data[gpio_data.io_pin].input_start_time = pdTICKS_TO_MS(xTaskGetTickCount());
+      // gpio_hndlr_data[gpio_data.io_pin].input_start_time = pdTICKS_TO_MS(xTaskGetTickCount());
+      uint64_t timestamp = 0;
+      timestamp = RTC_GetEpochTime();
+      gpio_hndlr_data[gpio_data.io_pin].input_start_time = timestamp;
     }
     
     #ifdef GPIO_MNGR_LOG_ENABLE
@@ -481,8 +494,9 @@ static void output_pins_hndlr(void)
   {
     if (gpio_hndlr_data[i].gpio_bhwr == GPIO_BHWR_BY_TIME)
     {
-      timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
-      if((gpio_hndlr_data[i].input_start_time + gpio_hndlr_data[i].timeout) < timestamp)
+      // timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
+      timestamp = RTC_GetEpochTime();
+      if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) < timestamp)
       {
         gpio_hndlr_data[i].input_start_time = timestamp;
 
@@ -581,8 +595,9 @@ static void adc_pins_hndlr(void)
     switch (gpio_hndlr_data[i].gpio_bhwr)
     {
     case GPIO_BHWR_BY_TIME:
-        timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
-        if((gpio_hndlr_data[i].input_start_time + gpio_hndlr_data[i].timeout) < timestamp)
+        // timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
+        timestamp = RTC_GetEpochTime();
+        if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) < timestamp)
         {
           gpio_hndlr_data[i].input_start_time = timestamp;
           get_val_from_adc(i, &adc_v);
@@ -650,6 +665,7 @@ static void gpio_mngr_task(void *arg)
 {
   //flash_set_gpio_settings(gpio_hndlr_data);
   init_gpio_state_after_start(gpio_hndlr_data);
+  osDelay(1000);
 
   for (;;)
   {

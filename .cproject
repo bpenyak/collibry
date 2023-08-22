@@ -111,6 +111,9 @@
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/mbedTLS/include/mbedtls"/>
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/mbedTLS/include"/>
 									<listOptionValue builtIn="false" value="../app_managers/gpio_mngr/Inc"/>
+									<listOptionValue builtIn="false" value="../app_managers/drs_mngr/uzlib"/>
+									<listOptionValue builtIn="false" value="../app_managers/drs_mngr/lz4"/>
+									<listOptionValue builtIn="false" value="../app_managers/drs_mngr/miniz"/>
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.otherflags.2096438777" name="Other flags" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.otherflags" useByScannerDiscovery="true" valueType="stringList">
 									<listOptionValue builtIn="false" value="-fcommon"/>
@@ -185,14 +188,14 @@
 						</tool>
 					</fileInfo>
 					<sourceEntries>
-						<entry excluding="aws_mngr/aws_libraries/coreMQTT/config/core_mqtt_config.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="app_managers"/>
 						<entry excluding="Src/syscalls.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
-						<entry excluding="custom_app/mbedtls_config.h|App/net_sockets.c|custom_app/mbedtls.c|custom_app/mbedtls_config_copy.h|custom_app/hardware_rng.c|custom_app/mbedtls.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="GNSS"/>
+						<entry excluding="App/net_sockets.c|custom_app/mbedtls.c|custom_app/mbedtls.h|custom_app/hardware_rng.c|custom_app/mbedtls_config.h|custom_app/mbedtls_config_copy.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="SoM-uGOAL"/>
+						<entry excluding="aws_mngr/aws_libraries/coreMQTT/config/core_mqtt_config.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="app_managers"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>
@@ -284,12 +287,12 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="GNSS"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="SoM-uGOAL"/>
 					</sourceEntries>
 				</configuration>
