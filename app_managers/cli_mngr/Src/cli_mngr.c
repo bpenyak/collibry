@@ -1,5 +1,6 @@
-#include "cli_mngr.h"
 #include <stdarg.h>
+#include <string.h>
+#include "cli_mngr.h"
 #include "microrl.h"
 #include "cli_cmd.h"
 
@@ -55,7 +56,7 @@ static const cli_cmd_t * cli_find_by_name(const char *name);
 /******************************************************************************/
 void usb_cdc_write_str(const char *str)
 {
-  HAL_UART_Transmit_IT(&huart3, str, strlen (str));
+  HAL_UART_Transmit_IT(&huart3, str, strlen(str));
   osDelay (10);
 }
 

@@ -4,11 +4,11 @@
  extern "C" {
 #endif
 
+#include <stdbool.h>
 #include "cmsis_os.h"
 #include "queue.h"
 #include "main.h"
 #include "qspi.h"
-#include <stdbool.h>
 #include "common_types.h"
 #include "logs.h"
 #include "sdmmc.h"

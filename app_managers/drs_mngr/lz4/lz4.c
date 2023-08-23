@@ -1418,10 +1418,8 @@ int LZ4_compress_fast(const char* src, char* dest, int srcSize, int dstCapacity,
     return result;
 }
 
-void sdrammemcpy(void* dest, void* src, size_t size)
+void sdrammemcpy(void* dest, const void* src, size_t size)
 {
-  uint8_t test = 0;
-  test = 5;
   uint8_t *dest_ptr = dest;
   uint8_t *src_ptr = src;
   uint32_t dest_addr = (uint32_t)&dest_ptr;

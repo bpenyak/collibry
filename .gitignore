@@ -3,3 +3,4 @@ Debug/*
 *.hex
 *.bin
 /Debug/
+/Release/

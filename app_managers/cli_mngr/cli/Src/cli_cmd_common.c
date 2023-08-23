@@ -1,4 +1,4 @@
-
+#include <stdlib.h>
 #include "cli_cmd_private.h"
 #include "usart.h"
 #include "can_control_mngr.h"
@@ -7,6 +7,7 @@
 #include "drs.h"
 #include "sd_card_mngr.h"
 #include "gpio_mngr.h"
+#include "cli_mngr.h"
 
 /******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                  */ 
@@ -161,7 +162,7 @@ int cli_can_set_speed(int argc, char **argv)
         can_setting.can_speed = (uint16_t)strtol(argv[2], NULL, 10);
         if (RV_SUCCESS == can_check_speed_setting(can_setting.can_speed))
         {
-          set_msg_to_queue(get_canSpeedQueueHandler(), &can_setting, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
+          set_msg_to_queue(get_canSpeedQueueHandler(), &can_setting, 0, CAN_TX_QUEUE_MSG_TIMEOUT);
         }
         else
         {

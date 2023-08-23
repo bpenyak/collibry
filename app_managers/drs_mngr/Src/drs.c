@@ -215,8 +215,7 @@ static void data_record_task(void *arg)
                 RV_t status = data_compresing(dump_buffer, compr_buffer, &compression_len);
                 if (RV_SUCCESS == status)
                 {
-                  DBG_LOG(DRS_MODULE, "Data compression succesfuly");
-                  cli_printf("%s", compr_buffer);
+                  DBG_LOG(DRS_MODULE, "Data compression succesfully");
                 }
                 // Doing nothing. Waiting when HTTP task will start processing the dump buffer 
             }

@@ -21,7 +21,7 @@
 uint32_t Clock_GetTimeMs( void )
 {
     /* esp_timer_get_time is in microseconds, converting to milliseconds */
-    int64_t timeMs = esp_timer_get_time() / 1000;
+    int64_t timeMs = xTaskGetTickCount();
 
     /* Libraries need only the lower 32 bits of the time in milliseconds, since
      * this function is used only for calculating the time difference.
