@@ -70,11 +70,13 @@ static RV_t miniz_compres(char *source_str, char *compressing_str, uint32_t *cmp
     #endif
 
     status = RV_SUCCESS;
+
+    #ifdef DATA_COMPRESSOR_LOG_ENABLE
+      DBG_CRT(CMPR_MODULE,"Data compressed succefuly.\n");
+    #endif
+
   } while (0);
 
-  #ifdef DATA_COMPRESSOR_LOG_ENABLE
-    DBG_CRT(CMPR_MODULE,"Data compressed succefuly.\n");
-  #endif
   return status;
 }
 
