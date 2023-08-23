@@ -1,0 +1,74 @@
+name: Build STM32CubeIDE Project
+
+# Specifies when the action should run
+on:
+  push:
+    branches:
+      - main
+
+env:
+  # Set the build type to Debug or Release
+  BUILD_TYPE: Debug
+  # S3 bucket to upload the artifact to
+  S3_BUCKET: colibri-ci-artifacts
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Build project
+      # Use CubeIDE 1.12.1
+      uses: xanderhendriks/action-build-stm32cubeide@v9.0
+      with:
+        project-path: '.'
+        project-target: 'colibri_tm/${{ env.BUILD_TYPE }}'
+
+    - name: Extract version from device_cfg.h
+      # Extract version from device_cfg.h and write it to $GITHUB_OUTPUT
+      id: extract_version
+      run: |
+        version_major=$(awk '/TM_FW_VERSION_MAJOR/ {print $3}' Core/Inc/device_cfg.h)
+        version_minor=$(awk '/TM_FW_VERSION_MINOR/ {print $3}' Core/Inc/device_cfg.h)
+        version_build=$(awk '/TM_FW_VERSION_BUILD/ {print $3}' Core/Inc/device_cfg.h)
+        echo "version=$version_major.$version_minor.$version_build" >> $GITHUB_OUTPUT
+
+    - name: Upload artifact
+      # Upload the binary as an artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: colibri_tm-${{ steps.extract_version.outputs.version }}.hex
+        path: ./${{ env.BUILD_TYPE }}/colibri_tm.hex
+
+    - name: Get branch name
+      id: branch_name
+      run: echo "branch_name=${GITHUB_REF#refs/heads/}" >> $GITHUB_ENV
+
+    - name: Get commit hash
+      id: commit_hash
+      run: echo "commit_hash=${GITHUB_SHA::8}" >> $GITHUB_ENV
+
+    - name: Configure AWS Credentials
+      uses: aws-actions/configure-aws-credentials@v2
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: eu-central-1
+
+    # Optional: Install AWS CLI v2 (for local testing)
+#    - id: install-aws-cli
+#      uses: unfor19/install-aws-cli-action@v1
+#      with:
+#        version: 2
+#        verbose: false
+#        arch: amd64
+#        rootdir: ""
+#        workdir: ""
+
+    - name: Upload to S3
+      run: |
+        aws s3 cp ./${{ env.BUILD_TYPE }}/colibri_tm.hex s3://${{ env.S3_BUCKET }}/${{ env.branch_name }}/${{ env.commit_hash }}/colibri_tm-${{ steps.extract_version.outputs.version }}.hex
+        aws s3 ls s3://${{ env.S3_BUCKET }}/${{ env.branch_name }}/${{ env.commit_hash }}/
