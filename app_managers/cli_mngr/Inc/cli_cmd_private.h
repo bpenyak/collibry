@@ -44,4 +44,6 @@ int cli_configure_dig_input(int argc, char **argv);
 int cli_configure_adc_input(int argc, char **argv);
 
 
+
+
 #endif //CLI_CMD_PRIVATE_H

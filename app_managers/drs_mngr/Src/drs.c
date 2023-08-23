@@ -6,6 +6,7 @@
 #include  "qspi_mngr.h"
 #include "sd_card_mngr.h"
 #include "data_compressor.h"
+#include "cli_mngr.h"
 
 
 #define DRS_TASK_DELAY                  1
@@ -181,6 +182,8 @@ static void data_record_task(void *arg)
             circular_buf_put(cbuf, new_data_record);
             // and send data to sd card queue for storing
             sd_card_data_record_handler(new_data_record);
+            // view data record in CLI interface, if needed
+            cli_data_record_handler(new_data_record);
             
         }
 
@@ -207,10 +210,13 @@ static void data_record_task(void *arg)
                 drs_status.dump_state = DRS_DATA_DUMP_SENT; // TODO: remove, TEMPORARY!!!
                 uint32_t compression_len = 0;
 
+                memset(compr_buffer, 0, DRS_DUMP_BUFFER_SIZE);
+
                 RV_t status = data_compresing(dump_buffer, compr_buffer, &compression_len);
                 if (RV_SUCCESS == status)
                 {
                   DBG_LOG(DRS_MODULE, "Data compression succesfuly");
+                  cli_printf("%s", compr_buffer);
                 }
                 // Doing nothing. Waiting when HTTP task will start processing the dump buffer 
             }

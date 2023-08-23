@@ -31,6 +31,7 @@ extern "C" {
 #include "usart.h"
 #include "cli.h"
 
+
 #define CLI_DBG_LOG_ENABLE 1
 
 #define CLI_BUFF_SIZE 128
@@ -43,6 +44,8 @@ extern "C" {
 RV_t cli_mngr_init(void);
 void cli_Task(void *argument);
 void cli_uart_ll_rx_cb(UART_HandleTypeDef *huart);
+RV_t cli_data_record_handler(data_record_t data_record);
+void set_cli_datarecord_view_permission(bool permission);
 
 #ifdef __cplusplus
 }
