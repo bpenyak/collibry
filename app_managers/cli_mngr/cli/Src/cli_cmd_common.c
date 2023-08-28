@@ -7,6 +7,7 @@
 #include "drs.h"
 #include "sd_card_mngr.h"
 #include "gpio_mngr.h"
+#include "cli_mngr.h"
 
 /******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                  */ 
@@ -652,5 +653,11 @@ int cli_configure_adc_input(int argc, char **argv)
   {
     return -1;
   }
+	return 0;
+}
+
+int cli_upload_client_cert(int argc, char **argv)
+{
+	cli_set_mode(CLI_UCC_MODE);
 	return 0;
 }

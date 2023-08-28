@@ -145,10 +145,10 @@ DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
   can_data_xmtr_init();
   can_ctrl_init();
 
-  if (lte_gps_drv_init())
-  {
-    DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
-  }
+//  if (lte_gps_drv_init())
+//  {
+//    DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
+//  }
 
   otwc_init(cann_comm_otwc_cb);
 
