@@ -142,6 +142,7 @@ unsigned char* avs_get_sdram_sert_pntr(cli_mngr_mode_t cert_type)
   }
 }
 
+
 RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
 {
   RV_t status = RV_FAILURE;
@@ -149,7 +150,6 @@ RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
   switch (cert_type)
   {
   case CLI_UCC_MODE:
-    memset(sdram_client_cert, 0, AWS_CERT_LENGHT);
     status = qspi_mngr_get_data((uint8_t *)sdram_client_cert, FLASH_ADDR_CLIENT_CERT, AWS_CERT_LENGHT); 
 
     if (RV_SUCCESS == status)
@@ -202,6 +202,7 @@ RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
   }
   
   return status;
+
 }
 
 const char client_cert[] =                               			  \

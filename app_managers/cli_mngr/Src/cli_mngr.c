@@ -6,7 +6,7 @@
 #include "app_main.h"
 
 #include "stream_buffer.h" 
-
+#include "string.h"
 #define CLI_MODULE      "CLIM"
 
 #define SERIAL_UART	huart3
@@ -127,7 +127,7 @@ static return_in_nomal_mode_for_timeout()
 
   if ((get_exit_from_norlal_md_time() + CLI_RETURN_TO_NORMAL_MODE_DELAY_MS) < timestamp)
   {
-    cli_printf("Return to normal mode for timeout \r\n");
+    cli_printf("Return to normal mode for timeout \r\n>");
     cli_set_mode(CLI_NORMAL_MODE);
   }
 }
@@ -174,12 +174,14 @@ static void cli_upload_hndlr(uint8_t rx_data)
     if ((rx_data == '\n') && (!is_first_enter))
     {
       memset(cert_data, 0, CLI_BUFF_SIZE);
+      data_counter = 0;
       is_first_enter = true;
       cli_printf("\r\n");
       break;
     }
 
     cert_data[data_counter] = rx_data;       
+    set_exit_from_normal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
 
     if (RV_SUCCESS == cli_cert_validator(cert_data))
     {
@@ -188,6 +190,8 @@ static void cli_upload_hndlr(uint8_t rx_data)
       
       if (RV_SUCCESS == sertificate_store_hndlr(cli_get_mode(), cert_data))
       {
+        memset(avs_get_sdram_sert_pntr(cli_get_mode()), 0, CLI_BUFF_SIZE);
+        memcpy(avs_get_sdram_sert_pntr(cli_get_mode()), cert_data, CLI_BUFF_SIZE);
         cli_printf("Upload data successful \r\n");
       }
       else
@@ -199,11 +203,10 @@ static void cli_upload_hndlr(uint8_t rx_data)
         for (size_t i = 0; i <= data_counter; i++)
         {
           cli_printf("%c", cert_data[i]);
-          set_exit_from_norlal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+          set_exit_from_normal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
         }
       #endif
 
-      data_counter = 0;
       is_first_enter = false;
       cli_set_mode(CLI_NORMAL_MODE);
       cli_printf("\r\n>");
@@ -226,15 +229,15 @@ RV_t cli_cert_validator(uint8_t *cert_data)
 {
   RV_t status = RV_FAILURE;
 
-  if ((strstr(cert_data, CLI_CERT_START) != NULL)
-    && (strstr(cert_data, CLI_CERT_END) != NULL))
+  if ((strstr((const char*)cert_data, CLI_CERT_START) != NULL)
+    && (strstr((const char*)cert_data, CLI_CERT_END) != NULL))
   {
     status = RV_SUCCESS;
   }
-  
+  return status;
 }
 
-void set_exit_from_norlal_md_time(uint32_t time)
+void set_exit_from_normal_md_time(uint32_t time)
 {
   t_exit_from_normal_md = time;
 }
@@ -356,8 +359,6 @@ void cli_Task(void *argument)
       {
       case CLI_NORMAL_MODE:  
           microrl_insert_char(&rl, rx_data);
-          //DBG_LOG(CLI_MODULE, "CLI Received character -> %c" , rx_data);
-          //cli_printf("CLI Received character -> %c \r\n" , rx_data);
         break;
       case CLI_UCC_MODE:
       case CLI_URC_MODE:

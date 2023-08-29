@@ -658,24 +658,129 @@ int cli_configure_adc_input(int argc, char **argv)
 
 int cli_upload_client_cert(int argc, char **argv)
 {
-	cli_set_mode(CLI_UCC_MODE);
-  cli_printf("Start upload client certificate \r\n");
-  set_exit_from_norlal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+  if(!strcmp(argv[0], "SET"))
+  {
+    if(1 == argc)
+    { 
+      cli_set_mode(CLI_UCC_MODE);
+      cli_printf("Start upload client certificate \r\n");
+      set_exit_from_normal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+    }
+  } 
+  else if(!strcmp(argv[0], "GET"))
+  {
+    if(2 == argc) 
+    {
+      if (!strcmp(argv[1], CLI_PIN_CODE))
+      {
+        unsigned char *cert_data = NULL;
+        cert_data = avs_get_sdram_sert_pntr(CLI_UCC_MODE);
+
+        for (size_t i = 0; i < strlen(cert_data); i++)
+        {
+          cli_printf("%c", cert_data[i]);
+        }
+        cli_printf("\r\n");
+      }
+      else
+      {
+        return -1;
+      }
+    }
+    else
+    {
+      return -1;
+    }
+  }
+  else 
+  {
+    return -1;
+  }
 	return 0;
 }
 
 int cli_upload_root_cert(int argc, char **argv)
 {
-	cli_set_mode(CLI_URC_MODE);
-  cli_printf("Start upload root certificate \r\n");
-  set_exit_from_norlal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+  if(!strcmp(argv[0], "SET"))
+  {
+    if(1 == argc)
+    { 
+      cli_set_mode(CLI_URC_MODE);
+      cli_printf("Start upload client certificate \r\n");
+      set_exit_from_normal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+    }
+  } 
+  else if(!strcmp(argv[0], "GET"))
+  {
+    if(2 == argc) 
+    {
+      if (!strcmp(argv[1], CLI_PIN_CODE))
+      {
+        unsigned char *cert_data = NULL;
+        cert_data = avs_get_sdram_sert_pntr(CLI_URC_MODE);
+
+        for (size_t i = 0; i < strlen(cert_data); i++)
+        {
+          cli_printf("%c", cert_data[i]);
+        }
+        cli_printf("\r\n");
+      }
+      else
+      {
+        return -1;
+      }
+    }
+    else
+    {
+      return -1;
+    }
+  }
+  else 
+  {
+    return -1;
+  }
 	return 0;
 }
 
 int cli_upload_private_key(int argc, char **argv)
 {
-	cli_set_mode(CLI_UPK_MODE);
-  cli_printf("Start upload private key \r\n");
-  set_exit_from_norlal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+  if(!strcmp(argv[0], "SET"))
+  {
+    if(1 == argc)
+    { 
+      cli_set_mode(CLI_UPK_MODE);
+      cli_printf("Start upload client certificate \r\n");
+      set_exit_from_normal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+    }
+  } 
+  else if(!strcmp(argv[0], "GET"))
+  {
+    if(2 == argc) 
+    {
+      if (!strcmp(argv[1], CLI_PIN_CODE))
+      {
+        unsigned char *cert_data = NULL;
+        cert_data = avs_get_sdram_sert_pntr(CLI_UPK_MODE);
+
+        for (size_t i = 0; i < strlen(cert_data); i++)
+        {
+          cli_printf("%c", cert_data[i]);
+        }
+        cli_printf("\r\n");
+      }
+      else
+      {
+        return -1;
+      }
+    }
+    else
+    {
+      return -1;
+    }
+  }
+  else 
+  {
+    return -1;
+  }
 	return 0;
 }
