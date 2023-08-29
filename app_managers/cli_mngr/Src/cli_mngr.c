@@ -2,9 +2,10 @@
 #include <stdarg.h>
 #include "microrl.h"
 #include "cli_cmd.h"
+#include "flash_common.h"
+#include "app_main.h"
 
 #include "stream_buffer.h" 
-#include "ymodem.h"
 
 #define CLI_MODULE      "CLIM"
 
@@ -12,7 +13,9 @@
 
 static uint8_t recv = 0;
 uint8_t tx_data[CLI_BUFF_SIZE] = {0};
+static uint8_t cert_data[CLI_BUFF_SIZE] = {0};
 static cli_mngr_mode_t cli_mode = CLI_NORMAL_MODE;
+static uint32_t t_exit_from_normal_md = 0;
 
 StreamBufferHandle_t stream_buffer_ex = NULL;
 
@@ -27,7 +30,7 @@ const osThreadAttr_t cli_task_attributes = {
 /******************************************************************************/ 
 /*                              DEFINES                                       */ 
 /******************************************************************************/
-#define CLI_STR_LENGTH      (1024)
+#define CLI_STR_LENGTH      (1024 * 2)
 
 /******************************************************************************/ 
 /*                              VARIABLES                                     */ 
@@ -35,10 +38,7 @@ const osThreadAttr_t cli_task_attributes = {
 static microrl_t rl = {0};
 static const cli_cmd_t *cli_cmd = NULL;
 static size_t cmd_count = 0;
-static osMessageQueueId_t UartUploadQueueHandle;
-const osMessageQueueAttr_t UartUploadQueue_attributes = {
-  .name = "UARTQueue"
-};
+
 /******************************************************************************/ 
 /*                          FUNCTION PROTOTYPES                               */ 
 /******************************************************************************/
@@ -46,139 +46,11 @@ static int cli_execute_cb(int argc, char ** argv);
 static const cli_cmd_t * cli_find_by_name(const char *name);
 
 /******************************************************************************/ 
-/*                          PUBLIC FUNCTIONS                                  */ 
-/******************************************************************************/
-osMessageQueueId_t get_UartUploadQueueHandler(void)
-{
-  return UartUploadQueueHandle;
-}
-
-void startFWTx(uint8_t *status) 
-{
-	uint8_t timeout = 100;
-	/* Initialise all YMODEM vars */
-	YMODEM_Init();
-	/* Wait for data in queue */
-  
-	while (osMessageQueueGetCount(get_UartUploadQueueHandler()) == 0) 
-  {
-		HAL_UART_Transmit(&SERIAL_UART, "C", 1, 10);
-		if (--timeout == 0) 
-    {
-      *status = 2;
-			break;
-		}
-		osDelay(1000);
-	}
-  
-  if (timeout != 0)
-  {
-    *status = 1;
-  }
-}
-
-
-void cli_set_mode(cli_mngr_mode_t mode)
-{
-  cli_mode = mode;
-}
-
-void usb_cdc_write_str(const char *str)
-{
-  HAL_UART_Transmit_IT(&huart3, str, strlen (str));
-  osDelay (10);
-}
-
-void cli_init(const cli_cmd_t *cmd, size_t count)
-{
-  cli_cmd = cmd;
-  cmd_count = count;
-  microrl_init (&rl, usb_cdc_write_str);
-  microrl_set_execute_callback (&rl, cli_execute_cb);
-
-}
-
-void cli_printf(char *str, ...)
-{
-    char buff[CLI_STR_LENGTH] = {0};
-    va_list args;
-    va_start(args, str);
-    vsnprintf(buff, CLI_STR_LENGTH, str, args);
-    va_end(args);
-    usb_cdc_write_str(buff);
-
-}
-
-/******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                 */ 
 /******************************************************************************/
-
-static void ymoden_hndlr(void) 
+static uint32_t get_exit_from_norlal_md_time(void)
 {
-	uint8_t buff[CLI_BUFF_LEN];
-	uint8_t payload[5];
-	uint8_t payloadLen;
-	uint8_t pcOutputStr[100];
-	static uint8_t fwDownloading = 0;
-
-		/* Data in. Can be from UART */
-		// osMessageQueueGet(SERIAL_CMDInHandle, &buff, 0, osWaitForever);
-  while (fwDownloading == 0)
-  {
-    startFWTx(&fwDownloading);
-  }
-
-  if (fwDownloading == 1) 
-  {
-    get_msg_from_queue(get_UartUploadQueueHandler(), &buff, NULL, osWaitForever);
-	
-			/* ABORT if "a" sent */
-			if ((strcmp(buff, "a") == 0) && (strlen(buff) <= 3))
-      { 
-				/* Send abort */
-				YMODEM_Abort(payload, &payloadLen);
-				HAL_UART_Transmit(&SERIAL_UART, payload, payloadLen, 10);
-			} 
-      else 
-      {
-				for (uint8_t i = 0; i < strlen(buff); i++) {
-					YMODEM_T ret = YMODEM_ReceiveByte(buff[i], payload, &payloadLen);
-					switch (ret) 
-          {
-						case YMODEM_OK:
-							break; 
-						case YMODEM_TX_PENDING:
-							HAL_UART_Transmit(&SERIAL_UART, payload, payloadLen, 10);
-							break;
-						case YMODEM_ABORTED:
-							fwDownloading = 2;
-							cli_printf("Aborted\r\n");
-							YMODEM_Abort(payload, &payloadLen);
-							HAL_UART_Transmit(&SERIAL_UART, payload, payloadLen, 10);
-							break;
-						case YMODEM_WRITE_ERR:
-							fwDownloading = 2;
-              cli_printf("Write Error\r\n");
-							break;
-						case YMODEM_SIZE_ERR:
-							fwDownloading = 2;
-              cli_printf("File too big\r\n");
-							break;
-						case YMODEM_COMPLETE:
-							fwDownloading = 2;
-              cli_printf("Download Complete\r\n");
-							break;
-					}
-					// If transfer stopped, dont process more data
-					if (ret > YMODEM_TX_PENDING) break;
-				}
-			}
-		}
-    else
-    {
-      cli_printf("Exit from upload mode \r\n");
-      cli_set_mode(CLI_NORMAL_MODE);
-    }
+  return t_exit_from_normal_md;
 }
 
 static cli_mngr_mode_t cli_get_mode(void)
@@ -247,29 +119,166 @@ static RV_t cli_init_stream_buffer( void )
   
 }
 
+static return_in_nomal_mode_for_timeout()
+{
+  uint32_t timestamp = 0;
+
+  timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
+
+  if ((get_exit_from_norlal_md_time() + CLI_RETURN_TO_NORMAL_MODE_DELAY_MS) < timestamp)
+  {
+    cli_printf("Return to normal mode for timeout \r\n");
+    cli_set_mode(CLI_NORMAL_MODE);
+  }
+}
+
+static RV_t sertificate_store_hndlr(cli_mngr_mode_t cert_type, uint8_t *cert_data)
+{
+  RV_t status = RV_FAILURE;
+  qspi_data_t data = {0};
+
+  data.len = CLI_BUFF_SIZE;
+  data.data = cert_data;
+
+  switch (cert_type)
+  {
+  case CLI_UCC_MODE:
+      data.address = FLASH_ADDR_CLIENT_CERT;
+    break;
+
+  case CLI_URC_MODE:
+      data.address = FLASH_ADDR_ROOT_CERT;
+    break;
+
+  case CLI_UPK_MODE:
+      data.address = FLASH_ADDR_PRIVATE_KEY;
+    break;
+  
+  default:
+    break;
+  }
+  
+  status = qspi_mngr_set_data(&data);
+
+  return status;
+}
+
+static void cli_upload_hndlr(uint8_t rx_data)
+{
+  static uint16_t data_counter = 0;
+  static bool is_first_enter = false;
+  static bool first_prog_bar = false;
+
+  do
+  {
+    if ((rx_data == '\n') && (!is_first_enter))
+    {
+      memset(cert_data, 0, CLI_BUFF_SIZE);
+      is_first_enter = true;
+      cli_printf("\r\n");
+      break;
+    }
+
+    cert_data[data_counter] = rx_data;       
+
+    if (RV_SUCCESS == cli_cert_validator(cert_data))
+    {
+      cli_printf("\r\n");
+      osDelay(10);
+      
+      if (RV_SUCCESS == sertificate_store_hndlr(cli_get_mode(), cert_data))
+      {
+        cli_printf("Upload data successful \r\n");
+      }
+      else
+      {
+        cli_printf("Upload data fail \r\n");
+      }
+      
+      #ifdef CLI_VIEW_CERT_AFTER_UPLOAD
+        for (size_t i = 0; i <= data_counter; i++)
+        {
+          cli_printf("%c", cert_data[i]);
+          set_exit_from_norlal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+        }
+      #endif
+
+      data_counter = 0;
+      is_first_enter = false;
+      cli_set_mode(CLI_NORMAL_MODE);
+      cli_printf("\r\n>");
+      break;
+    }
+    else
+    {
+      data_counter ++;
+    }
+    
+  } while (0);
+  
+}
+
+
+/******************************************************************************/ 
+/*                          PUBLIC FUNCTIONS                                  */ 
+/******************************************************************************/
+RV_t cli_cert_validator(uint8_t *cert_data)
+{
+  RV_t status = RV_FAILURE;
+
+  if ((strstr(cert_data, CLI_CERT_START) != NULL)
+    && (strstr(cert_data, CLI_CERT_END) != NULL))
+  {
+    status = RV_SUCCESS;
+  }
+  
+}
+
+void set_exit_from_norlal_md_time(uint32_t time)
+{
+  t_exit_from_normal_md = time;
+}
+
+void cli_set_mode(cli_mngr_mode_t mode)
+{
+  cli_mode = mode;
+}
+
+void usb_cdc_write_str(const char *str)
+{
+  HAL_UART_Transmit_IT(&huart3, str, strlen (str));
+  osDelay (10);
+}
+
+void cli_init(const cli_cmd_t *cmd, size_t count)
+{
+  cli_cmd = cmd;
+  cmd_count = count;
+  microrl_init (&rl, usb_cdc_write_str);
+  microrl_set_execute_callback (&rl, cli_execute_cb);
+
+}
+
+void cli_printf(char *str, ...)
+{
+    char buff[CLI_STR_LENGTH] = {0};
+    va_list args;
+    va_start(args, str);
+    vsnprintf(buff, CLI_STR_LENGTH, str, args);
+    va_end(args);
+    usb_cdc_write_str(buff);
+
+}
+
 void cli_uart_ll_rx_cb(UART_HandleTypeDef *huart)
 {
   BaseType_t xHigherPriorityTaskWoken = pdFALSE;
   uint8_t buff[100];
 
   /* Receive one byte in interrupt mode */
-  switch (cli_get_mode())
-  {
-  case CLI_NORMAL_MODE:
-      xStreamBufferSendFromISR (stream_buffer_ex, (const void *)&recv, sizeof(recv), &xHigherPriorityTaskWoken);
-      portEND_SWITCHING_ISR(xHigherPriorityTaskWoken); 
-      HAL_UART_Receive_IT(&huart3, &recv, 1);
-    break;
-
-  case CLI_UCC_MODE:
-      HAL_UART_Receive_IT(&huart3, &buff, 1);
-      xQueueSendToFrontFromISR(get_UartUploadQueueHandler(), &buff, &xHigherPriorityTaskWoken);
-      portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-    break;
-
-  default:
-    break;
-  }
+  xStreamBufferSendFromISR (stream_buffer_ex, (const void *)&recv, sizeof(recv), &xHigherPriorityTaskWoken);
+  portEND_SWITCHING_ISR(xHigherPriorityTaskWoken); 
+  HAL_UART_Receive_IT(&huart3, &recv, 1);
 
 }
 
@@ -293,9 +302,6 @@ RV_t cli_mngr_init(void)
     }
     
     cli_init(cli_cmd_get_list(), cli_cmd_get_count());
-
-    UartUploadQueueHandle = osMessageQueueNew (CLI_RX_QUEUE_LENGHT, sizeof(uint8_t) * CLI_BUFF_LEN, &UartUploadQueue_attributes);
-
     cli_TaskHandle = osThreadNew(cli_Task, NULL, &cli_task_attributes);
 
     if (NULL == cli_TaskHandle)
@@ -333,7 +339,6 @@ RV_t cli_deinit(void)
   return status;
 }
 
-
 void cli_Task(void *argument)
 {
   uint8_t rx_data = 0;
@@ -343,33 +348,33 @@ void cli_Task(void *argument)
 
   for(;;)
   {
+    if (xStreamBufferBytesAvailable(stream_buffer_ex))
+    {
+      xStreamBufferReceive(stream_buffer_ex, (void *)&rx_data, 1, 0);
+
       switch (cli_get_mode())
       {
-      case CLI_NORMAL_MODE:
-          if (xStreamBufferBytesAvailable(stream_buffer_ex))
-          {
-            xStreamBufferReceive(stream_buffer_ex, (void *)&rx_data, 1, 0);
-            microrl_insert_char(&rl, rx_data);
-            DBG_LOG(CLI_MODULE, "CLI Received character -> %c" , rx_data);
-          }
+      case CLI_NORMAL_MODE:  
+          microrl_insert_char(&rl, rx_data);
+          //DBG_LOG(CLI_MODULE, "CLI Received character -> %c" , rx_data);
+          //cli_printf("CLI Received character -> %c \r\n" , rx_data);
         break;
       case CLI_UCC_MODE:
-        ymoden_hndlr();
-        break;
-
       case CLI_URC_MODE:
-
-        break;  
-
       case CLI_UPK_MODE:
-
-        break; 
+          cli_upload_hndlr(rx_data);
+        break;
 
       default:
         break;
       }
+    }
 
+    if (cli_get_mode() != CLI_NORMAL_MODE)
+    {
+      return_in_nomal_mode_for_timeout();
+    }
+    
     osDelay(1);
   }
 }
-

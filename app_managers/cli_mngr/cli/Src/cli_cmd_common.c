@@ -659,5 +659,23 @@ int cli_configure_adc_input(int argc, char **argv)
 int cli_upload_client_cert(int argc, char **argv)
 {
 	cli_set_mode(CLI_UCC_MODE);
+  cli_printf("Start upload client certificate \r\n");
+  set_exit_from_norlal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+	return 0;
+}
+
+int cli_upload_root_cert(int argc, char **argv)
+{
+	cli_set_mode(CLI_URC_MODE);
+  cli_printf("Start upload root certificate \r\n");
+  set_exit_from_norlal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+	return 0;
+}
+
+int cli_upload_private_key(int argc, char **argv)
+{
+	cli_set_mode(CLI_UPK_MODE);
+  cli_printf("Start upload private key \r\n");
+  set_exit_from_norlal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
 	return 0;
 }

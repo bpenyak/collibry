@@ -55,6 +55,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "cli_mngr.h"
+#include "common_types.h"
 
 /* POSIX includes. */
 #include <unistd.h>
@@ -77,6 +79,7 @@
 #include "logs.h"
 #include "app_main.h"
 #include "cmsis_os2.h"
+#include "flash_common.h"
 
 /* Clock for timer. */
 //#include "clock.h"
@@ -112,6 +115,94 @@
 
 #define AWS_MQTT_CLIENT "MQTT"
 
+#define AWS_CERT_LENGHT CLI_BUFF_SIZE
+
+__attribute__((section("sdram_block"))) unsigned char sdram_client_cert[AWS_CERT_LENGHT] = {0};
+__attribute__((section("sdram_block"))) unsigned char sdram_root_cert_auth[AWS_CERT_LENGHT] = {0};
+__attribute__((section("sdram_block"))) unsigned char sdram_client_key[AWS_CERT_LENGHT] = {0};
+
+unsigned char* avs_get_sdram_sert_pntr(cli_mngr_mode_t cert_type)
+{
+  switch (cert_type)
+  {
+  case CLI_UCC_MODE:
+      return sdram_client_cert;
+    break;
+
+  case CLI_URC_MODE:
+      return sdram_root_cert_auth;
+    break;
+
+  case CLI_UPK_MODE:
+      return sdram_client_key;
+    break;
+
+  default:
+    break;
+  }
+}
+
+RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
+{
+  RV_t status = RV_FAILURE;
+  
+  switch (cert_type)
+  {
+  case CLI_UCC_MODE:
+    memset(sdram_client_cert, 0, AWS_CERT_LENGHT);
+    status = qspi_mngr_get_data((uint8_t *)sdram_client_cert, FLASH_ADDR_CLIENT_CERT, AWS_CERT_LENGHT); 
+
+    if (RV_SUCCESS == status)
+    {
+      if (RV_SUCCESS == cli_cert_validator((uint8_t*)sdram_client_cert))
+      {
+        status = RV_SUCCESS;
+      }
+      else
+      {
+        status = RV_FAILURE;
+      }
+    }   
+    break;
+
+  case CLI_URC_MODE:
+    status = qspi_mngr_get_data((uint8_t *)sdram_root_cert_auth, FLASH_ADDR_ROOT_CERT, AWS_CERT_LENGHT); 
+
+    if (RV_SUCCESS == status)
+    {
+      if (RV_SUCCESS == cli_cert_validator((uint8_t*)sdram_root_cert_auth))
+      {
+        status = RV_SUCCESS;
+      }
+      else
+      {
+        status = RV_FAILURE;
+      }
+    } 
+    break;
+
+  case CLI_UPK_MODE:
+    status = qspi_mngr_get_data((uint8_t *)sdram_client_key, FLASH_ADDR_PRIVATE_KEY, AWS_CERT_LENGHT); 
+
+    if (RV_SUCCESS == status)
+    {
+      if (RV_SUCCESS == cli_cert_validator((uint8_t*)sdram_client_key))
+      {
+        status = RV_SUCCESS;
+      }
+      else
+      {
+        status = RV_FAILURE;
+      }
+    } 
+    break;
+
+  default:
+    break;
+  }
+  
+  return status;
+}
 
 const char client_cert[] =                               			  \
 "-----BEGIN CERTIFICATE-----\r\n"									  \

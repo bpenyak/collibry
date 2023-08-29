@@ -25,6 +25,8 @@ static const cli_cmd_t cmd[] =
   CLI_CMD_SET("CDI", cli_configure_dig_input, "CDi <command> <input_ID> <return_type> <timeout>"),
   CLI_CMD_SET("CAI", cli_configure_adc_input, "CAI <command> <input_ID> <return_type> <timeout>"),
   CLI_CMD_SET("UCC", cli_upload_client_cert, "Upload Client certificate"),
+  CLI_CMD_SET("URC", cli_upload_root_cert, "Upload Root certificate"),
+  CLI_CMD_SET("UPK", cli_upload_private_key, "Upload Private key"),
 };
 
 /******************************************************************************/ 

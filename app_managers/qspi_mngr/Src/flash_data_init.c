@@ -3,6 +3,7 @@
 #include "lte_gps_control.h"
 #include "can.h"
 #include "can_control_mngr.h"
+#include "cli_mngr.h"
 
 
 void flash_data_init(void)
@@ -15,5 +16,7 @@ void flash_data_init(void)
   init_internet_number();
   init_apn_address();
   init_gpio_mngr_setting_from_flash();
-
+  aws_upload_cert_from_flash(CLI_UCC_MODE);
+  aws_upload_cert_from_flash(CLI_URC_MODE);
+  aws_upload_cert_from_flash(CLI_UPK_MODE);
 }
