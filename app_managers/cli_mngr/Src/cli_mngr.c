@@ -229,8 +229,10 @@ RV_t cli_cert_validator(uint8_t *cert_data)
 {
   RV_t status = RV_FAILURE;
 
-  if ((strstr((const char*)cert_data, CLI_CERT_START) != NULL)
-    && (strstr((const char*)cert_data, CLI_CERT_END) != NULL))
+  if (((strstr((const char*)cert_data, CLI_ROOT_START) != NULL)
+    && (strstr((const char*)cert_data, CLI_ROOT_END) != NULL))
+    || ((strstr((const char*)cert_data, CLI_PK_START) != NULL)
+    && (strstr((const char*)cert_data, CLI_PK_END) != NULL)))
   {
     status = RV_SUCCESS;
   }

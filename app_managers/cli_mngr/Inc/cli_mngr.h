@@ -43,8 +43,10 @@ extern "C" {
 #define CLI_TASK_STACK_SIZE  (1024 * 8)
 #define CLI_TASK_PRIORITY    (osPriority_t) osPriorityLow
 #define CLI_TASK_NAME        "cli_task"
-#define CLI_CERT_START       "-----BEGIN CERTIFICATE-----"
-#define CLI_CERT_END         "-----END CERTIFICATE-----"
+#define CLI_ROOT_START       "-----BEGIN CERTIFICATE-----"
+#define CLI_ROOT_END         "-----END CERTIFICATE-----"
+#define CLI_PK_START       "-----BEGIN RSA PRIVATE KEY-----"
+#define CLI_PK_END         "-----END RSA PRIVATE KEY-----"
 #define CLI_RETURN_TO_NORMAL_MODE_DELAY_MS  20000 
 
 typedef enum
