@@ -1,28 +1,22 @@
 #include <stdarg.h>
 #include <string.h>
+#include <stdint.h>
 #include "cli_mngr.h"
 #include "microrl.h"
 #include "cli_cmd.h"
-
+#include "flash_common.h"
+#include "app_main.h"
 #include "stream_buffer.h" 
-#include "sd_card_mngr.h"
 
 #define CLI_MODULE      "CLIM"
 
+#define SERIAL_UART	huart3
+
 static uint8_t recv = 0;
 uint8_t tx_data[CLI_BUFF_SIZE] = {0};
-
-static bool cli_datarecord_view_perm = false;
-
-static bool get_cli_datarecord_view_permission()
-{
-  return cli_datarecord_view_perm;
-}
-
-void set_cli_datarecord_view_permission(bool permission)
-{
-  cli_datarecord_view_perm = permission;
-}
+static uint8_t cert_data[CLI_BUFF_SIZE] = {0};
+static cli_mngr_mode_t cli_mode = CLI_NORMAL_MODE;
+static uint32_t t_exit_from_normal_md = 0;
 
 StreamBufferHandle_t stream_buffer_ex = NULL;
 
@@ -37,7 +31,7 @@ const osThreadAttr_t cli_task_attributes = {
 /******************************************************************************/ 
 /*                              DEFINES                                       */ 
 /******************************************************************************/
-#define CLI_STR_LENGTH      (1024)
+#define CLI_STR_LENGTH      (1024 * 2)
 
 /******************************************************************************/ 
 /*                              VARIABLES                                     */ 
@@ -45,6 +39,7 @@ const osThreadAttr_t cli_task_attributes = {
 static microrl_t rl = {0};
 static const cli_cmd_t *cli_cmd = NULL;
 static size_t cmd_count = 0;
+
 /******************************************************************************/ 
 /*                          FUNCTION PROTOTYPES                               */ 
 /******************************************************************************/
@@ -52,37 +47,18 @@ static int cli_execute_cb(int argc, char ** argv);
 static const cli_cmd_t * cli_find_by_name(const char *name);
 
 /******************************************************************************/ 
-/*                          PUBLIC FUNCTIONS                                  */ 
-/******************************************************************************/
-void usb_cdc_write_str(const char *str)
-{
-  HAL_UART_Transmit_IT(&huart3, str, strlen(str));
-  osDelay (10);
-}
-
-void cli_init(const cli_cmd_t *cmd, size_t count)
-{
-  cli_cmd = cmd;
-  cmd_count = count;
-  microrl_init (&rl, usb_cdc_write_str);
-  microrl_set_execute_callback (&rl, cli_execute_cb);
-
-}
-
-void cli_printf(char *str, ...)
-{
-    char buff[CLI_STR_LENGTH] = {0};
-    va_list args;
-    va_start(args, str);
-    vsnprintf(buff, CLI_STR_LENGTH, str, args);
-    va_end(args);
-    usb_cdc_write_str(buff);
-
-}
-
-/******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                 */ 
 /******************************************************************************/
+static uint32_t get_exit_from_norlal_md_time(void)
+{
+  return t_exit_from_normal_md;
+}
+
+static cli_mngr_mode_t cli_get_mode(void)
+{
+  return cli_mode;
+}
+
 static const cli_cmd_t * cli_find_by_name(const char *name)
 {
   for(size_t i = 0; i < cmd_count; i++) {
@@ -144,15 +120,172 @@ static RV_t cli_init_stream_buffer( void )
   
 }
 
+static return_in_nomal_mode_for_timeout()
+{
+  uint32_t timestamp = 0;
+
+  timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
+
+  if ((get_exit_from_norlal_md_time() + CLI_RETURN_TO_NORMAL_MODE_DELAY_MS) < timestamp)
+  {
+    cli_printf("Return to normal mode for timeout \r\n>");
+    cli_set_mode(CLI_NORMAL_MODE);
+  }
+}
+
+static RV_t sertificate_store_hndlr(cli_mngr_mode_t cert_type, uint8_t *cert_data)
+{
+  RV_t status = RV_FAILURE;
+  qspi_data_t data = {0};
+
+  data.len = CLI_BUFF_SIZE;
+  data.data = cert_data;
+
+  switch (cert_type)
+  {
+  case CLI_UCC_MODE:
+      data.address = FLASH_ADDR_CLIENT_CERT;
+    break;
+
+  case CLI_URC_MODE:
+      data.address = FLASH_ADDR_ROOT_CERT;
+    break;
+
+  case CLI_UPK_MODE:
+      data.address = FLASH_ADDR_PRIVATE_KEY;
+    break;
+  
+  default:
+    break;
+  }
+  
+  status = qspi_mngr_set_data(&data);
+
+  return status;
+}
+
+static void cli_upload_hndlr(uint8_t rx_data)
+{
+  static uint16_t data_counter = 0;
+  static bool is_first_enter = false;
+  static bool first_prog_bar = false;
+
+  do
+  {
+    if ((rx_data == '\n') && (!is_first_enter))
+    {
+      memset(cert_data, 0, CLI_BUFF_SIZE);
+      data_counter = 0;
+      is_first_enter = true;
+      cli_printf("\r\n");
+      break;
+    }
+
+    cert_data[data_counter] = rx_data;       
+    set_exit_from_normal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+
+    if (RV_SUCCESS == cli_cert_validator(cert_data))
+    {
+      cli_printf("\r\n");
+      osDelay(10);
+      
+      if (RV_SUCCESS == sertificate_store_hndlr(cli_get_mode(), cert_data))
+      {
+        memset(avs_get_sdram_sert_pntr(cli_get_mode()), 0, CLI_BUFF_SIZE);
+        memcpy(avs_get_sdram_sert_pntr(cli_get_mode()), cert_data, CLI_BUFF_SIZE);
+        cli_printf("Upload data successful \r\n");
+      }
+      else
+      {
+        cli_printf("Upload data fail \r\n");
+      }
+      
+      #ifdef CLI_VIEW_CERT_AFTER_UPLOAD
+        for (size_t i = 0; i <= data_counter; i++)
+        {
+          cli_printf("%c", cert_data[i]);
+          set_exit_from_normal_md_time(pdTICKS_TO_MS(xTaskGetTickCount()));
+        }
+      #endif
+
+      is_first_enter = false;
+      cli_set_mode(CLI_NORMAL_MODE);
+      cli_printf("\r\n>");
+      break;
+    }
+    else
+    {
+      data_counter ++;
+    }
+    
+  } while (0);
+  
+}
+
+
+/******************************************************************************/ 
+/*                          PUBLIC FUNCTIONS                                  */ 
+/******************************************************************************/
+RV_t cli_cert_validator(uint8_t *cert_data)
+{
+  RV_t status = RV_FAILURE;
+
+  if (((strstr((const char*)cert_data, CLI_ROOT_START) != NULL)
+    && (strstr((const char*)cert_data, CLI_ROOT_END) != NULL))
+    || ((strstr((const char*)cert_data, CLI_PK_START) != NULL)
+    && (strstr((const char*)cert_data, CLI_PK_END) != NULL)))
+  {
+    status = RV_SUCCESS;
+  }
+  return status;
+}
+
+void set_exit_from_normal_md_time(uint32_t time)
+{
+  t_exit_from_normal_md = time;
+}
+
+void cli_set_mode(cli_mngr_mode_t mode)
+{
+  cli_mode = mode;
+}
+
+void usb_cdc_write_str(const char *str)
+{
+  HAL_UART_Transmit_IT(&huart3, str, strlen (str));
+  osDelay (10);
+}
+
+void cli_init(const cli_cmd_t *cmd, size_t count)
+{
+  cli_cmd = cmd;
+  cmd_count = count;
+  microrl_init (&rl, usb_cdc_write_str);
+  microrl_set_execute_callback (&rl, cli_execute_cb);
+
+}
+
+void cli_printf(char *str, ...)
+{
+    char buff[CLI_STR_LENGTH] = {0};
+    va_list args;
+    va_start(args, str);
+    vsnprintf(buff, CLI_STR_LENGTH, str, args);
+    va_end(args);
+    usb_cdc_write_str(buff);
+
+}
+
 void cli_uart_ll_rx_cb(UART_HandleTypeDef *huart)
 {
   BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-  /* Receive one byte in interrupt mode */
+  uint8_t buff[100];
 
+  /* Receive one byte in interrupt mode */
   xStreamBufferSendFromISR (stream_buffer_ex, (const void *)&recv, sizeof(recv), &xHigherPriorityTaskWoken);
   portEND_SWITCHING_ISR(xHigherPriorityTaskWoken); 
-
   HAL_UART_Receive_IT(&huart3, &recv, 1);
+
 }
 
 RV_t cli_mngr_init(void)
@@ -175,7 +308,6 @@ RV_t cli_mngr_init(void)
     }
     
     cli_init(cli_cmd_get_list(), cli_cmd_get_count());
-
     cli_TaskHandle = osThreadNew(cli_Task, NULL, &cli_task_attributes);
 
     if (NULL == cli_TaskHandle)
@@ -213,11 +345,10 @@ RV_t cli_deinit(void)
   return status;
 }
 
-
 void cli_Task(void *argument)
 {
   uint8_t rx_data = 0;
-
+  
   DBG_LOG(CLI_MODULE, "CLI task started!");
   HAL_UART_Receive_IT(&huart3, &recv, 1);
 
@@ -226,99 +357,28 @@ void cli_Task(void *argument)
     if (xStreamBufferBytesAvailable(stream_buffer_ex))
     {
       xStreamBufferReceive(stream_buffer_ex, (void *)&rx_data, 1, 0);
-      microrl_insert_char(&rl, rx_data);
-      DBG_LOG(CLI_MODULE, "CLI Received character -> %c" , rx_data);
+
+      switch (cli_get_mode())
+      {
+      case CLI_NORMAL_MODE:  
+          microrl_insert_char(&rl, rx_data);
+        break;
+      case CLI_UCC_MODE:
+      case CLI_URC_MODE:
+      case CLI_UPK_MODE:
+          cli_upload_hndlr(rx_data);
+        break;
+
+      default:
+        break;
+      }
     }
+
+    if (cli_get_mode() != CLI_NORMAL_MODE)
+    {
+      return_in_nomal_mode_for_timeout();
+    }
+    
     osDelay(1);
   }
-}
-
-
-RV_t cli_data_record_handler(data_record_t data_record)
-{
-  RV_t status = RV_FAILURE;
-  RTC_TimeTypeDef time = {0}; 
-  RTC_DateTypeDef date = {0};
-  uint8_t str_data[DRS_TEMP_DUMP_BUFFER_SIZE] = {0};
-  
-do
-{
-  if (false == get_cli_datarecord_view_permission())
-  {
-    break;
-  }
-  
-    switch (data_record.record_type)
-    {
-    case DATA_REC_RD_TYPE_CAN:
-      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
-      snprintf(str_data, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td= %d:%d:%d_%d_%d_%d;\r\n", (unsigned int)data_record.payload.can.slot_id,
-                                                                                                                    (unsigned int)data_record.payload.can.can_id,
-                                                                                                                    (unsigned int)data_record.payload.can.msg_id,
-                                                                                                                    (unsigned int)data_record.payload.can.data[0],
-                                                                                                                    (unsigned int)data_record.payload.can.data[1],
-                                                                                                                    (unsigned int)data_record.payload.can.data[2],
-                                                                                                                    (unsigned int)data_record.payload.can.data[3],
-                                                                                                                    (unsigned int)data_record.payload.can.data[4],
-                                                                                                                    (unsigned int)data_record.payload.can.data[5],
-                                                                                                                    (unsigned int)data_record.payload.can.data[6],
-                                                                                                                    (unsigned int)data_record.payload.can.data[7],
-                                                                                                                    (unsigned int)time.Hours,
-                                                                                                                    (unsigned int)time.Minutes,
-                                                                                                                    (unsigned int)time.Seconds,
-                                                                                                                    (unsigned int)date.Date,
-                                                                                                                    (unsigned int)date.Month,
-                                                                                                                    (unsigned int)date.Year + SD_CARD_YEAR_BASE);                                                                                                                                                                                                          
-      break;
-    case DATA_REC_RD_TYPE_GPS:
-      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
-      snprintf(str_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gps.latitude,
-                                                                                              data_record.payload.gps.longtitude,
-                                                                                              data_record.payload.gps.altitude,
-                                                                                              data_record.payload.gps.speed,
-                                                                                              data_record.payload.gps.course,
-                                                                                              (unsigned int)time.Hours,
-                                                                                              (unsigned int)time.Minutes,
-                                                                                              (unsigned int)time.Seconds,
-                                                                                              (unsigned int)date.Date,
-                                                                                              (unsigned int)date.Month,
-                                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE);                                                                                   
-      break;
-    case DATA_REC_RD_TYPE_GPIO:
-      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
-      snprintf(str_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gpio=%d,%d,%d,%d,%d,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gpio.io_pin,
-                                                                                              data_record.payload.gpio.pin_type,
-                                                                                              data_record.payload.gpio.PinState,
-                                                                                              data_record.payload.gpio.gpio_bhwr,
-                                                                                              data_record.payload.gpio.timeout,
-                                                                                              (unsigned int)time.Hours,
-                                                                                              (unsigned int)time.Minutes,
-                                                                                              (unsigned int)time.Seconds,
-                                                                                              (unsigned int)date.Date,
-                                                                                              (unsigned int)date.Month,
-                                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE); 
-      status = RV_SUCCESS; 
-      break;    
-    case DATA_REC_RD_TYPE_ADC:
-      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
-      snprintf(str_data, DRS_TEMP_DUMP_BUFFER_SIZE, "adc=%d,%.3f,%d,%d,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gpio.io_pin,
-                                                                                              data_record.payload.gpio.adc_val,
-                                                                                              data_record.payload.gpio.gpio_bhwr,
-                                                                                              data_record.payload.gpio.timeout,
-                                                                                              (unsigned int)time.Hours,
-                                                                                              (unsigned int)time.Minutes,
-                                                                                              (unsigned int)time.Seconds,
-                                                                                              (unsigned int)date.Date,
-                                                                                              (unsigned int)date.Month,
-                                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE); 
-      status = RV_SUCCESS; 
-      break; 
-    default: 
-      break;
-    }
-    cli_printf("GDR:%s", str_data);  
-
-} while (0);
-
-  return status;
 }
