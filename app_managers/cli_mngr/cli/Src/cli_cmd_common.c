@@ -1,4 +1,4 @@
-
+#include <stdlib.h>
 #include "cli_cmd_private.h"
 #include "usart.h"
 #include "can_control_mngr.h"
@@ -162,7 +162,7 @@ int cli_can_set_speed(int argc, char **argv)
         can_setting.can_speed = (uint16_t)strtol(argv[2], NULL, 10);
         if (RV_SUCCESS == can_check_speed_setting(can_setting.can_speed))
         {
-          set_msg_to_queue(get_canSpeedQueueHandler(), &can_setting, NULL, CAN_TX_QUEUE_MSG_TIMEOUT);
+          set_msg_to_queue(get_canSpeedQueueHandler(), &can_setting, 0, CAN_TX_QUEUE_MSG_TIMEOUT);
         }
         else
         {
@@ -380,58 +380,25 @@ int cli_device_id_set(int argc, char **argv)
 
 int cli_get_data_record(int argc, char **argv)
 {
-  RV_t status = RV_FAILURE;
-  data_record_t data_record = {0};
 
-  char tmp_buf[DRS_TEMP_DUMP_BUFFER_SIZE] = {0};
-  if(2 == argc) 
+  if(1 == argc) 
   { 
     //should be 1 parameters in cmd
-    status = drs_get_data_record(strtol(argv[0], NULL, 10), &data_record, strtol(argv[1], NULL, 10));
-    if (RV_SUCCESS == status)
+    uint8_t permission_cmd = strtol(argv[0], NULL, 10);
+
+    switch (permission_cmd)
     {
-      switch (data_record.record_type)
-      {
-      case DATA_REC_RD_TYPE_CAN:
-        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td=0;\r\n", (unsigned int)data_record.payload.can.slot_id,
-                                                                                                                      (unsigned int)data_record.payload.can.can_id,
-                                                                                                                      (unsigned int)data_record.payload.can.msg_id,
-                                                                                                                      (unsigned int)data_record.payload.can.data[0],
-                                                                                                                      (unsigned int)data_record.payload.can.data[1],
-                                                                                                                      (unsigned int)data_record.payload.can.data[2],
-                                                                                                                      (unsigned int)data_record.payload.can.data[3],
-                                                                                                                      (unsigned int)data_record.payload.can.data[4],
-                                                                                                                      (unsigned int)data_record.payload.can.data[5],
-                                                                                                                      (unsigned int)data_record.payload.can.data[6],
-                                                                                                                      (unsigned int)data_record.payload.can.data[7]);
-        cli_printf("GDR data:\n %s \n:", tmp_buf);                                                                                                             
-        break;
+    case 1:
+      set_cli_datarecord_view_permission(true);
+      break;
 
-      case DATA_REC_RD_TYPE_GPS:
-        snprintf(tmp_buf, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td=0;\r\n",  data_record.payload.gps.latitude,
-                                                                                                data_record.payload.gps.longtitude,
-                                                                                                data_record.payload.gps.altitude,
-                                                                                                data_record.payload.gps.speed,
-                                                                                                data_record.payload.gps.course);
-        cli_printf("GDR data:\n %s \n:", tmp_buf);                                                                                        
-        break;
+    case 0:
+      set_cli_datarecord_view_permission(false);
+      break;
 
-      case DATA_REC_RD_TYPE_GPIO:
-        /* code */
-        break;    
-
-      case DATA_REC_RD_TYPE_ADC:
-        /* code */
-        break; 
-
-      default:
-        cli_printf("GDR command: datatype incorrect \n");
-        break;
-      }
-    }
-    else
-    {
-      cli_printf("GDR get data from %d slot error \n", strtol(argv[0], NULL, 10));
+    default:
+      cli_printf("GDR argumment value is incorrect \n");
+      break;
     }
   }
   else

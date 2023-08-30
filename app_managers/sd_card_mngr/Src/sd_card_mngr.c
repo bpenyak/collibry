@@ -1,5 +1,6 @@
-#include "sd_card_mngr.h"
 #include <string.h>
+#include <stdlib.h>
+#include "sd_card_mngr.h"
 #include "sdmmc.h"
 #include "sys_evt_mngr.h"
 
@@ -414,7 +415,7 @@ static uint16_t sd_card_get_free_spase_mb(void)
   static DWORD tot_sect;
   DWORD fre_clust;
   FRESULT  res;
-  FATFS file_system;
+  FATFS *file_system;
   uint16_t free_space = 0;
 
   static uint32_t sys_time = 0;
@@ -423,12 +424,12 @@ static uint16_t sd_card_get_free_spase_mb(void)
   {
     sys_time = xTaskGetTickCount();
 
-    res = f_mount(&file_system, SDPath, 1);
+    res = f_mount(file_system, SDPath, 1);
     res = f_getfree(SDPath, &fre_clust, &file_system);
     res = f_mount(NULL, SDPath, 1);
 
-    tot_sect = (file_system.n_fatent - 2) * file_system.csize;
-    fre_sect = fre_clust * file_system.csize;
+    tot_sect = (file_system->n_fatent - 2) * file_system->csize;
+    fre_sect = fre_clust * file_system->csize;
 
     /* Print the free space (assuming 512 bytes/sector) */
     free_space = (uint16_t)(fre_sect / 2) / 1024;
@@ -448,7 +449,7 @@ static uint8_t sd_card_get_free_spase_proc(void)
   static DWORD tot_sect;
   DWORD fre_clust;
   FRESULT  res;
-  FATFS file_system;
+  FATFS *file_system;
   uint8_t free_space = 100;
 
   static uint32_t sys_time = 0;
@@ -457,7 +458,7 @@ static uint8_t sd_card_get_free_spase_proc(void)
   {
     sys_time = xTaskGetTickCount();
 
-    res = f_mount(&file_system, SDPath, 1);
+    res = f_mount(file_system, SDPath, 1);
     if (res != FR_OK)
     {
       return free_space;
@@ -475,8 +476,8 @@ static uint8_t sd_card_get_free_spase_proc(void)
       return free_space;
     }
 
-    tot_sect = (file_system.n_fatent - 2) * file_system.csize;
-    fre_sect = fre_clust * file_system.csize;
+    tot_sect = (file_system->n_fatent - 2) * file_system->csize;
+    fre_sect = fre_clust * file_system->csize;
 
     /* Print the free space (assuming 512 bytes/sector) */
     free_space = (uint8_t)(((float)(fre_sect / 2) / 1024) / ((float)(tot_sect / 2) / 1024) * 100);

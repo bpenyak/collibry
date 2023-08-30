@@ -73,7 +73,7 @@ extern "C" {
   .adc_val = adc_v,                                                             \
 }                                                                               \
 
-#define GPIO_HNDLR_DATA_INIT{                                                                   \
+#define GPIO_HNDLR_DATA_INIT {                                                                   \
   GPIO_HNDLR_INIT(GPIO_OUT_0, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_PERMANENT, 0,    0, 0.0),  \
   GPIO_HNDLR_INIT(GPIO_OUT_1, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_PERMANENT, 0,    0, 0.0),  \
   GPIO_HNDLR_INIT(GPIO_OUT_2, GPIO_PIN_WORK_AS_OUTPUT,  0, GPIO_BHWR_PERMANENT, 0,    0, 0.0),  \

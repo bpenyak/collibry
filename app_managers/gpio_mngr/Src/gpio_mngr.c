@@ -24,7 +24,7 @@ static gpio_io_port_data_t gpio_port_data[GPIO_IO_MAX_VAL] = GPIO_PORT_DATA_INIT
 
 static gpio_handler_data_t gpio_hndlr_data[GPIO_IO_MAX_VAL] = GPIO_HNDLR_DATA_INIT;
 
-volatile uint32_t adc_results_dma[4]; 
+static uint32_t adc_results_dma[4];
 const int adc_channel_count = sizeof (adc_results_dma) / sizeof adc_results_dma[0];
 volatile int adcConversionComplete = 0;
 
@@ -458,7 +458,7 @@ static void input_pins_hndlr(void)
   }
 } 
 
-static set_output_pin(gpio_handler_data_t gpio_data)
+static void set_output_pin(gpio_handler_data_t gpio_data)
 {
   if (gpio_hndlr_data[gpio_data.io_pin].PinState != gpio_data.PinState)
   {

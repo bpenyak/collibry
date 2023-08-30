@@ -70,7 +70,6 @@ __attribute__((section("sdram_block"))) unsigned char myMemoryTest_2[1048576];
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -84,6 +83,7 @@ void MX_FREERTOS_Init(void);
 volatile uint32_t *DWT_CONTROL = (uint32_t *) 0xE0001000;
 volatile uint32_t *DWT_CYCCNT = (uint32_t *) 0xE0001004;
 volatile uint32_t *DEMCR = (uint32_t *) 0xE000EDFC;
+
 /* USER CODE END 0 */
 
 /**
@@ -93,10 +93,11 @@ volatile uint32_t *DEMCR = (uint32_t *) 0xE000EDFC;
 int main(void)
 {
   /* USER CODE BEGIN 1 */
-CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-DWT->LAR = 0xC5ACCE55;
-DWT->CYCCNT = 0;
-DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  DWT->LAR = 0xC5ACCE55;
+  DWT->CYCCNT = 0;
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/

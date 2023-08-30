@@ -1,12 +1,13 @@
-#include "cli_mngr.h"
 #include <stdarg.h>
+#include <string.h>
+#include <stdint.h>
+#include "cli_mngr.h"
 #include "microrl.h"
 #include "cli_cmd.h"
 #include "flash_common.h"
 #include "app_main.h"
-
 #include "stream_buffer.h" 
-#include "string.h"
+
 #define CLI_MODULE      "CLIM"
 
 #define SERIAL_UART	huart3
