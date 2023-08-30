@@ -4,6 +4,7 @@
 #include "can.h"
 #include "can_control_mngr.h"
 #include "cli_mngr.h"
+#include "app_main.h"
 
 
 void flash_data_init(void)

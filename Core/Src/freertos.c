@@ -123,6 +123,7 @@ void StartDefaultTask(void *argument)
   /* USER CODE BEGIN StartDefaultTask */
   /* Infinite loop */
   static bool is_send = false;
+  uint32_t free_heap = 0;
 
   for(;;)
   {
@@ -130,6 +131,9 @@ void StartDefaultTask(void *argument)
     osDelay(500);
     HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
     osDelay(500);  
+
+    free_heap = xPortGetFreeHeapSize();
+    DBG_LOG("DFLT", "Free heap - %lu", free_heap);
 
     if (!is_send)
     {

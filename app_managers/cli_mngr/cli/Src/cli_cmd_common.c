@@ -8,6 +8,7 @@
 #include "sd_card_mngr.h"
 #include "gpio_mngr.h"
 #include "cli_mngr.h"
+#include "app_main.h"
 
 /******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                  */ 
@@ -372,38 +373,6 @@ int cli_device_id_set(int argc, char **argv)
     }
   }else 
   {
-    return -1;
-  }
-	return 0;
-}
-
-
-int cli_get_data_record(int argc, char **argv)
-{
-
-  if(1 == argc) 
-  { 
-    //should be 1 parameters in cmd
-    uint8_t permission_cmd = strtol(argv[0], NULL, 10);
-
-    switch (permission_cmd)
-    {
-    case 1:
-      set_cli_datarecord_view_permission(true);
-      break;
-
-    case 0:
-      set_cli_datarecord_view_permission(false);
-      break;
-
-    default:
-      cli_printf("GDR argumment value is incorrect \n");
-      break;
-    }
-  }
-  else
-  {
-    cli_printf("GDR command: argument incorrect \n");
     return -1;
   }
 	return 0;

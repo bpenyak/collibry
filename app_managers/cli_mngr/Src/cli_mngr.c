@@ -7,6 +7,7 @@
 #include "flash_common.h"
 #include "app_main.h"
 #include "stream_buffer.h" 
+#include "sd_card_mngr.h"
 
 #define CLI_MODULE      "CLIM"
 
@@ -120,7 +121,7 @@ static RV_t cli_init_stream_buffer( void )
   
 }
 
-static return_in_nomal_mode_for_timeout()
+static void return_in_nomal_mode_for_timeout()
 {
   uint32_t timestamp = 0;
 

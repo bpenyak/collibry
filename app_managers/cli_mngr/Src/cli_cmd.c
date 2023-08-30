@@ -19,7 +19,6 @@ static const cli_cmd_t cmd[] =
   CLI_CMD_SET("APN", cli_apn_set, "APN <command> <new_apn>"),
   CLI_CMD_SET("CIN", cli_internet_number_set, "CIN <command> <number>"),
   CLI_CMD_SET("DID", cli_device_id_set, "DID <command> <device_ID>"),
-  CLI_CMD_SET("GDR", cli_get_data_record, "GDR <flag>"),
   CLI_CMD_SET("DAD", cli_delete_all_flash, "Deleting all deta from flash memory"),
   CLI_CMD_SET("CDO", cli_configure_dig_output, "CDO <command> <output_ID> <state> <return_type> <timeout>"),
   CLI_CMD_SET("CDI", cli_configure_dig_input, "CDi <command> <input_ID> <return_type> <timeout>"),

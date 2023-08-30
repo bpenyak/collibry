@@ -182,9 +182,6 @@ static void data_record_task(void *arg)
             circular_buf_put(cbuf, new_data_record);
             // and send data to sd card queue for storing
             sd_card_data_record_handler(new_data_record);
-            // view data record in CLI interface, if needed
-            cli_data_record_handler(new_data_record);
-            
         }
 
         switch (drs_status.dump_state)
