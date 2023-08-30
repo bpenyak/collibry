@@ -35,8 +35,8 @@ const osThreadAttr_t data_record_task_attributes = {
 };
 
 static drs_status_t drs_status; 
-static char dump_buffer[DRS_DUMP_BUFFER_SIZE]; //TODO: increase to 
-__attribute__((section("sdram_block"))) char compr_buffer[DRS_DUMP_BUFFER_SIZE] = {'\0'};
+__attribute__((section("sdram_block"))) static char dump_buffer[DRS_DUMP_BUFFER_SIZE] = { 0 };
+__attribute__((section("sdram_block"))) static char compr_buffer[DRS_DUMP_BUFFER_SIZE] = { 0 };
 
 static void data_record_task(void *arg);
 
@@ -54,7 +54,7 @@ typedef struct {
 
 typedef circular_buf_t* cbuf_handle_t;
 
-static circular_buf_t data_record_mem_buffer;
+__attribute__((section("sdram_block"))) static circular_buf_t data_record_mem_buffer = { 0 };
 
 /// Pass in a storage buffer and size
 /// Returns a circular buffer handle
@@ -123,6 +123,16 @@ RV_t drs_init(void)
         // TODO: this stuff should be configurable
         drs_status.dump_type = DRS_DATA_DUMP_RECORD_NUM_BASED;
         drs_status.max_records = DRS_TEST_RECORDS_TO_DUMP_COUNT;
+
+        // Set all buffers
+
+        uint32_t test_size1 = sizeof(dump_buffer);
+        uint32_t test_size2 = sizeof(compr_buffer);
+        uint32_t test_size3 = sizeof(data_record_mem_buffer);
+
+        memset(dump_buffer, 0, sizeof(dump_buffer));
+        memset(compr_buffer, 0, sizeof(compr_buffer));
+        memset(&data_record_mem_buffer, 0, sizeof(data_record_mem_buffer));
 
         status = RV_SUCCESS;
     } while (0);

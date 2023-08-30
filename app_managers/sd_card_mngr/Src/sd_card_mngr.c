@@ -425,6 +425,8 @@ static uint16_t sd_card_get_free_spase_mb(void)
     sys_time = xTaskGetTickCount();
 
     res = f_mount(&file_system, SDPath, 1);
+    // Warning caused by incompatible type of file_system parameter
+    // Do not change as it can provoke a hard fault!
     res = f_getfree(SDPath, &fre_clust, &file_system);
     res = f_mount(NULL, SDPath, 1);
 
@@ -464,6 +466,8 @@ static uint8_t sd_card_get_free_spase_proc(void)
       return free_space;
     }
     
+    // Warning caused by incompatible type of file_system parameter
+    // Do not change as it can provoke a hard fault!
     res = f_getfree(SDPath, &fre_clust, &file_system);
     if (res != FR_OK)
     {
