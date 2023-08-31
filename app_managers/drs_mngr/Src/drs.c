@@ -125,11 +125,6 @@ RV_t drs_init(void)
         drs_status.max_records = DRS_TEST_RECORDS_TO_DUMP_COUNT;
 
         // Set all buffers
-
-        uint32_t test_size1 = sizeof(dump_buffer);
-        uint32_t test_size2 = sizeof(compr_buffer);
-        uint32_t test_size3 = sizeof(data_record_mem_buffer);
-
         memset(dump_buffer, 0, sizeof(dump_buffer));
         memset(compr_buffer, 0, sizeof(compr_buffer));
         memset(&data_record_mem_buffer, 0, sizeof(data_record_mem_buffer));
@@ -203,10 +198,7 @@ static void data_record_task(void *arg)
                     DBG_LOG(DRS_MODULE, "Time to dump data records...");
 
                     drs_dump_prepare(dump_buffer, DRS_DUMP_BUFFER_SIZE);
-                    //lz4_compression(dump_buffer, compr_buffer, reg_buffer);
                     drs_status.dump_state = DRS_DATA_DUMP_READY;
-
-                    //DBG_LOG(DRS_MODULE, "Dump buffer is ready -> %s", dump_buffer);
                     DBG_LOG(DRS_MODULE, "Test dump buffer is ready");
                 }
             }
@@ -223,6 +215,7 @@ static void data_record_task(void *arg)
                 if (RV_SUCCESS == status)
                 {
                   DBG_LOG(DRS_MODULE, "Data compression succesfully");
+                  //memset(dump_buffer, 0, sizeof(dump_buffer));
                 }
                 // Doing nothing. Waiting when HTTP task will start processing the dump buffer 
             }
@@ -368,7 +361,14 @@ void drs_dump_prepare(char *buf, uint32_t buf_size)
         strcat(buf, tmp_buf);
     }
 
-    strcat(buf, "END;\r\n");
+    char end_string[] = "END;\r\n";
+    uint32_t address = strlen(buf);
+    for (size_t i = 0; i < strlen(end_string); i++)
+    {
+      buf[address] =  end_string[i];
+      address ++;
+    }
+    //strcat(buf, "END;\r\n");
 
     txn_id++;
 }

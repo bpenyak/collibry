@@ -348,6 +348,12 @@ RV_t set_data_to_gpio_queue(gpio_handler_data_t gpio_data)
   return status;
 }
 
+void HAL_ADC_ConvCpltCallback (ADC_HandleTypeDef *hadc)
+{
+  HAL_ADC_Stop(&hadc1);
+  HAL_ADC_Stop_DMA(&hadc1);
+}
+
 void gpio_mngr_pin_get_state(gpio_io_t gpio_pin, GPIO_PinState *pin_state)
 {
   *pin_state = gpio_hndlr_data[gpio_pin].PinState;
@@ -590,6 +596,9 @@ static void adc_pins_hndlr(void)
   float adc_v = 0;
   uint64_t timestamp = 0;
   
+  HAL_ADC_Start(&hadc1);
+  HAL_ADC_Start_DMA(&hadc1, adc_results_dma, adc_channel_count);
+
   for (size_t i = GPIO_ADC_0; i <= GPIO_ADC_3; i++)
   {
     switch (gpio_hndlr_data[i].gpio_bhwr)
