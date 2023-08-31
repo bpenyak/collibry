@@ -35,7 +35,6 @@ const osThreadAttr_t data_record_task_attributes = {
 };
 
 static drs_status_t drs_status; 
-//static char dump_buffer[DRS_DUMP_BUFFER_SIZE] = { 0 };
 __attribute__((section("sdram_block"))) static char dump_buffer[DRS_DUMP_BUFFER_SIZE] = { 0 };
 __attribute__((section("sdram_block"))) static char compr_buffer[DRS_DUMP_BUFFER_SIZE] = { 0 };
 
