@@ -21,6 +21,7 @@
 #include "lwip/sockets.h"
 #include "drs.h"
 #include "aws_mqtt_mngr.h"
+#include "lwip.h"
 //#include "ssl_client.h"
 
 #include "network_mngr.h"
@@ -158,39 +159,43 @@ static void network_task(void *param)
             }
     #else
 
-			if (network_work_permission_take())
-			{
-				if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
+        	if(!lwip_ppp_task_is_suspend()){
+        		DBG_WRN(NETWORK_MODULE, "network_work_permission_take");
+				if (network_work_permission_take())
 				{
-                    drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
+					if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
+					{
+						drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
 
-                    if (get_ip_addr(ip_addr))
-                    {
-                        data_dump_buf = drs_get_data_dump_str_buffer();
+						if (get_ip_addr(ip_addr))
+						{
+							data_dump_buf = drs_get_data_dump_str_buffer();
 
-                        //test_periodic_send_data();
-                        mqtt_send_data(MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC),
-                        		       data_dump_buf, strlen(data_dump_buf));
+							//test_periodic_send_data();
+							mqtt_send_data(MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC),
+										   data_dump_buf, strlen(data_dump_buf));
 
-                        DBG_LOG(NETWORK_MODULE, "SEND DATA FROM NETWORK MANAGER !!!");
+							DBG_LOG(NETWORK_MODULE, "SEND DATA FROM NETWORK MANAGER !!!");
 
-                        //osDelay(REQUEST_POST_DELAY);
-                        DBG_LOG(NETWORK_MODULE, "Data dump sending complete");
-                    }
-                    else
-                    {
-                        DBG_ERR(NETWORK_MODULE, "Can not get webserver IP address");
-                    }
+							//osDelay(REQUEST_POST_DELAY);
+							DBG_LOG(NETWORK_MODULE, "Data dump sending complete");
+						}
+						else
+						{
+							DBG_ERR(NETWORK_MODULE, "Can not get webserver IP address");
+						}
 
-                    drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
-                }
+						drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
+					}
 
-				mqtt_loop();
+					mqtt_loop();
 
-				osDelay(REQUEST_POST_DELAY);
+					osDelay(REQUEST_POST_DELAY);
 
-			    network_work_permission_release();
-            }
+					DBG_WRN(NETWORK_MODULE, "network_work_permission_release");
+					network_work_permission_release();
+				}
+        	}
     #endif	//MQTT_TEST
 #endif
 
@@ -303,7 +308,8 @@ bool network_work_permission_init(void)
 {
   bool status = false;
 
-  network_lte_sem = xSemaphoreCreateMutex();
+  //network_lte_sem = xSemaphoreCreateMutex();
+  network_lte_sem = xSemaphoreCreateRecursiveMutex();
   if( network_lte_sem != NULL ) 
   {
     status = true;
@@ -316,7 +322,9 @@ bool network_work_permission_take(void)
   bool status = false;
   if (NULL != network_lte_sem)
   {
-    if (xSemaphoreTake( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    if (xSemaphoreTakeRecursive( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    //if (xSemaphoreTake( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    //if (xSemaphoreTake( network_lte_sem, ( TickType_t ) 1000 ) == pdTRUE)
     {
       status = true;
     }
@@ -325,7 +333,6 @@ bool network_work_permission_take(void)
       status = false;
     }
   }
-  
   return status;
 }
 
@@ -333,7 +340,8 @@ void network_work_permission_release(void)
 {
   if (NULL != network_lte_sem)
   {
-    xSemaphoreGive( network_lte_sem );
+    xSemaphoreGiveRecursive( network_lte_sem );
+	//xSemaphoreGive( network_lte_sem );
   }
 }
 

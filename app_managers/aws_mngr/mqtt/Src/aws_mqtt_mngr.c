@@ -678,10 +678,10 @@ static void mqttDataCallback( MQTTContext_t * pContext,
 
     ( void ) pContext;
 
-    DBG_LOG(AWS_MQTT_CLIENT, "Received message callback, size = %d.\n\n"
-    						 "Received message callback, data = %s.\n\n",
-							 pPublishInfo->payloadLength,
-							 pPublishInfo->pPayload);
+    DBG_WRN(AWS_MQTT_CLIENT, "Received message callback, size = %d.\r\n",pPublishInfo->payloadLength);
+    						 //"Received message callback, data = %s.\n\n",
+							 //pPublishInfo->payloadLength);//,
+							 //pPublishInfo->pPayload);
 }
 
 static void registerSubscriptionManagerCallback( const char * pTopicFilter,
