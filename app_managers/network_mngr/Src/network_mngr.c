@@ -308,8 +308,8 @@ bool network_work_permission_init(void)
 {
   bool status = false;
 
-  //network_lte_sem = xSemaphoreCreateMutex();
-  network_lte_sem = xSemaphoreCreateRecursiveMutex();
+  network_lte_sem = xSemaphoreCreateMutex();
+  //network_lte_sem = xSemaphoreCreateRecursiveMutex();
   if( network_lte_sem != NULL ) 
   {
     status = true;
@@ -322,8 +322,8 @@ bool network_work_permission_take(void)
   bool status = false;
   if (NULL != network_lte_sem)
   {
-    if (xSemaphoreTakeRecursive( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
-    //if (xSemaphoreTake( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    //if (xSemaphoreTakeRecursive( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    if (xSemaphoreTake( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
     //if (xSemaphoreTake( network_lte_sem, ( TickType_t ) 1000 ) == pdTRUE)
     {
       status = true;
@@ -340,8 +340,8 @@ void network_work_permission_release(void)
 {
   if (NULL != network_lte_sem)
   {
-    xSemaphoreGiveRecursive( network_lte_sem );
-	//xSemaphoreGive( network_lte_sem );
+    //xSemaphoreGiveRecursive( network_lte_sem );
+	xSemaphoreGive( network_lte_sem );
   }
 }
 

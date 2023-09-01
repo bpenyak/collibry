@@ -15,7 +15,7 @@
                                          // 4 - Message buffers by FreeRtos
 
 #define PRINT_SERVER_TASK_DELAY_MS     1   //Delay in ms
-#define PRINT_SERVER_BUFF_SIZE         5000 //
+#define PRINT_SERVER_BUFF_SIZE         10000 //
 
 
 typedef enum

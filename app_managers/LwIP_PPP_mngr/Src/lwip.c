@@ -109,7 +109,7 @@ bool lwip_ppp_work_permission_init(void)
 {
   bool status = false;
 
-  lwip_ppp_sem = xSemaphoreCreateMutex();
+  lwip_ppp_sem = xSemaphoreCreateRecursiveMutex();
   if( lwip_ppp_sem != NULL )
   {
     status = true;
@@ -122,7 +122,7 @@ bool lwip_ppp_work_permission_take(void)
   bool status = false;
   if (NULL != lwip_ppp_sem)
   {
-    if (xSemaphoreTake( lwip_ppp_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    if (xSemaphoreTakeRecursive( lwip_ppp_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
     {
       status = true;
     }
@@ -139,7 +139,7 @@ void lwip_ppp_work_permission_release(void)
 {
   if (NULL != lwip_ppp_sem)
   {
-    xSemaphoreGive( lwip_ppp_sem );
+    xSemaphoreGiveRecursive( lwip_ppp_sem );
   }
 }
 
@@ -265,7 +265,7 @@ static u32_t ppp_output_cb(ppp_pcb *pcb, u8_t *data, u32_t len, void *ctx)
   LWIP_UNUSED_ARG(pcb);
   LWIP_UNUSED_ARG(ctx);
 
-  lwip_ppp_work_permission_take();
+//  lwip_ppp_work_permission_take();
 
   if (len > 0)
   {
@@ -280,7 +280,7 @@ static u32_t ppp_output_cb(ppp_pcb *pcb, u8_t *data, u32_t len, void *ctx)
     }
   }  
 
-  lwip_ppp_work_permission_release();
+//  lwip_ppp_work_permission_release();
   return len;     
 }
 
@@ -423,7 +423,7 @@ void MX_LWIP_Init(void)
 /* USER CODE BEGIN 3 */
   printf("Start pppConnect() \r\n");
   
-  lwip_ppp_work_permission_take();
+//  lwip_ppp_work_permission_init();
 
   pppConnect();  
 /* USER CODE END 3 */

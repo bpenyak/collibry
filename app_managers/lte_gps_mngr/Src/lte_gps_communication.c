@@ -7,6 +7,7 @@
 #include "stream_buffer.h" 
 #include "lte_gps_control.h"
 #include "logs.h"
+#include "semphr.h"
 
 #define LTE_GPS_COM                 "LGCM"
 
@@ -23,6 +24,14 @@
 
 #define PPP_START_STOP_BYTE         0x7E //byte for check start ppp packet and stop
 
+typedef enum
+{
+    START_STATE = 1,
+    STOP_STATE,
+    WAIT_STATE,
+    IDLE_STATE,
+} uart_rx_state;
+
 static uint8_t uart_rx_data;
 
 static StreamBufferHandle_t ppp_stream_buffer_handle = NULL;
@@ -33,194 +42,197 @@ static uart_rx_buf_type_t uart_rx_buf_type = UART_RX_BUF_AT;
 extern UART_HandleTypeDef huart2;
 bool g_flag_protect_switch_mode = true;
 
-#define START_STATE 1
-#define STOP_STATE  2
-#define WAIT_STATE  3
-#define IDLE_STATE  4
+SemaphoreHandle_t uart_sem;
+
+bool send_permission_init(void)
+{
+  bool status = false;
+
+  uart_sem = xSemaphoreCreateMutex();
+  if( uart_sem != NULL )
+  {
+    status = true;
+  }
+  return status;
+}
+
+bool send_permission_take(void)
+{
+  bool status = false;
+  if (NULL != uart_sem)
+  {
+    if (xSemaphoreTake( uart_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    {
+      status = true;
+    }
+    else
+    {
+      status = false;
+    }
+  }
+  return status;
+}
+
+void send_permission_release(void)
+{
+  if (NULL != uart_sem)
+  {
+	xSemaphoreGive( uart_sem );
+  }
+}
+
 
 void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart) 
 {
-		StreamBufferHandle_t stream_handle = NULL;
-		BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+    StreamBufferHandle_t stream_handle = NULL;
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+    
+    HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1); 
+    
+    static uart_rx_state state = IDLE_STATE;
+    static TickType_t count_time = 0;
 
-		HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1); 
+    if(PPP_START_STOP_BYTE == uart_rx_data)
+    {
+        if(WAIT_STATE == state)
+        {
+            state = STOP_STATE;
+        }
+        else
+        {
+            state = START_STATE;
+        }
+    }
+    else if ((WAIT_STATE != state) && (START_STATE != state))
+    {
+        state = IDLE_STATE;
+    }
 
-//		if
-//		start~
-//		disable switching
-//		ppp
-//		wait timeout
-//		stop~ after delay 500ms
+    switch(state)
+    {
+        case START_STATE:
+            g_flag_protect_switch_mode = false;
+            stream_handle = ppp_stream_buffer_handle;
+            state = WAIT_STATE;
+            //start timeout
+            count_time = xTaskGetTickCountFromISR();
+            if (NULL != stream_handle)
+            {
+                // Receive one byte in interrupt mode
+                xStreamBufferSendFromISR(stream_handle,( void * ) &uart_rx_data, 1, &xHigherPriorityTaskWoken);
+                portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
+                return;
+            }
+            break;
+        case STOP_STATE:
+            stream_handle = ppp_stream_buffer_handle;
+            //stop timeout
+            if (NULL != stream_handle)
+            {
+                // Receive one byte in interrupt mode
+                xStreamBufferSendFromISR(stream_handle,( void * ) &uart_rx_data, 1, &xHigherPriorityTaskWoken);
+                portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
+                g_flag_protect_switch_mode = true;
+                return;
+            }
+            break;
+        case WAIT_STATE:
+            if((count_time + 500) < xTaskGetTickCountFromISR())
+            {
+                count_time = 0;
+                state = IDLE_STATE;
+                g_flag_protect_switch_mode = true;
+                break;
+            }
+            stream_handle = ppp_stream_buffer_handle;
+            if (NULL != stream_handle)
+            {
+                // Receive one byte in interrupt mode
+                xStreamBufferSendFromISR(stream_handle,( void * ) &uart_rx_data, 1, &xHigherPriorityTaskWoken);
+                portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
+                return;
+            }
+            break;
+        case IDLE_STATE:
+            break;
+        default:
+            break;
+    }
 
-		static uint8_t state = IDLE_STATE;
-		static TickType_t count_time = 0;
-		if(PPP_START_STOP_BYTE == uart_rx_data)
-		{
-			if(state == WAIT_STATE)
-			{
-				state = STOP_STATE;
-			}
-			else
-			{
-				state = START_STATE;
-			}
-		}
-		else if ((state != WAIT_STATE) && (state != START_STATE))
-		{
-			state = IDLE_STATE;
-		}
-
-		switch(state)
-		{
-			case START_STATE:
-				g_flag_protect_switch_mode = false;
-				stream_handle = ppp_stream_buffer_handle;
-				state = WAIT_STATE;
-				//start timeout
-				count_time = xTaskGetTickCountFromISR();
-				if (NULL != stream_handle)
-				{
-					// Receive one byte in interrupt mode
-					xStreamBufferSendFromISR(stream_handle,( void * ) &uart_rx_data, 1, &xHigherPriorityTaskWoken);
-					portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-					return;
-				}
-				break;
-			case STOP_STATE:
-				stream_handle = ppp_stream_buffer_handle;
-				//stop timeout
-				if (NULL != stream_handle)
-				{
-					// Receive one byte in interrupt mode
-					xStreamBufferSendFromISR(stream_handle,( void * ) &uart_rx_data, 1, &xHigherPriorityTaskWoken);
-					portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-					g_flag_protect_switch_mode = true;
-					return;
-				}
-				break;
-			case WAIT_STATE:
-				if((count_time + 500) < xTaskGetTickCountFromISR())
-				{
-					count_time = 0;
-					state = IDLE_STATE;
-  				    g_flag_protect_switch_mode = true;
-				  	break;
-				}
-
-				stream_handle = ppp_stream_buffer_handle;
-				if (NULL != stream_handle)
-				{
-					// Receive one byte in interrupt mode
-					xStreamBufferSendFromISR(stream_handle,( void * ) &uart_rx_data, 1, &xHigherPriorityTaskWoken);
-					portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-					return;
-				}
-				break;
-			case IDLE_STATE:
-				break;
-			default:
-				break;
-		}
-
-
-		if (UART_RX_BUF_AT == uart_rx_buf_type)
-		{
-			//Packet filter start
-//			static bool switching_flag = false;
-//			if(PPP_START_STOP_BYTE == uart_rx_data)
-//			{
-//				if(!switching_flag)
-//				{
-//					switching_flag = true;
-//				}
-//				else
-//				{
-//					switching_flag = false;
-//					stream_handle = ppp_stream_buffer_handle;
-//					if (NULL != stream_handle)
-//					{
-//							// Receive one byte in interrupt mode
-//							xStreamBufferSendFromISR(stream_handle,( void * ) &uart_rx_data, 1, &xHigherPriorityTaskWoken);
-//							portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
-//							return;
-//					}
-//				}
-//			}
-//
-//			if(switching_flag)
-//			{
-//				stream_handle = ppp_stream_buffer_handle;
-//			}
-//			else
-//			{
-				stream_handle = at_stream_buffer_handle;
-//			}
-		}
-		else if (UART_RX_BUF_PPP == uart_rx_buf_type)
-		{
-				stream_handle = ppp_stream_buffer_handle;
-		}
-
-
-		if (NULL != stream_handle)
-		{
-				// Receive one byte in interrupt mode
-				xStreamBufferSendFromISR(stream_handle,( void * ) &uart_rx_data, 1, &xHigherPriorityTaskWoken);
-				portEND_SWITCHING_ISR(xHigherPriorityTaskWoken); 
-		}
-		else
-		{
-				// Invalid stream buffer handle
-				while (1);
-		}
+    if (UART_RX_BUF_AT == uart_rx_buf_type)
+    {    
+        stream_handle = at_stream_buffer_handle;    
+    }
+    else if (UART_RX_BUF_PPP == uart_rx_buf_type)
+    {
+        stream_handle = ppp_stream_buffer_handle;
+    }    
+    if (NULL != stream_handle)
+    {
+        // Receive one byte in interrupt mode
+        xStreamBufferSendFromISR(stream_handle,( void * ) &uart_rx_data, 1, &xHigherPriorityTaskWoken);
+        portEND_SWITCHING_ISR(xHigherPriorityTaskWoken); 
+    }
+    else
+    {
+        // Invalid stream buffer handle
+        while (1);
+    }
 }
 
 void lte_gps_comm_init(void)
 {
-		ppp_stream_buffer_handle = xStreamBufferCreate(PPP_STREAM_BUF_SIZE, 1);
-		if (NULL == ppp_stream_buffer_handle)
-		{
-				DBG_ERR(LTE_GPS_COM, "Unable to create ppp_stream_buffer_handle");
-		}
+    ppp_stream_buffer_handle = xStreamBufferCreate(PPP_STREAM_BUF_SIZE, 1);
+    if (NULL == ppp_stream_buffer_handle)
+    {
+        DBG_ERR(LTE_GPS_COM, "Unable to create ppp_stream_buffer_handle");
+    }
+    
+    at_stream_buffer_handle = xStreamBufferCreate(AT_STREAM_BUF_SIZE, 1);
+    if (NULL == at_stream_buffer_handle)
+    {
+        DBG_ERR(LTE_GPS_COM, "Unable to create at_stream_buffer_handle");
+    }
+    
+    send_permission_init();
 
-		at_stream_buffer_handle = xStreamBufferCreate(AT_STREAM_BUF_SIZE, 1);
-		if (NULL == at_stream_buffer_handle)
-		{
-				DBG_ERR(LTE_GPS_COM, "Unable to create at_stream_buffer_handle");
-		}
-
-		HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
+    HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
 }
 
 bool usart_send(uint8_t* bArray, int size_bArray)
 {
-	HAL_StatusTypeDef status;
-	bool ret_val;
-	
-	status = HAL_UART_Transmit(&huart2, bArray, size_bArray, UART_TX_TIMEOUT);
-
-	if (HAL_OK == status)
+    bool ret_val = false;
+	if(send_permission_take())
 	{
-		ret_val = true;
-	}
-	else
-	{
-		ret_val = false;
+        HAL_StatusTypeDef status;
+    
+        do
+        {
+            status = HAL_UART_Transmit(&huart2, bArray, size_bArray, UART_TX_TIMEOUT);
+        }
+        while(status != HAL_OK);
+
+        if (HAL_OK == status)
+        {
+            ret_val = true;
+        }
+
+        send_permission_release();
 	}
 
-	return ret_val;
+    return ret_val;
 }
 
 uint16_t usart_recv_ppp(uint8_t* bArray, uint16_t maxLength)
 {
-	uint16_t length = 0;
-
-	if (xStreamBufferBytesAvailable(ppp_stream_buffer_handle))
-	{
-		length = xStreamBufferReceive(ppp_stream_buffer_handle, bArray, maxLength, UART_PPP_RX_TIMEOUT);
-	}
-
-	return length;
+    uint16_t length = 0;
+    
+    if (xStreamBufferBytesAvailable(ppp_stream_buffer_handle))
+    {
+        length = xStreamBufferReceive(ppp_stream_buffer_handle, bArray, maxLength, UART_PPP_RX_TIMEOUT);
+    }
+    
+    return length;
 }
 
 uint16_t usart_recv_at(char *resp_buff, const char *terminator, uint32_t timeout)
