@@ -113,7 +113,7 @@ int32_t espTlsTransportRecv(NetworkContext_t* pxNetworkContext,
     }
     if (lBytesRead == 0) {
         /* Connection closed */
-        return -1;
+        return 0; //changed from //-1;
     }
     return lBytesRead;
 }

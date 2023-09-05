@@ -5,9 +5,9 @@
 #include "microrl.h"
 #include "cli_cmd.h"
 #include "flash_common.h"
-#include "app_main.h"
 #include "stream_buffer.h" 
 #include "sd_card_mngr.h"
+#include "aws_mqtt_mngr.h"
 
 #define CLI_MODULE      "CLIM"
 

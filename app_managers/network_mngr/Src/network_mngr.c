@@ -1,6 +1,8 @@
 /*******************************************************************************
  * Includes
  ******************************************************************************/
+#include <aws_mqtt_mngr.h>
+
 #include "stdio.h"
 #include "stdlib.h"
 #include "stdbool.h"
@@ -18,13 +20,13 @@
 #include "logs.h"
 #include "lwip/sockets.h"
 #include "drs.h"
-#include "device_cfg.h"
+#include "aws_mqtt_mngr.h"
+#include "lwip.h"
 //#include "ssl_client.h"
 
-#include "app_main.h"
 #include "network_mngr.h"
 
-#define REQUEST_POST_DELAY                  200
+#define REQUEST_POST_DELAY                  100
 #define REGULAR_MODE_TASK_DELAY             100
 
 #define SIZE_IP_ADDR			                  16
@@ -123,6 +125,7 @@ static void network_task(void *param)
         {
             // do network stuff only in case if we discovered webserver IP via DNS
 #if MQTT_MODE
+    #if MQTT_TEST
             if (network_work_permission_get_state())
             {
                 network_work_permission_take();
@@ -142,16 +145,58 @@ static void network_task(void *param)
                 	if(in_progres_time > (start_time + 10000))
                 	{
                 		start_time = 0;
-                		aws_iot_demo_main();
+
+                		test_periodic_send_data();
+                		//aws_iot_demo_main();
                     	//network_manager();
                 	}
-                	//aws_iot_demo_main();
-                	//mqtt_process_loop();
+                	mqtt_loop();
+
                     osDelay(REQUEST_POST_DELAY);
                 }
 
                 network_work_permission_release();
             }
+    #else
+
+        	if(!lwip_ppp_task_is_suspend()){
+        		DBG_WRN(NETWORK_MODULE, "network_work_permission_take");
+				if (network_work_permission_take())
+				{
+					if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
+					{
+						drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
+
+						if (get_ip_addr(ip_addr))
+						{
+							data_dump_buf = drs_get_data_dump_str_buffer();
+
+							//test_periodic_send_data();
+							mqtt_send_data(MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC),
+										   data_dump_buf, strlen(data_dump_buf));
+
+							DBG_LOG(NETWORK_MODULE, "SEND DATA FROM NETWORK MANAGER !!!");
+
+							//osDelay(REQUEST_POST_DELAY);
+							DBG_LOG(NETWORK_MODULE, "Data dump sending complete");
+						}
+						else
+						{
+							DBG_ERR(NETWORK_MODULE, "Can not get webserver IP address");
+						}
+
+						drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
+					}
+
+					mqtt_loop();
+
+					osDelay(REQUEST_POST_DELAY);
+
+					DBG_WRN(NETWORK_MODULE, "network_work_permission_release");
+					network_work_permission_release();
+				}
+        	}
+    #endif	//MQTT_TEST
 #endif
 
 #ifdef NETWORK_TEST_MODE
@@ -226,17 +271,11 @@ void network_init(void)
   }
 
   init_dns();
+#if MQTT_MODE
+  get_ip_to_connect(AWS_IOT_ENDPOINT); //get IP from AWS IoT Core broker
+#else
   get_ip_to_connect(SERVER_IP_LINK);
-
-//  get_ip_to_connect(SERVER_IP_LINK);
-
-//  ssl_http_client_init();
-
-// init_dns();
-// get_ip_to_connect(TEST_LINK);
-// osDelay(10000);
-// MQTT_demo_start();
-
+#endif
 }
 
 void network_task_suspend(void)
@@ -270,6 +309,7 @@ bool network_work_permission_init(void)
   bool status = false;
 
   network_lte_sem = xSemaphoreCreateMutex();
+  //network_lte_sem = xSemaphoreCreateRecursiveMutex();
   if( network_lte_sem != NULL ) 
   {
     status = true;
@@ -282,7 +322,9 @@ bool network_work_permission_take(void)
   bool status = false;
   if (NULL != network_lte_sem)
   {
+    //if (xSemaphoreTakeRecursive( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
     if (xSemaphoreTake( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    //if (xSemaphoreTake( network_lte_sem, ( TickType_t ) 1000 ) == pdTRUE)
     {
       status = true;
     }
@@ -291,7 +333,6 @@ bool network_work_permission_take(void)
       status = false;
     }
   }
-  
   return status;
 }
 
@@ -299,7 +340,8 @@ void network_work_permission_release(void)
 {
   if (NULL != network_lte_sem)
   {
-    xSemaphoreGive( network_lte_sem );
+    //xSemaphoreGiveRecursive( network_lte_sem );
+	xSemaphoreGive( network_lte_sem );
   }
 }
 

@@ -8,7 +8,7 @@
 #include "sd_card_mngr.h"
 #include "gpio_mngr.h"
 #include "cli_mngr.h"
-#include "app_main.h"
+#include "aws_mqtt_mngr.h"
 
 /******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                  */ 

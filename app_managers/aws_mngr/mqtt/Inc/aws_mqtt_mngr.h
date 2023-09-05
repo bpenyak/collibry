@@ -20,31 +20,17 @@
  * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef DEMO_CONFIG_H_
-#define DEMO_CONFIG_H_
+#ifndef AWS_MQTT_MNGR_H_
+#define AWS_MQTT_MNGR_H_
 
 /**************************************************/
 /******* DO NOT CHANGE the following order ********/
 /**************************************************/
 
-/* Logging related header files are required to be included in the following order:
- * 1. Include the header file "logging_levels.h".
- * 2. Define LIBRARY_LOG_NAME and  LIBRARY_LOG_LEVEL.
- * 3. Include the header file "logging_stack.h".
- */
-
-/* Include header that defines log levels. */
-//#include "logging_levels.h"
-
 /* Logging configuration for the Demo. */
 #ifndef LIBRARY_LOG_NAME
     #define LIBRARY_LOG_NAME     "MQTT_DEMO"
 #endif
-#ifndef LIBRARY_LOG_LEVEL
-    #define LIBRARY_LOG_LEVEL    LOG_INFO
-#endif
-
-//#include "logging_stack.h"
 
 /************ End of logging configuration ****************/
 
@@ -57,7 +43,7 @@
  *
  */
 #ifndef AWS_IOT_ENDPOINT
-    #define AWS_IOT_ENDPOINT    "a2hueufpq2hwn9-ats.iot.eu-north-1.amazonaws.com"//CONFIG_MQTT_BROKER_ENDPOINT
+    #define AWS_IOT_ENDPOINT    "a2hueufpq2hwn9-ats.iot.eu-north-1.amazonaws.com"
 #endif
 
 /**
@@ -69,42 +55,8 @@
  * name. When using port 8883, ALPN is not required.
  */
 #ifndef AWS_MQTT_PORT
-    #define AWS_MQTT_PORT    (8883)//( CONFIG_MQTT_BROKER_PORT )
+    #define AWS_MQTT_PORT    (8883)
 #endif
-
-/**
- * @brief The username value for authenticating client to MQTT broker when
- * username/password based client authentication is used.
- *
- * Refer to the AWS IoT documentation below for details regarding client
- * authentication with a username and password.
- * https://docs.aws.amazon.com/iot/latest/developerguide/custom-authentication.html
- * As mentioned in the link above, an authorizer setup needs to be done to use
- * username/password based client authentication.
- *
- * @note AWS IoT message broker requires either a set of client certificate/private key
- * or username/password to authenticate the client. If this config is defined,
- * the username and password will be used instead of the client certificate and
- * private key for client authentication.
- *
- * #define CLIENT_USERNAME    "...insert here..."
- */
-
-/**
- * @brief The password value for authenticating client to MQTT broker when
- * username/password based client authentication is used.
- *
- * Refer to the AWS IoT documentation below for details regarding client
- * authentication with a username and password.
- * https://docs.aws.amazon.com/iot/latest/developerguide/custom-authentication.html
- * As mentioned in the link above, an authorizer setup needs to be done to use
- * username/password based client authentication.
- *
- * @note AWS IoT message broker requires either a set of client certificate/private key
- * or username/password to authenticate the client.
- *
- * #define CLIENT_PASSWORD    "...insert here..."
- */
 
 /**
  * @brief MQTT client identifier.
@@ -112,8 +64,23 @@
  * No two clients may use the same client identifier simultaneously.
  */
 #ifndef CLIENT_IDENTIFIER
-    #define CLIENT_IDENTIFIER    "device_test_1"//CONFIG_MQTT_CLIENT_IDENTIFIER
+    #define CLIENT_IDENTIFIER    "device_test_1"
 #endif
+
+/**
+ * @brief The topic to subscribe and publish to in the example.
+ *
+ * The topic name starts with the client identifier to ensure that each demo
+ * interacts with a unique topic name.
+ */
+// TODO: Ruslan please check and change topics for next steps !!!
+
+#define MQTT_EXAMPLE_SUBSCRIBE_TOPIC             CLIENT_IDENTIFIER "/example/topic_recv"
+
+#define MQTT_EXAMPLE_PUBLISH_TOPIC               CLIENT_IDENTIFIER "/example/topic_data"
+
+#define MQTT_EXAMPLE_FILTER_TOPIC                CLIENT_IDENTIFIER "/example"
+
 
 /**
  * @brief Size of the network buffer for MQTT packets.
@@ -139,13 +106,23 @@
  * current value is given as an example. Please update for your specific
  * hardware platform.
  */
-#define HARDWARE_PLATFORM_NAME    "HARDWARE_PLATFORM_NAME"//CONFIG_HARDWARE_PLATFORM_NAME
+#define HARDWARE_PLATFORM_NAME    "HARDWARE_PLATFORM_NAME"
 
 /**
  * @brief The name of the MQTT library used and its version, following an "@"
  * symbol.
  */
 #include "core_mqtt.h"
+#include "common_types.h"
+#include "cli_mngr.h"
+#include "flash_common.h"
+
 #define MQTT_LIB    "core-mqtt@" MQTT_LIBRARY_VERSION
 
-#endif /* ifndef DEMO_CONFIG_H_ */
+void mqtt_loop(void);
+void test_periodic_send_data(void);
+bool mqtt_send_data(const char * const pacTopic, uint16_t topicLen, const char * pMsg, uint32_t msgSize);
+RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type);
+unsigned char* avs_get_sdram_sert_pntr(cli_mngr_mode_t cert_type);
+
+#endif /* ifndef AWS_MQTT_MNGR_H_ */
