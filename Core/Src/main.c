@@ -70,6 +70,7 @@ __attribute__((section("sdram_block"))) unsigned char myMemoryTest_2[1048576];
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/

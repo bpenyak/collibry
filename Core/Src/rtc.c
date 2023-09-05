@@ -72,7 +72,7 @@ void MX_RTC_Init(void)
   hrtc.Init.OutPutType = RTC_OUTPUT_TYPE_OPENDRAIN;
   if (HAL_RTC_Init(&hrtc) != HAL_OK)
   {
-    //Error_Handler();
+    Error_Handler();
   }
 
   /* USER CODE BEGIN Check_RTC_BKUP */
@@ -89,9 +89,9 @@ void MX_RTC_Init(void)
 
   /** Initialize RTC and set the Time and Date
   */
-  sTime.Hours = 0x0;
-  sTime.Minutes = 0x0;
-  sTime.Seconds = 0x0;
+  sTime.Hours = 0;
+  sTime.Minutes = 0;
+  sTime.Seconds = 0;
   sTime.DayLightSaving = RTC_DAYLIGHTSAVING_NONE;
   sTime.StoreOperation = RTC_STOREOPERATION_RESET;
   if (HAL_RTC_SetTime(&hrtc, &sTime, RTC_FORMAT_BIN) != HAL_OK)
@@ -100,17 +100,18 @@ void MX_RTC_Init(void)
   }
   sDate.WeekDay = RTC_WEEKDAY_TUESDAY;
   sDate.Month = RTC_MONTH_MAY;
-  sDate.Date = 0x9;
-  sDate.Year = 0x23;
+  sDate.Date = 9;
+  sDate.Year = 23;
 
   if (HAL_RTC_SetDate(&hrtc, &sDate, RTC_FORMAT_BIN) != HAL_OK)
   {
-    //Error_Handler();
+    Error_Handler();
   }
   /* USER CODE BEGIN RTC_Init 2 */
   HAL_RTCEx_BKUPWrite(&hrtc, RTC_INIT_REG, RTC_IS_INIT_VAL);
 
   /* USER CODE END RTC_Init 2 */
+
 }
 
 void HAL_RTC_MspInit(RTC_HandleTypeDef* rtcHandle)
@@ -151,11 +152,9 @@ void HAL_RTC_MspDeInit(RTC_HandleTypeDef* rtcHandle)
     /* Peripheral clock disable */
     __HAL_RCC_RTC_DISABLE();
   /* USER CODE BEGIN RTC_MspDeInit 1 */
-
+    vSemaphoreDelete(xTimeSemaphore);
   /* USER CODE END RTC_MspDeInit 1 */
   }
-
-  vSemaphoreDelete(xTimeSemaphore);
 }
 
 /* USER CODE BEGIN 1 */
