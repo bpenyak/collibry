@@ -23,6 +23,8 @@
 #ifndef AWS_MQTT_MNGR_H_
 #define AWS_MQTT_MNGR_H_
 
+#include "device_cfg.h"
+
 /**************************************************/
 /******* DO NOT CHANGE the following order ********/
 /**************************************************/
@@ -64,7 +66,7 @@
  * No two clients may use the same client identifier simultaneously.
  */
 #ifndef CLIENT_IDENTIFIER
-    #define CLIENT_IDENTIFIER    "device_test_1"
+    #define CLIENT_IDENTIFIER    AWS_DEVICE_NAME
 #endif
 
 /**

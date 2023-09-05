@@ -46,7 +46,6 @@
 static ppp_pcb *ppp;
 struct netif pppos_netif;
 extern SemaphoreHandle_t xSemaphore;
-extern bool g_at_flag;
 
 /* Variables Initialization */
 static struct netif gnetif;
@@ -71,31 +70,25 @@ static bool task_is_suspended = false;
 
 void lwip_ppp_task_suspend(void)
 {
-//    TaskStatus_t task_details;
     if (NULL != tcp_task_Handle)
     {
-//        vTaskGetInfo(tcp_task_Handle, &task_details, pdTRUE, eInvalid);
-//        if (eRunning == task_details.eCurrentState)
-//        {
-        	DBG_WRN(LPPP,"TASK suspend !!!");
-            vTaskSuspend(tcp_task_Handle);
-            task_is_suspended = true;
-//        }
+#if NETWORK_DEBUG_LOGS
+        DBG_WRN(LPPP,"TASK suspend !!!");
+#endif
+        vTaskSuspend(tcp_task_Handle);
+        task_is_suspended = true;
     }
 }
 
 void lwip_ppp_task_resume(void)
 {
-//    TaskStatus_t task_details;
     if (NULL != tcp_task_Handle)
     {
-//        vTaskGetInfo(tcp_task_Handle, &task_details, pdTRUE, eInvalid);
-//        if (eSuspended == task_details.eCurrentState)
-//        {
-        	DBG_WRN(LPPP,"TASK resume !!!");
-            vTaskResume(tcp_task_Handle);
-            task_is_suspended = false;
-//        }
+#if NETWORK_DEBUG_LOGS
+        DBG_WRN(LPPP,"TASK resume !!!");
+#endif
+        vTaskResume(tcp_task_Handle);
+        task_is_suspended = false;
     }
 }
 
@@ -166,7 +159,6 @@ void PppGetTask(void * argument)
     if (length)
     {
       pppos_input(ppp, recv, length);
-      //printf("read - PppGetTask() len = %d\r\n", length);
     }
     osDelay(10); //10
   }
@@ -265,22 +257,14 @@ static u32_t ppp_output_cb(ppp_pcb *pcb, u8_t *data, u32_t len, void *ctx)
   LWIP_UNUSED_ARG(pcb);
   LWIP_UNUSED_ARG(ctx);
 
-//  lwip_ppp_work_permission_take();
-
   if (len > 0)
   {
-// TODO: check ppp mode after suspend ppp
-	if (g_at_flag == true)
-	{
-		DBG_ERR(LPPP,"PPP works in the AT mode");
-	}
-
-    if (!usart_send(data, len)){
+    if (!usart_send(data, len))
+    {
       return 0x05;
     }
   }  
 
-//  lwip_ppp_work_permission_release();
   return len;     
 }
 
@@ -296,31 +280,27 @@ bool get_ppp_is_connect_internet(void)
 
 void pppConnect(void)
 {
-	if(NULL != ppp_task_handle){
-//		pppDisconnect();
-//		vTaskDelay(500);
-	}
-	ppp = pppos_create(&pppos_netif, ppp_output_cb, ppp_link_status_cb, NULL);
-	ppp_set_default(ppp);
+  ppp = pppos_create(&pppos_netif, ppp_output_cb, ppp_link_status_cb, NULL);
+  ppp_set_default(ppp);
 
-	xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", PPP_TASK_STACK_SIZE, NULL, osPriorityLow, &ppp_task_handle ); //128*20
+  xTaskCreate( PppGetTask, "PPP_GET_TASK_NAME", PPP_TASK_STACK_SIZE, NULL, osPriorityLow, &ppp_task_handle ); //128*20
 
-	printf("Create PPP_GET_TASK_NAME\r\n");
+  printf("Create PPP_GET_TASK_NAME\r\n");
 
-	err_t err = ppp_connect(ppp, 0);
-	if (err == ERR_ALREADY)
-	{
-	  printf("Connected successfully\r\n");
-	}
+  err_t err = ppp_connect(ppp, 0);
+  if (err == ERR_ALREADY)
+  {
+    printf("Connected successfully\r\n");
+  }
 
-	for(int i = 0; i < PPP_CONNECT_RERTY_COUNT; i++)
-	{
-		osDelay(PPP_CONNECT_RERTY_DELAY);
-		if (ppp->phase >= PPP_PHASE_RUNNING)
-		{
-		  break;
-		}
-	}
+  for(int i = 0; i < PPP_CONNECT_RERTY_COUNT; i++)
+  {
+    osDelay(PPP_CONNECT_RERTY_DELAY);
+    if (ppp->phase >= PPP_PHASE_RUNNING)
+    {
+      break;
+    }
+  }
 
 }
 
@@ -331,7 +311,7 @@ void pppCreate(void)
   netmask.addr = 0;
   gw.addr = 0;
   
-    /* add the network interface (IPv4/IPv6) with RTOS */
+  /* add the network interface (IPv4/IPv6) with RTOS */
   netif_add(&gnetif, &ipaddr, &netmask, &gw, NULL, &ethernetif_init, &tcpip_input);
   
   /* Registers the default network interface */

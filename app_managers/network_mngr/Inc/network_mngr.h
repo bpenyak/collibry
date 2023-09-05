@@ -1,8 +1,6 @@
 #ifndef NETWORK_MNGR_H_
 #define NETWORK_MNGR_H_
 
-//#include "network.h"
-
 // 0 - enable sending data to server by regular mode only
 // 1 - enable test mode with ignoring events of regular mode
 //#define NETWORK_TEST_MODE      1

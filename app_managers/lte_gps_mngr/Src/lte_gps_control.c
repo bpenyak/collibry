@@ -27,6 +27,7 @@
 #define PPP_CONNECT_DISCONNECT_DELAY            100
 #define PPP_REINITIALIZE_DELAY                  300
 #define INTERNET_RECONNECT_RETRY_COUNT          5
+#define AT_SWITCH_POST_DELAY                    50
 
 #define RETRY_TIMES 10
 #define RETRY_TIMEAUT_MS_WAIT 3000
@@ -39,7 +40,6 @@ static uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
 
 uint32_t gps_freq = GPS_DEF_SEND_DATARECORD_DELAY_MS;
 
-bool g_at_flag = false;
 extern bool g_flag_protect_switch_mode;
 
 typedef enum 
@@ -594,7 +594,6 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
         DBG_WRN(LTE_GPS_MODEM, "Check GPRS network failed");
     }
 
-    //if (!state)
     if ((!get_ppp_is_connect_internet()) || (!state))
     {
         modem_status_handle->internet_connected = false;
@@ -608,27 +607,30 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
 {
     bool status = false;
 
+#if NETWORK_DEBUG_LOGS
     DBG_WRN(LTE_GPS_MODEM, "network_work_permission_release");
+#endif
     network_work_permission_release();
 
     if (!lte_module_switch_to_DATA_mode())
     {
+#if NETWORK_DEBUG_LOGS     
         DBG_WRN(LTE_GPS_MODEM, "network_work_permission_take");
+#endif
         network_work_permission_take();
         DBG_ERR(LTE_GPS_MODEM, "Not connect to internet or didn`t call to APN PPP mode");
         modem_status_handle->internet_connected = false;
     }
     else
     {
+#if NETWORK_DEBUG_LOGS
         DBG_WRN(LTE_GPS_MODEM, "Switch buff to DATA");
+#endif
         usart_switch_rx_buf(UART_RX_BUF_PPP);
         osDelay(PPP_CONNECT_DISCONNECT_DELAY);
         
         status = true;
-// TODO: check ppp mode after suspend ppp
-        g_at_flag = false;
         lwip_ppp_task_resume();
-        //network_task_resume();
         lwip_ppp_work_permission_release();
 
         modem_status_handle->modem_mode = MODEM_DATA_MODE;
@@ -644,24 +646,23 @@ static bool at_handler(modem_status_t *modem_status_handle)
 {
     bool status = false;
 
-
+#if NETWORK_DEBUG_LOGS
     DBG_WRN(LTE_GPS_MODEM, "network_work_permission_take");
+#endif
+
     network_work_permission_take();
 
     lwip_ppp_task_suspend();
-    //network_task_suspend();
-//    lwip_ppp_work_permission_take();
 
-    vTaskDelay(50);
+    vTaskDelay(AT_SWITCH_POST_DELAY);
 
+#if NETWORK_DEBUG_LOGS
     DBG_WRN(LTE_GPS_MODEM, "Switch buff to AT");
+#endif
     usart_switch_rx_buf(UART_RX_BUF_AT);
 
     if(lte_module_switch_to_AT_mode())
     {
-// TODO: check ppp mode after suspend ppp
-        g_at_flag = true;
-
         modem_status_handle->modem_mode = MODEM_AT_MODE;
 
         request_GPS_data();
@@ -674,10 +675,8 @@ static bool at_handler(modem_status_t *modem_status_handle)
     }
     else
     {
-        DBG_WRN(LTE_GPS_MODEM, "AT didnt get answer !!!");
+        DBG_WRN(LTE_GPS_MODEM, "AT dit not get answer !!!");
     }
-
-//    lwip_ppp_work_permission_release();
 
     return status;
 }
@@ -772,7 +771,6 @@ static modem_state_t state_error(modem_status_t * status_handle)
 {
     modem_state_t next_state = STATE_ERROR;
 
-    //if ((false == status_handle->gsm_network_connected) || (false == status_handle->internet_connected))
     if ((false == status_handle->internet_connected))
     {
         m_reconnect_retry_count++;
@@ -787,13 +785,6 @@ static modem_state_t state_error(modem_status_t * status_handle)
             
             // reboot modem to do a full reinitialization
             lte_gps_hw_reboot();
-
-            
-//            if (false == network_work_permission_get_state())
-//            {
-//            	DBG_WRN(LTE_GPS_MODEM, "network_work_permission_release");
-//            	network_work_permission_release();
-//            }
 
             next_state = STATE_CHECK_MODEM;
         }

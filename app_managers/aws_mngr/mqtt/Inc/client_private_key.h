@@ -1,6 +1,8 @@
 #ifndef CLIENT_PRIVATE_KEY_H
 #define CLIENT_PRIVATE_KEY_H
 
+#if 1
+// For now the default key is for device_test_1
 const char client_private_key [] =                                    \
 "-----BEGIN RSA PRIVATE KEY-----\r\n"                                 \
 "MIIEowIBAAKCAQEA1jpRzvAj2NZC7bQwRbD/lPyMTMoxg3LurkGfIFwtPLV9rnkI\r\n"\
@@ -32,6 +34,11 @@ const char client_private_key [] =                                    \
 
 const uint32_t size_client_private_key = sizeof(client_private_key);
 
+#else
+#error "Client private key should be inserted above"
 
+const char *client_private_key = NULL;
+const uint32_t size_client_private_key = 0;
+#endif
 
 #endif //CLIENT_PRIVATE_KEY_H

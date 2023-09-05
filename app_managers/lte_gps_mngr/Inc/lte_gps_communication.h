@@ -39,6 +39,7 @@ uint16_t usart_recv_ppp(uint8_t* bArray, uint16_t maxLength);
 uint16_t usart_recv_at(char *resp_buff, const char *terminator, uint32_t timeout);
 void usart_switch_rx_buf(uart_rx_buf_type_t buf_type);
 void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart);
+void lte_gps_uart_ll_tx_cb(UART_HandleTypeDef *huart);
 void usart_change_boudrate(uint32_t baudrate);
 // void suspend_usart_task(void);
 // void resume_usart_task(void);

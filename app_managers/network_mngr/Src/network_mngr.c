@@ -40,7 +40,7 @@ SemaphoreHandle_t network_lte_sem;
 static bool g_server_found = false;
 
 #define NETWORK_TASK_STACK_SIZE  (1024 * 5)
-#define NETWORK_TASK_PRIORITY    (osPriority_t) osPriorityBelowNormal
+#define NETWORK_TASK_PRIORITY    (osPriority_t) osPriorityNormal
 #define NETWORK_TASK_NAME        "network_task"
 
 #define NETWORK_MODULE           "NETW"
@@ -126,76 +126,91 @@ static void network_task(void *param)
             // do network stuff only in case if we discovered webserver IP via DNS
 #if MQTT_MODE
     #if MQTT_TEST
-            if (network_work_permission_get_state())
+        if(!lwip_ppp_task_is_suspend())
+        {
+#if NETWORK_DEBUG_LOGS
+            DBG_WRN(NETWORK_MODULE, "network_work_permission_take");
+#endif
+            if (network_work_permission_take())
             {
-                network_work_permission_take();
-
-                if(get_ip_addr(ip_addr))
+                if (get_ip_addr(ip_addr))
                 {
+                    static TickType_t start_time = 0;
+                    static TickType_t in_progres_time = 0;
 
-                	static TickType_t start_time = 0;
-                	static TickType_t in_progres_time = 0;
+                    if(start_time == 0)
+                    {
+                      start_time = xTaskGetTickCount();
+                    }
+                    in_progres_time = xTaskGetTickCount();
 
-                	if(start_time == 0)
-                	{
-                		start_time = xTaskGetTickCount();
-                	}
-                	in_progres_time = xTaskGetTickCount();
+                    if(in_progres_time > (start_time + 10000))
+                    {
+                      start_time = 0;
 
-                	if(in_progres_time > (start_time + 10000))
-                	{
-                		start_time = 0;
-
-                		test_periodic_send_data();
-                		//aws_iot_demo_main();
-                    	//network_manager();
-                	}
-                	mqtt_loop();
+                      test_periodic_send_data();
+                    }
 
                     osDelay(REQUEST_POST_DELAY);
                 }
+                else
+                {
+                    DBG_ERR(NETWORK_MODULE, "Can not get webserver IP address");
+                }
 
+                mqtt_loop();
+
+                osDelay(REQUEST_POST_DELAY);
+#if NETWORK_DEBUG_LOGS
+                DBG_WRN(NETWORK_MODULE, "network_work_permission_release");
+#endif
                 network_work_permission_release();
             }
-    #else
+        }
+        // Workaround to avoid DRS buffer overflow
+        if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
+        {
+            drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
+        }
+#else
+        if(!lwip_ppp_task_is_suspend())
+        {
+#if NETWORK_DEBUG_LOGS
+            DBG_WRN(NETWORK_MODULE, "network_work_permission_take");
+#endif
+            if (network_work_permission_take())
+            {
+                if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
+                {
+                    drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
 
-        	if(!lwip_ppp_task_is_suspend()){
-        		DBG_WRN(NETWORK_MODULE, "network_work_permission_take");
-				if (network_work_permission_take())
-				{
-					if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
-					{
-						drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
+                    if (get_ip_addr(ip_addr))
+                    {
+                        data_dump_buf = drs_get_data_dump_str_buffer();
 
-						if (get_ip_addr(ip_addr))
-						{
-							data_dump_buf = drs_get_data_dump_str_buffer();
+                        mqtt_send_data(MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC), data_dump_buf, strlen(data_dump_buf));
 
-							//test_periodic_send_data();
-							mqtt_send_data(MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC),
-										   data_dump_buf, strlen(data_dump_buf));
+                        DBG_LOG(NETWORK_MODULE, "SEND DATA FROM NETWORK MANAGER !!!");
 
-							DBG_LOG(NETWORK_MODULE, "SEND DATA FROM NETWORK MANAGER !!!");
+                        DBG_LOG(NETWORK_MODULE, "Data dump sending complete");
+                    }
+                    else
+                    {
+                        DBG_ERR(NETWORK_MODULE, "Can not get webserver IP address");
+                    }
 
-							//osDelay(REQUEST_POST_DELAY);
-							DBG_LOG(NETWORK_MODULE, "Data dump sending complete");
-						}
-						else
-						{
-							DBG_ERR(NETWORK_MODULE, "Can not get webserver IP address");
-						}
+                    drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
+                }
 
-						drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
-					}
+                mqtt_loop();
 
-					mqtt_loop();
-
-					osDelay(REQUEST_POST_DELAY);
-
-					DBG_WRN(NETWORK_MODULE, "network_work_permission_release");
-					network_work_permission_release();
-				}
-        	}
+                osDelay(REQUEST_POST_DELAY);
+#if NETWORK_DEBUG_LOGS
+                DBG_WRN(NETWORK_MODULE, "network_work_permission_release");
+#endif
+                network_work_permission_release();
+            }
+        }
     #endif	//MQTT_TEST
 #endif
 
@@ -309,7 +324,6 @@ bool network_work_permission_init(void)
   bool status = false;
 
   network_lte_sem = xSemaphoreCreateMutex();
-  //network_lte_sem = xSemaphoreCreateRecursiveMutex();
   if( network_lte_sem != NULL ) 
   {
     status = true;
@@ -322,9 +336,7 @@ bool network_work_permission_take(void)
   bool status = false;
   if (NULL != network_lte_sem)
   {
-    //if (xSemaphoreTakeRecursive( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
     if (xSemaphoreTake( network_lte_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
-    //if (xSemaphoreTake( network_lte_sem, ( TickType_t ) 1000 ) == pdTRUE)
     {
       status = true;
     }
@@ -340,8 +352,7 @@ void network_work_permission_release(void)
 {
   if (NULL != network_lte_sem)
   {
-    //xSemaphoreGiveRecursive( network_lte_sem );
-	xSemaphoreGive( network_lte_sem );
+	  xSemaphoreGive( network_lte_sem );
   }
 }
 
@@ -355,102 +366,3 @@ bool network_work_permission_get_state(void)
 
     return status;
 }
-
-//bool mqtt_disconnecting(void);
-
-//bool mqtt_get_message(void);
-
-
-static void network_manager(void)
-{
-	bool ret_val = true;
-
-	ret_val = mqtt_is_init();
-
-	if(ret_val == false)
-	{
-		DBG_LOG(NETWORK_MODULE,"MQTT Init \r\n");
-        ret_val = mqtt_init();
-
-    	if(ret_val == false)
-    	{
-    		DBG_ERR(NETWORK_MODULE,"MQTT Init Failed ! \r\n");
-    	}
-	}
-
-	ret_val = mqtt_is_wait_to_connect();
-
-	if(ret_val == false)
-	{
-		ret_val = mqtt_is_connected();
-
-		if(ret_val == false)
-		{
-			DBG_LOG(NETWORK_MODULE,"MQTT Connecting... \r\n");
-			ret_val = mqtt_connect();
-
-			if(ret_val == false)
-			{
-				DBG_ERR(NETWORK_MODULE,"MQTT Connect Failed ! \r\n");
-			}
-			else
-			{
-				static char topic_data1[] = "device_test_1/example/topic1";
-
-				subscribe_to_topic( topic_data1, strlen(topic_data1));
-				return;
-			}
-		}
-	}
-	else
-	{
-		return;
-	}
-
-	static char topic_data[] = "device_test_1/example/topic";
-	static char test_data[] = "{ data test }";
-
-	ret_val = mqtt_publish_message(topic_data, strlen(topic_data), test_data, strlen(test_data));
-
-	if(ret_val == true)
-	{
-		DBG_LOG(NETWORK_MODULE,"SEND TEST DATA ! \r\n");
-	}
-	else
-	{
-		DBG_ERR(NETWORK_MODULE,"SEND TEST DATA Failed ! \r\n");
-	}
-
-}
-
-//static bool network_is_connected(void)
-//{
-//
-//return true;
-//}
-//
-//static bool network_connect(void)
-//{
-//
-//return true;
-//}
-//
-//static bool network_disconnect(void)
-//{
-//
-//return true;
-//}
-//
-//static bool network_get_message(void)
-//{
-//
-//return true;
-//}
-//
-//static bool network_send_message(void)
-//{
-//
-//return true;
-//}
-
-

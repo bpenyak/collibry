@@ -297,7 +297,7 @@ void DMA2_Stream6_IRQHandler(void)
 
 /* USER CODE BEGIN 1 */
 
-// Callback function for all UART Rx events
+// Callback function for UART Rx complete events
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
   if (huart->Instance == USART2)
@@ -307,6 +307,19 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
   else if (huart->Instance == USART3)
   {
     cli_uart_ll_rx_cb(huart);
+  }
+}
+
+// Callback function for UART Tx complete events
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance == USART2)
+  {
+    lte_gps_uart_ll_tx_cb(huart);
+  }
+  else if (huart->Instance == USART3)
+  {
+    //TODO: rework UART3 to make transmission with IT API
   }
 }
 /* USER CODE END 1 */

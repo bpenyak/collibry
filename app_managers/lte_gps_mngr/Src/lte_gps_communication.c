@@ -17,7 +17,7 @@
 #define PPP_STREAM_BUF_SIZE         2048
 #define AT_STREAM_BUF_SIZE          2048
 
-#define UART_TX_TIMEOUT             200
+#define UART_TX_TIMEOUT             2000
 #define UART_PPP_RX_TIMEOUT         200
 #define UART_AT_RX_MIN_DELAY        1
 #define UART_BAUDRATE_CFG_DELAY     20
@@ -42,26 +42,31 @@ static uart_rx_buf_type_t uart_rx_buf_type = UART_RX_BUF_AT;
 extern UART_HandleTypeDef huart2;
 bool g_flag_protect_switch_mode = true;
 
-SemaphoreHandle_t uart_sem;
+static SemaphoreHandle_t uart_access_sem;
+static SemaphoreHandle_t uart_tx_done_sem;
 
-bool send_permission_init(void)
+static bool uart_access_semaphore_init(void)
 {
-  bool status = false;
+  bool status = true;
 
-  uart_sem = xSemaphoreCreateMutex();
-  if( uart_sem != NULL )
+  uart_access_sem = xSemaphoreCreateMutex();
+
+  uart_tx_done_sem = xSemaphoreCreateBinary();
+
+  if ((NULL == uart_access_sem) || (NULL == uart_tx_done_sem))
   {
-    status = true;
+    status = false;
   }
+
   return status;
 }
 
-bool send_permission_take(void)
+static bool send_permission_take(void)
 {
   bool status = false;
-  if (NULL != uart_sem)
+  if (NULL != uart_access_sem)
   {
-    if (xSemaphoreTake( uart_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    if (xSemaphoreTake( uart_access_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
     {
       status = true;
     }
@@ -73,14 +78,13 @@ bool send_permission_take(void)
   return status;
 }
 
-void send_permission_release(void)
+static void send_permission_release(void)
 {
-  if (NULL != uart_sem)
+  if (NULL != uart_access_sem)
   {
-	xSemaphoreGive( uart_sem );
+	xSemaphoreGive( uart_access_sem );
   }
 }
-
 
 void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart) 
 {
@@ -180,6 +184,15 @@ void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart)
     }
 }
 
+void lte_gps_uart_ll_tx_cb(UART_HandleTypeDef *huart)
+{
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+
+    xSemaphoreGiveFromISR(uart_tx_done_sem, &xHigherPriorityTaskWoken);
+
+    portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+} 
+
 void lte_gps_comm_init(void)
 {
     ppp_stream_buffer_handle = xStreamBufferCreate(PPP_STREAM_BUF_SIZE, 1);
@@ -194,27 +207,36 @@ void lte_gps_comm_init(void)
         DBG_ERR(LTE_GPS_COM, "Unable to create at_stream_buffer_handle");
     }
     
-    send_permission_init();
+    uart_access_semaphore_init();
 
     HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
 }
 
 bool usart_send(uint8_t* bArray, int size_bArray)
 {
-    bool ret_val = false;
+    bool ret_val = true;
+    int bytes_to_send = size_bArray;
+    int size = 0;
+
 	if(send_permission_take())
 	{
-        HAL_StatusTypeDef status;
-    
-        do
+        while (bytes_to_send > 0)
         {
-            status = HAL_UART_Transmit(&huart2, bArray, size_bArray, UART_TX_TIMEOUT);
-        }
-        while(status != HAL_OK);
+            if (bytes_to_send >= 512)
+            {
+                size = 512;
+            }
+            else
+            {
+                size = bytes_to_send;
+            }
 
-        if (HAL_OK == status)
-        {
-            ret_val = true;
+            HAL_UART_Transmit_IT(&huart2, bArray, size);
+
+            xSemaphoreTake(uart_tx_done_sem, portMAX_DELAY);
+
+            bArray += size;
+            bytes_to_send -= size;
         }
 
         send_permission_release();
@@ -251,7 +273,6 @@ uint16_t usart_recv_at(char *resp_buff, const char *terminator, uint32_t timeout
 
         if (xStreamBufferBytesAvailable(at_stream_buffer_handle))
         {
-            // TODO: replace 200 with define
             recv_data_len += xStreamBufferReceive(at_stream_buffer_handle, (resp_buff + recv_data_len),
                     MAX_MESSAGE_LENGTH - recv_data_len, 0);
 

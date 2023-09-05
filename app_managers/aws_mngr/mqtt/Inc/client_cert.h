@@ -1,6 +1,8 @@
 #ifndef CLIENT_CERT_H
 #define CLIENT_CERT_H
 
+#if 1
+// For now the default certificate is for device_test_1
 const char client_cert[] =                               			  \
 "-----BEGIN CERTIFICATE-----\r\n"									  \
 "MIIDWjCCAkKgAwIBAgIVAK869bFHKv2rmYFUx+wk1vWXvPZCMA0GCSqGSIb3DQEB\r\n"\
@@ -22,7 +24,14 @@ const char client_cert[] =                               			  \
 "1LI0g3nFDQ5AjsRPF9K+g4aVLagBwVjn9GE6L8jT8XJaXuQpk28+5maJzJl5skpG\r\n"\
 "5HV00DAgbJXcwP/2yqL/sbtaxHsPk/rb4P0q5L3xxLmUmVH1fhJOBZTQeruc6g==\r\n"\
 "-----END CERTIFICATE-----\r\n";
+
 const uint32_t size_client_cert = sizeof(client_cert);
 
+#else
+#error "Client certificate should be inserted above"
+
+const char *client_cert = NULL;
+const uint32_t size_client_cert = 0;
+#endif
 
 #endif //CLIENT_CERT_H

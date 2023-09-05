@@ -25,8 +25,8 @@ extern "C" {
   #define DATA_COMPRESSING_FOR_SPEED
 #endif
 
-#define DATA_COMPRESSOR_LOG_ENABLE          1
-#define DATA_COMPRESSOR_MINIZ_DCMPRS_CHECK  1
+#define DATA_COMPRESSOR_LOG_ENABLE          0
+#define DATA_COMPRESSOR_MINIZ_DCMPRS_CHECK  0
 
 RV_t  data_compresing(char *source_str, char *compressing_str, uint32_t *cmp_size);
 

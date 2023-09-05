@@ -215,21 +215,20 @@ static void data_record_task(void *arg)
                 if (RV_SUCCESS == status)
                 {
                   DBG_LOG(DRS_MODULE, "Data compression succesfully");
-                  //memset(dump_buffer, 0, sizeof(dump_buffer));
                 }
-                // Doing nothing. Waiting when HTTP task will start processing the dump buffer 
+                // Doing nothing. Waiting when network task will start processing the dump buffer 
             }
             break;
 
             case DRS_DATA_DUMP_SENDING:
             {
-                // Doint nothing. Waiting when HTTP task will complete sending the dump buffer
+                // Doint nothing. Waiting when network task will complete sending the dump buffer
             }
             break;
 
             case DRS_DATA_DUMP_SENT:
             {
-                // HTTP task job is done. We can go to IDLE state;
+                // Network task job is done. We can go to IDLE state;
                 DBG_LOG(DRS_MODULE, "Dump buffer is sent.");
                 drs_status.dump_state = DRS_DATA_DUMP_IDLE;
             }

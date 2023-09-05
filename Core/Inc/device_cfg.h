@@ -4,7 +4,16 @@
 #define TM_FW_VERSION_MINOR             2
 #define TM_FW_VERSION_BUILD             3
 
+#if 1
+#define TM_DEVICE_NAME					"device_test_1"
+#else
+#error "Device name should be set according to AWS configuration"
+#define TM_DEVICE_NAME         ""
+#endif
 
+#define AWS_DEVICE_NAME					TM_DEVICE_NAME
+
+#define MQTT_TEST 					    1
 
 #define TM_WEBSERVER_IP_LINK			"colibri1.uat.link"
 #define TM_WEBSERVER_IP                 "185.95.21.12" // not used for now, please enter correct link in TM_WEBSERVER_IP_LINK
@@ -28,6 +37,11 @@
 #define SYS_EVT_CONNECTED_TO_AWS              "CONNECTED_TO_AWS"
 #define SYS_EVT_LOST_CONNECTION_TO_AWS        "LOST_CONNECTION_TO_AWS"
 #define SYS_EVT_LOST_CONNECTION_TO_INTERNET   "LOST_CONNECTION_TO_INTERNET"
+
+#define GPIO_MNGR_LOG_ENABLE            0
+#define SD_CARD_LOG_ENABLE              0
+#define MEASURE_FREERTOS_HEAP			1
+#define NETWORK_DEBUG_LOGS				0
 
 #ifndef pdTICKS_TO_MS
 	#define pdTICKS_TO_MS( xTicks )   ( ( uint32_t ) ( xTicks ) * 1000 / configTICK_RATE_HZ )

@@ -7,6 +7,7 @@
 #include "main.h"
 #include "drs.h"
 #include "rtc.h"
+#include "device_cfg.h"
 
 #define GPIO_MODULE     "GPIO"
 
@@ -216,9 +217,9 @@ RV_t gpio_mngr_init(void)
         break;
     }
 
-    #ifdef GPIO_MNGR_LOG_ENABLE
-      DBG_LOG(GPIO_MODULE, "GPIO manager inited");
-    #endif
+#if GPIO_MNGR_LOG_ENABLE
+    DBG_LOG(GPIO_MODULE, "GPIO manager inited");
+#endif
 
     status = RV_SUCCESS;
   } while (0);
@@ -239,9 +240,9 @@ RV_t gpio_mngr_deinit(void)
     is_deinit = true;
     vTaskDelete(gpio_task_handle);
     vQueueDelete(gpio_data_queue_handle);
-    #ifdef GPIO_MNGR_LOG_ENABLE
-      DBG_LOG(GPIO_MODULE, "GPIO manager deinited");
-    #endif
+#if GPIO_MNGR_LOG_ENABLE
+    DBG_LOG(GPIO_MODULE, "GPIO manager deinited");
+#endif
     status = RV_SUCCESS;
 
   } while (0);
@@ -373,33 +374,33 @@ static RV_t update_output_pin_state(gpio_io_t gpio_pin, GPIO_PinState PinState)
   case GPIO_OUT_0:
     HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
     status = RV_SUCCESS;
-    #ifdef GPIO_MNGR_LOG_ENABLE
-      DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
-    #endif
+#if GPIO_MNGR_LOG_ENABLE
+    DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
+#endif
     break;
 
   case GPIO_OUT_1:
     HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
     status = RV_SUCCESS;
-    #ifdef GPIO_MNGR_LOG_ENABLE
-      DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
-    #endif
+#if GPIO_MNGR_LOG_ENABLE
+    DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
+#endif
     break;
 
   case GPIO_OUT_2:
     HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
     status = RV_SUCCESS;
-    #ifdef GPIO_MNGR_LOG_ENABLE
-      DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
-    #endif
+#if GPIO_MNGR_LOG_ENABLE
+    DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
+#endif
     break;
 
   case GPIO_OUT_3:
     HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
     status = RV_SUCCESS;
-    #ifdef GPIO_MNGR_LOG_ENABLE
-      DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
-    #endif
+#if GPIO_MNGR_LOG_ENABLE
+    DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
+#endif
     break;
 
   default:
@@ -437,9 +438,9 @@ static void input_pins_hndlr(void)
           gpio_hndlr_data[i].PinState = pin_state;
           set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
 
-          #ifdef GPIO_MNGR_LOG_ENABLE
-            DBG_WRN(GPIO_MODULE, "Get input pin %d state %d by time", i - (GPIO_OUT_3 + 1), pin_state);
-          #endif
+#if GPIO_MNGR_LOG_ENABLE
+          DBG_WRN(GPIO_MODULE, "Get input pin %d state %d by time", i - (GPIO_OUT_3 + 1), pin_state);
+#endif
         }
       break;
 
@@ -451,9 +452,9 @@ static void input_pins_hndlr(void)
           gpio_hndlr_data[i].PinState = pin_state;
           set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
 
-          #ifdef GPIO_MNGR_LOG_ENABLE
-            DBG_WRN(GPIO_MODULE, "Get input pin %d state %d by change", i - (GPIO_OUT_3 + 1), pin_state);
-          #endif
+#if GPIO_MNGR_LOG_ENABLE
+          DBG_WRN(GPIO_MODULE, "Get input pin %d state %d by change", i - (GPIO_OUT_3 + 1), pin_state);
+#endif
         }
         
       break;
@@ -485,9 +486,9 @@ static void set_output_pin(gpio_handler_data_t gpio_data)
       gpio_hndlr_data[gpio_data.io_pin].input_start_time = timestamp;
     }
     
-    #ifdef GPIO_MNGR_LOG_ENABLE
-      DBG_WRN(GPIO_MODULE, "Set output pin %d state %d", gpio_data.io_pin, gpio_hndlr_data[gpio_data.io_pin].PinState);
-    #endif
+#if GPIO_MNGR_LOG_ENABLE
+    DBG_WRN(GPIO_MODULE, "Set output pin %d state %d", gpio_data.io_pin, gpio_hndlr_data[gpio_data.io_pin].PinState);
+#endif
   }
 }
 
@@ -520,9 +521,9 @@ static void output_pins_hndlr(void)
         gpio_mngr_update_data(gpio_hndlr_data[i]);
         set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
 
-        #ifdef GPIO_MNGR_LOG_ENABLE
-          DBG_WRN(GPIO_MODULE, "Set output pin %d state %d by time", i, gpio_hndlr_data[i].PinState);
-        #endif
+#if GPIO_MNGR_LOG_ENABLE
+        DBG_WRN(GPIO_MODULE, "Set output pin %d state %d by time", i, gpio_hndlr_data[i].PinState);
+#endif
       }
     }
   }
@@ -613,9 +614,9 @@ static void adc_pins_hndlr(void)
           gpio_hndlr_data[i].adc_val = adc_v;
           set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
           
-          #ifdef GPIO_MNGR_LOG_ENABLE
+#if GPIO_MNGR_LOG_ENABLE
             DBG_WRN(GPIO_MODULE, "Get ADC pin %d state %.2f by time", i - (GPIO_IN_3 + 1), adc_v);
-          #endif
+#endif
         }
       break;
 
