@@ -39,7 +39,7 @@ static ip_addr_t g_dns_addr;
 SemaphoreHandle_t network_lte_sem;
 static bool g_server_found = false;
 
-#define NETWORK_TASK_STACK_SIZE  (1024 * 5)
+#define NETWORK_TASK_STACK_SIZE  (1024 * 10)
 #define NETWORK_TASK_PRIORITY    (osPriority_t) osPriorityNormal
 #define NETWORK_TASK_NAME        "network_task"
 
