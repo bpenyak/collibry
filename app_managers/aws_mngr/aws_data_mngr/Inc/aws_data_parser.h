@@ -28,6 +28,10 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
 RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 
+
+RV_t cmd_set_device_id(aws_config_command_t *cmd_storage);
+RV_t cmd_get_device_id(aws_config_command_t *cmd_storage, uint8_t *responce);
+
 #ifdef __cplusplus
 }
 #endif

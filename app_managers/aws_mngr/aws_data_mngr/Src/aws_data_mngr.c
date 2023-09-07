@@ -267,6 +267,10 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
 
   case AWS_CONFIG_DEVICE_ID:
       status = cmd_parse_device_id(command_string, cmd_storage);
+    	cmd_storage->data_set_cb = cmd_set_device_id;
+    	cmd_storage->data_get_cb = cmd_get_device_id;
+
+      
     break;   
 
   case AWS_CONFIG_CAN_BITRATE:
@@ -331,7 +335,7 @@ static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws
       if (NULL != strstr(command_string[i].command_data, subcommand_data_storage[j].subcommand_in_str))
       {
         command_storage[i].command_module = subcommand_data_storage[j].command_module;
-        status |= parsing_command_arg(&command_string[i],&command_storage[i]);
+        status = parsing_command_arg(&command_string[i],&command_storage[i]);
         if (RV_SUCCESS == status)
         {
           command_storage[i].is_init = true;
@@ -343,6 +347,35 @@ static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws
   return status;
 }
 
+static RV_t aws_command_execution(aws_config_command_t *command_storage)
+{
+  RV_t status = RV_FAILURE;
+  uint8_t data_buff[100] = {0};
+
+  for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
+  {
+    if (true == command_storage[i].is_init)
+    {
+      switch (command_storage[i].command_type)
+      {
+      case AWS_COMMAND_TYPE_SET:
+        command_storage[i].data_set_cb( &command_storage[i]);
+        break;
+
+      case AWS_COMMAND_TYPE_GET:
+        command_storage[i].data_get_cb( &command_storage[i], data_buff);
+        break;
+
+      default:
+        break;
+      }
+    }
+    
+  }
+  
+  return status;
+}
+
 static RV_t aws_command_to_device_hndlr(aws_data_mngr_t *aws_dat)
 {
   RV_t status = RV_FAILURE;
@@ -350,8 +383,8 @@ static RV_t aws_command_to_device_hndlr(aws_data_mngr_t *aws_dat)
 
   if (RV_SUCCESS == status)
   {
-    status = aws_command_parsing(command_data_string, command_data_storage);
-
+    aws_command_parsing(command_data_string, command_data_storage);
+    aws_command_execution(command_data_storage);
     if (RV_SUCCESS == status)
     {
       //TODO: send ok to claud

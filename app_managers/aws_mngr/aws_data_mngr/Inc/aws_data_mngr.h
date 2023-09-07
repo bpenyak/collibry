@@ -118,7 +118,7 @@ typedef struct
   uint8_t subcommand_in_str[AWS_DATA_SUBCOMMAND_SIZE];
 }aws_config_subcommand_data_t;
 
-typedef struct 
+typedef struct aws_config_command
 {
   aws_data_config_command_type_t  command_type;
   aws_config_command_module_t     command_module;
@@ -127,10 +127,14 @@ typedef struct
         can_payload_t    can;
         gps_parse_data_t gps;
         gpio_data_t      gpio;
-        uint16_t         device_id;
+        uint8_t          device_id[10];
+        uint32_t         gps_freq;
         //All default values must be zero
     } command_data;
-  bool                            is_init;
+
+  RV_t (*data_set_cb)(struct aws_config_command *cmd_storage);
+  RV_t (*data_get_cb)(struct aws_config_command *cmd_storage, uint8_t *responce);
+  bool  is_init;
 }aws_config_command_t;
 
 typedef struct 
