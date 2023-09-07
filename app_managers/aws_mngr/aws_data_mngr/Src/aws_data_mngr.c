@@ -1,9 +1,16 @@
 #include "aws_data_mngr.h"
 #include "string.h"
+#include "aws_data_parser.h"
 
 static void AwsDataMngrTaskHndlr(void *argument);
+static RV_t aws_data_get_from_queue(void *msg_ptr);
 static uint16_t get_start_index_substr_in_str(uint8_t *str, uint8_t *substr);
 static uint16_t get_number_for_start_addres(uint8_t *str, uint16_t index);
+static RV_t aws_command_to_device_hndlr(aws_data_mngr_t *aws_dat);
+static aws_data_msg_type_t get_msg_type(aws_data_mngr_t *msg);
+static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_string_t *command_string);
+static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws_config_command_t *command_storage);
+static void init_subcommand_data_storage(void);
 
 /* Definitions for AwsDataTaskHandle */
 const osThreadAttr_t AwsDataTask_attributes = {
@@ -19,6 +26,12 @@ static QueueHandle_t xAwsDataQueue;
 static StaticQueue_t xDataBuffer;
 static uint8_t AwsDatageBuff[AWS_DATA_MNGR_QUEUE_LENGHT * sizeof(aws_data_mngr_t)];
 
+static __attribute__((section("sdram_block"))) aws_config_command_t command_data_storage[AWS_DATA_COMMAND_STORAGE_MAX_SIZE] = {SET_COMMAND_STORAGE_TO_DEF};
+static __attribute__((section("sdram_block"))) aws_config_command_string_t command_data_string[AWS_DATA_COMMAND_STORAGE_MAX_SIZE] = {SET_COMMAND_STRING_TO_DEF};
+static __attribute__((section("sdram_block"))) aws_config_subcommand_data_t subcommand_data_storage[AWS_CONFIG_MAX_SIZE] = {SET_SUBCOMMAND_STRING_TO_DEF};
+  
+/*****************************************/
+
 RV_t aws_data_mngr_init(void)
 { 
   RV_t status = RV_FAILURE;
@@ -31,7 +44,8 @@ RV_t aws_data_mngr_init(void)
     }
     
     is_init = true;
-
+    init_subcommand_data_storage();
+    
     AwsDataTaskHandle = osThreadNew(AwsDataMngrTaskHndlr, NULL, &AwsDataTask_attributes);
     xAwsDataQueue = xQueueCreateStatic(AWS_DATA_MNGR_QUEUE_LENGHT, sizeof(aws_data_mngr_t), &(AwsDatageBuff[0]), &xDataBuffer);
 
@@ -92,6 +106,44 @@ RV_t aws_data_mngr_check_topic_name(uint8_t *data)
   return status;
 }
 
+RV_t aws_data_mngr_check_msg_integrity(aws_data_mngr_t *msg)
+{
+  RV_t status = RV_FAILURE;
+
+  if ((NULL != strstr(msg->payload, AWS_DATA_MSG_START_STR))
+    &&(NULL != strstr(msg->payload, AWS_DATA_MSG_END_STR)))
+  {
+    status = RV_SUCCESS;
+  }
+  
+  return status;
+}
+
+static void init_subcommand_data_storage(void)
+{
+  for (size_t i = 0; i < AWS_CONFIG_MAX_SIZE; i++)
+  {
+    memset(&subcommand_data_storage[i], 0, sizeof(aws_config_subcommand_data_t));
+  }
+
+  subcommand_data_storage[AWS_CONFIG_DATA_RECORD].command_module = AWS_CONFIG_DATA_RECORD;
+  memcpy(subcommand_data_storage[AWS_CONFIG_DATA_RECORD].subcommand_in_str, "DR", strlen("DR"));
+  subcommand_data_storage[AWS_CONFIG_DEVICE_ID].command_module = AWS_CONFIG_DEVICE_ID;
+  memcpy(subcommand_data_storage[AWS_CONFIG_DEVICE_ID].subcommand_in_str, "DID", strlen("DID"));
+  subcommand_data_storage[AWS_CONFIG_CAN_BITRATE].command_module = AWS_CONFIG_CAN_BITRATE;
+  memcpy(subcommand_data_storage[AWS_CONFIG_CAN_BITRATE].subcommand_in_str, "CAN", strlen("CAN"));
+  subcommand_data_storage[AWS_CONFIG_GPS_FREQ].command_module = AWS_CONFIG_GPS_FREQ;
+  memcpy(subcommand_data_storage[AWS_CONFIG_GPS_FREQ].subcommand_in_str, "GPS", strlen("GPS"));
+  subcommand_data_storage[AWS_CONFIG_GPI].command_module = AWS_CONFIG_GPI;
+  memcpy(subcommand_data_storage[AWS_CONFIG_GPI].subcommand_in_str, "GPI", strlen("GPI"));
+  subcommand_data_storage[AWS_CONFIG_ADC].command_module = AWS_CONFIG_ADC;
+  memcpy(subcommand_data_storage[AWS_CONFIG_ADC].subcommand_in_str, "ADC", strlen("ADC"));
+  subcommand_data_storage[AWS_CONFIG_TELEMETRY].command_module = AWS_CONFIG_TELEMETRY;
+  memcpy(subcommand_data_storage[AWS_CONFIG_TELEMETRY].subcommand_in_str, "TM", strlen("TM"));
+  subcommand_data_storage[AWS_CONFIG_RAPID_MODE].command_module = AWS_CONFIG_RAPID_MODE;
+  memcpy(subcommand_data_storage[AWS_CONFIG_RAPID_MODE].subcommand_in_str, "RM", strlen("RM"));
+}
+
 static RV_t aws_data_get_from_queue(void *msg_ptr)
 {
   RV_t status;
@@ -150,23 +202,208 @@ static aws_data_msg_type_t get_msg_type(aws_data_mngr_t *msg)
   return msg_type;
 }
 
-RV_t aws_data_mngr_check_msg_integrity(aws_data_mngr_t *msg)
+static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_string_t *command_string)
+{
+  RV_t status = RV_FAILURE;
+  uint16_t comm_start_idx = 0;
+  uint16_t comm_end_idx   = 0;
+  uint16_t command_data_string_idx = 0;
+
+  // clear command_string data
+  for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
+  {
+    memset(&command_string[i].command_data, 0, sizeof(command_string[i].command_data)); 
+    command_string[i].is_init = false;
+  }
+  
+  comm_start_idx = get_start_index_substr_in_str(aws_dat->payload, AWS_DATA_MSG_TYPE_STR);
+  comm_start_idx += strlen(AWS_DATA_MSG_TYPE_STR);
+  //skip dummi symbols
+  for (; aws_dat->payload[comm_start_idx] != AWS_DATA_MSG_STR_TERMINATOR;)
+  {
+    comm_start_idx++;
+  }
+  comm_start_idx += strlen(AWS_DATA_MSG_STR_END);
+  comm_end_idx =  get_start_index_substr_in_str(aws_dat->payload, AWS_DATA_MSG_END_STR);
+  comm_end_idx -= strlen(AWS_DATA_MSG_STR_END);
+
+  if (comm_end_idx > comm_start_idx) // stupid check for empty command data.
+  {   
+    for (size_t i = 0; command_string[i].is_init != false; i++)
+    {
+      memset(command_string[i].command_data, 0, AWS_DATA_COMMAND_MAX_SIZE); 
+      command_string[i].is_init = false;
+    }
+
+    // cutting data string to command
+    for (; comm_start_idx < comm_end_idx; )
+    {
+      // fill the command data string_table
+      for (size_t i = 0; aws_dat->payload[comm_start_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+      {
+        command_string[command_data_string_idx].command_data[i] = aws_dat->payload[comm_start_idx];
+        comm_start_idx ++;
+      }
+      // go to next command
+      command_string[command_data_string_idx].is_init = true;
+      comm_start_idx += strlen(AWS_DATA_MSG_STR_END);;
+      command_data_string_idx ++; 
+    }
+    status = RV_SUCCESS;
+  }
+  return status;
+
+}
+
+static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
+{
+  RV_t status = RV_FAILURE;
+    // parsing command arg
+  switch (cmd_storage->command_module)
+  {
+  case AWS_CONFIG_DATA_RECORD:
+      status = cmd_parse_data_record(command_string, cmd_storage);
+    break;
+
+  case AWS_CONFIG_DEVICE_ID:
+      status = cmd_parse_device_id(command_string, cmd_storage);
+    break;   
+
+  case AWS_CONFIG_CAN_BITRATE:
+      status = cmd_parse_can_bitrate(command_string, cmd_storage);
+    break;   
+
+  case AWS_CONFIG_GPS_FREQ:
+      status = cmd_parse_gps_freq(command_string, cmd_storage);
+    break;  
+
+  case AWS_CONFIG_GPI:
+      status = cmd_parse_gpi(command_string, cmd_storage);
+    break;  
+
+  case AWS_CONFIG_ADC:
+      status = cmd_parse_adc(command_string, cmd_storage);
+    break; 
+
+  case AWS_CONFIG_TELEMETRY:
+      status = cmd_parse_telemetry(command_string, cmd_storage);
+    break; 
+
+  case AWS_CONFIG_RAPID_MODE:
+     status = cmd_parse_rapid_mode(command_string, cmd_storage);
+    break; 
+
+  default:
+    break;
+  }
+
+  return status;
+}
+
+static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws_config_command_t *command_storage)
 {
   RV_t status = RV_FAILURE;
 
-  if ((NULL != strstr(msg->payload, AWS_DATA_MSG_START_STR))
-    &&(NULL != strstr(msg->payload, AWS_DATA_MSG_END_STR)))
+  // clear command storage
+  for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
   {
-    status = RV_SUCCESS;
+    command_storage[i].command_type = AWS_COMMANG_MAX_TYPE_SIZE;
+    command_storage[i].command_module = AWS_CONFIG_MAX_SIZE;  
+    memset(&command_storage[i].command_data, 0, sizeof(command_storage[i].command_data));                                     
+    command_storage[i].is_init = false;                                
+  }
+
+  for (size_t i = 0; command_string[i].is_init == true; i++)
+  {
+    // definition GET/SET command type
+    if (NULL != strstr(command_string[i].command_data, AWS_DATA_COMMAND_GET))
+    {
+      command_storage[i].command_type = AWS_COMMAND_TYPE_GET;
+    }
+    else if (NULL != strstr(command_string[i].command_data, AWS_DATA_COMMAND_SET))
+    {
+      command_storage[i].command_type = AWS_COMMAND_TYPE_SET;
+    }
+
+    // definition command module
+    for (size_t j = 0; j < AWS_CONFIG_MAX_SIZE; j++)
+    {
+      if (NULL != strstr(command_string[i].command_data, subcommand_data_storage[j].subcommand_in_str))
+      {
+        command_storage[i].command_module = subcommand_data_storage[j].command_module;
+        status |= parsing_command_arg(&command_string[i],&command_storage[i]);
+        if (RV_SUCCESS == status)
+        {
+          command_storage[i].is_init = true;
+        }
+        break;
+      }
+    } 
+  }
+  return status;
+}
+
+static RV_t aws_command_to_device_hndlr(aws_data_mngr_t *aws_dat)
+{
+  RV_t status = RV_FAILURE;
+  status = aws_command_str_cut(aws_dat, command_data_string);
+
+  if (RV_SUCCESS == status)
+  {
+    status = aws_command_parsing(command_data_string, command_data_storage);
+
+    if (RV_SUCCESS == status)
+    {
+      //TODO: send ok to claud
+    }
+    else
+    {
+      //TODO: send error to claud
+    }    
   }
   
+  return status;
+}
+
+static RV_t aws_data_hndlr(aws_data_mngr_t *aws_data)
+{
+  RV_t status = RV_FAILURE;
+  aws_data_msg_type_t msg_type = AWS_DATA_MSG_TYPE_MAX_SIZE;
+
+  msg_type = get_msg_type(aws_data);
+
+  switch (msg_type)
+  {
+  case AWS_TELEMETRY_DATA:
+    /* code */
+    break;
+
+  case AWS_COMMAND_TO_DEVICE:
+    aws_command_to_device_hndlr(aws_data);
+    break;  
+
+  case AWS_COMMAND_RESPONCE:
+    /* code */
+    break;  
+
+  case AWS_DEVICE_SYS_STATUS:
+    /* code */
+    break;  
+
+  case AWS_WEBSERVER_RESPONCE:
+    /* code */
+    break;  
+
+  default:
+    break;
+  }
+
   return status;
 }
 
 static void AwsDataMngrTaskHndlr(void *argument)
 {
   aws_data_mngr_t aws_data = {0};
-  aws_data_msg_type_t msg_type = AWS_DATA_MSG_TYPE_MAX_SIZE;
 
   for(;;)
   {
@@ -174,7 +411,7 @@ static void AwsDataMngrTaskHndlr(void *argument)
     {
       if (RV_SUCCESS == aws_data_mngr_check_msg_integrity(&aws_data))
       {
-        msg_type = get_msg_type(&aws_data);
+        aws_data_hndlr(&aws_data);
       }
     }
     osDelay(AWS_DATA_MNGR_TASK_DELAY_MS);

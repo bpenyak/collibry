@@ -40,12 +40,39 @@ extern "C" {
 #define AWS_DATA_TOPIC_NAME_MAX_SIZE    200
 #define AWS_DATA_QUEUE_MSG_PRIOR        0
 #define AWS_DATA_TX_QUEUE_MSG_TIMEOUT   100
+#define AWS_DATA_COMMAND_MAX_SIZE       100
+#define AWS_DATA_COMMAND_STORAGE_MAX_SIZE       256
+#define AWS_DATA_SUBCOMMAND_SIZE        20
+#define AWS_DATA_COMMAND_GET            "GET"
+#define AWS_DATA_COMMAND_SET            "SET"
 
 #define AWS_DATA_MSG_STR_TERMINATOR     ';'
+#define AWS_DATA_MSG_STR_END            ";\n"
+#define AWS_DATA_MSG_ARG_SEPARATOR      '='
+#define AWS_DATA_MSG_ARG_END            '\0'
+
 
 #define AWS_DATA_MSG_TYPE_STR           "MSG.TYPE="
 #define AWS_DATA_MSG_START_STR          "MSG.START;"
 #define AWS_DATA_MSG_END_STR            "MSG.END;"
+
+
+#define SET_COMMAND_STORAGE_TO_DEF  {              \
+  .command_type = AWS_COMMANG_MAX_TYPE_SIZE,       \
+  .command_module = AWS_CONFIG_MAX_SIZE,           \
+  .command_data = {0},                             \
+  .is_init = false,                                \
+}                                                  
+
+#define SET_COMMAND_STRING_TO_DEF  {       \
+  .command_data = {0},                     \
+  .is_init = false,                        \
+}  
+
+#define SET_SUBCOMMAND_STRING_TO_DEF  {    \
+  .command_module = AWS_CONFIG_MAX_SIZE,   \
+  .subcommand_in_str = {0},                \
+}  
 
 typedef struct 
 {
@@ -64,6 +91,53 @@ typedef enum
   AWS_WEBSERVER_RESPONCE,
   AWS_DATA_MSG_TYPE_MAX_SIZE,
 }aws_data_msg_type_t;
+
+typedef enum
+{
+  AWS_COMMAND_TYPE_SET = 0,
+  AWS_COMMAND_TYPE_GET,
+  AWS_COMMANG_MAX_TYPE_SIZE,
+}aws_data_config_command_type_t;
+
+typedef enum
+{
+  AWS_CONFIG_DATA_RECORD = 0,
+  AWS_CONFIG_DEVICE_ID,
+  AWS_CONFIG_CAN_BITRATE,
+  AWS_CONFIG_GPS_FREQ,
+  AWS_CONFIG_GPI,
+  AWS_CONFIG_ADC,
+  AWS_CONFIG_TELEMETRY,
+  AWS_CONFIG_RAPID_MODE,
+  AWS_CONFIG_MAX_SIZE,
+}aws_config_command_module_t;
+
+typedef struct 
+{
+  aws_config_command_module_t command_module;
+  uint8_t subcommand_in_str[AWS_DATA_SUBCOMMAND_SIZE];
+}aws_config_subcommand_data_t;
+
+typedef struct 
+{
+  aws_data_config_command_type_t  command_type;
+  aws_config_command_module_t     command_module;
+    union
+    {
+        can_payload_t    can;
+        gps_parse_data_t gps;
+        gpio_data_t      gpio;
+        uint16_t         device_id;
+        //All default values must be zero
+    } command_data;
+  bool                            is_init;
+}aws_config_command_t;
+
+typedef struct 
+{
+  uint8_t command_data[AWS_DATA_COMMAND_MAX_SIZE];
+  bool    is_init;
+}aws_config_command_string_t;
 
 RV_t aws_data_mngr_init(void);
 RV_t aws_data_mngr_deinit(void);
