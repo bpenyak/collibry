@@ -110,6 +110,11 @@ void get_ip_to_connect(const char *site)
   }
 }
 
+#define MQTT_TEST 1
+#define DATA_SIZE 70000
+
+//static char test_data_send[DATA_SIZE] = {0};
+
 static void network_task(void *param)
 {
     char ip_addr[SIZE_IP_ADDR] = {'\0'};
@@ -119,6 +124,10 @@ static void network_task(void *param)
 
     DBG_LOG(NETWORK_MODULE, "Network task started!");
 
+    static char test_data_send[DATA_SIZE] = {0};
+
+    memset(test_data_send, 0x32, sizeof(test_data_send));
+
     for(;;)
     {
         if (true == g_server_found)
@@ -126,8 +135,10 @@ static void network_task(void *param)
             // do network stuff only in case if we discovered webserver IP via DNS
 #if MQTT_MODE
     #if MQTT_TEST
-            if (network_work_permission_get_state())
-            {
+        	if(!lwip_ppp_task_is_suspend()){
+
+              if (network_work_permission_get_state())
+              {
                 network_work_permission_take();
 
                 if(get_ip_addr(ip_addr))
@@ -146,7 +157,9 @@ static void network_task(void *param)
                 	{
                 		start_time = 0;
 
-                		test_periodic_send_data();
+                		//test_periodic_send_data();
+                		mqtt_send_data(MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC),
+                				test_data_send, sizeof(test_data_send));
                 		//aws_iot_demo_main();
                     	//network_manager();
                 	}
@@ -156,7 +169,8 @@ static void network_task(void *param)
                 }
 
                 network_work_permission_release();
-            }
+              }
+        	}
     #else
 
         	if(!lwip_ppp_task_is_suspend()){

@@ -148,7 +148,7 @@ SemaphoreHandle_t mqtt_sem;
 /**
  * @brief Timeout for receiving CONNACK packet in milli seconds.
  */
-#define CONNACK_RECV_TIMEOUT_MS                  ( 1000U )
+#define CONNACK_RECV_TIMEOUT_MS                  ( 100U )//( 1000U )
 
 
 /**

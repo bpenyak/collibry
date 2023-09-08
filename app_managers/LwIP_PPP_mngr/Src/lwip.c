@@ -45,7 +45,7 @@
 
 static ppp_pcb *ppp;
 struct netif pppos_netif;
-extern SemaphoreHandle_t xSemaphore;
+//extern SemaphoreHandle_t xSemaphore;
 extern bool g_at_flag;
 
 /* Variables Initialization */

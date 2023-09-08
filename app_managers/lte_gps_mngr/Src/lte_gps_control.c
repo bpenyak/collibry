@@ -594,7 +594,6 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
         DBG_WRN(LTE_GPS_MODEM, "Check GPRS network failed");
     }
 
-    //if (!state)
     if ((!get_ppp_is_connect_internet()) || (!state))
     {
         modem_status_handle->internet_connected = false;
@@ -628,7 +627,6 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
 // TODO: check ppp mode after suspend ppp
         g_at_flag = false;
         lwip_ppp_task_resume();
-        //network_task_resume();
         lwip_ppp_work_permission_release();
 
         modem_status_handle->modem_mode = MODEM_DATA_MODE;
@@ -649,25 +647,19 @@ static bool at_handler(modem_status_t *modem_status_handle)
     network_work_permission_take();
 
     lwip_ppp_task_suspend();
-    //network_task_suspend();
-//    lwip_ppp_work_permission_take();
 
     vTaskDelay(50);
 
-    DBG_WRN(LTE_GPS_MODEM, "Switch buff to AT");
     usart_switch_rx_buf(UART_RX_BUF_AT);
-
     if(lte_module_switch_to_AT_mode())
     {
 // TODO: check ppp mode after suspend ppp
         g_at_flag = true;
-
         modem_status_handle->modem_mode = MODEM_AT_MODE;
 
         request_GPS_data();
         set_gps_data_to_datarecord(gps_data);
         update_rtc_from_gps(gps_data);
-
         state_check_SMS(modem_status_handle);
 
         status = true;
@@ -676,8 +668,6 @@ static bool at_handler(modem_status_t *modem_status_handle)
     {
         DBG_WRN(LTE_GPS_MODEM, "AT didnt get answer !!!");
     }
-
-//    lwip_ppp_work_permission_release();
 
     return status;
 }
@@ -738,6 +728,14 @@ static void request_GPS_data(void)
                                                                                                                         gps_data.course);
             }
         }
+        else
+        {
+        	DBG_ERR(LTE_GPS_MODEM, "MODULE_RESPONSE_NOT_OK");
+        }
+    }
+    else
+    {
+    	DBG_ERR(LTE_GPS_MODEM, "Failed to send CGPSINFO");
     }
 }
 
@@ -833,7 +831,7 @@ static void show_modem_status(modem_status_t * status_handle)
 }
 
 extern UART_HandleTypeDef huart2;
-SemaphoreHandle_t xSemaphore;
+//SemaphoreHandle_t xSemaphore;
 
 osThreadId_t modemTaskHandle;
 /* Definitions for Task */
@@ -919,12 +917,6 @@ bool lte_gps_drv_init(void){
     //Task not created
     return false;
   }
-  //create Mutex for synchronization send receive data
-  xSemaphore = xSemaphoreCreateMutex();
-  if( xSemaphore == NULL ) {
-    //Mutex not created
-    return false;
-  }
   //Init LTE GPS communication
   lte_gps_comm_init();
   
@@ -936,8 +928,7 @@ bool lte_gps_drv_init(void){
 bool lte_gps_drv_deinit(void){
   bool ret_val = false;
   osStatus_t status;
-  
-  vSemaphoreDelete(xSemaphore);
+
   status = osThreadTerminate(modemTaskHandle);
   if (status != osOK) {
     // Thread was not terminated successfully
@@ -1536,10 +1527,7 @@ static bool send_response_at_cmd(char * send_at_cmd, char * resp_data, uint16_t 
 
   uint16_t l_resp_data_size = 0;
   
-  if (xSemaphore != NULL ) {
-  //semaphore enable
-    if( xSemaphoreTake( xSemaphore, ( TickType_t ) 100 ) == pdTRUE ) {
-      
+      DBG_LOG(LTE_GPS_MODEM, "Uart send - %s", send_at_cmd);
       if (usart_send((uint8_t *)send_at_cmd, strlen(send_at_cmd)) == true){
 
 #if DBG_AT_CMD
@@ -1573,12 +1561,6 @@ static bool send_response_at_cmd(char * send_at_cmd, char * resp_data, uint16_t 
       {
     	  DBG_ERR(LTE_GPS_MODEM, "UART send AT is false, try send again");
       }
-      xSemaphoreGive( xSemaphore );
-    }
-  } else {
-    //AT commands is busy
-    ret_val	= false;
-  }
   
   return ret_val;
 }

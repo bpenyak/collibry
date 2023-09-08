@@ -17,7 +17,7 @@
 #define PPP_STREAM_BUF_SIZE         2048
 #define AT_STREAM_BUF_SIZE          2048
 
-#define UART_TX_TIMEOUT             200
+#define UART_TX_TIMEOUT             1000
 #define UART_PPP_RX_TIMEOUT         200
 #define UART_AT_RX_MIN_DELAY        1
 #define UART_BAUDRATE_CFG_DELAY     20
@@ -61,6 +61,7 @@ bool send_permission_take(void)
   bool status = false;
   if (NULL != uart_sem)
   {
+	//if (xSemaphoreTakeRecursive( uart_sem, ( TickType_t ) 2000 ) == pdTRUE)
     if (xSemaphoreTake( uart_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
     {
       status = true;
@@ -137,7 +138,7 @@ void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart)
             }
             break;
         case WAIT_STATE:
-            if((count_time + 500) < xTaskGetTickCountFromISR())
+            if((count_time + UART_PPP_RX_TIMEOUT) < xTaskGetTickCountFromISR())
             {
                 count_time = 0;
                 state = IDLE_STATE;
@@ -199,29 +200,53 @@ void lte_gps_comm_init(void)
     HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
 }
 
+//bool usart_send(uint8_t* bArray, int size_bArray)
+//{
+//    bool ret_val = false;
+//	if(send_permission_take())
+//	{
+//        HAL_StatusTypeDef status;
+//
+//        do
+//        {
+//            status = HAL_UART_Transmit(&huart2, bArray, size_bArray, UART_TX_TIMEOUT);
+//        }
+//        while(status != HAL_OK);
+//
+//        if (HAL_OK == status)
+//        {
+//            ret_val = true;
+//        }
+//
+//        send_permission_release();
+//	}
+//
+//    return ret_val;
+//}
+
 bool usart_send(uint8_t* bArray, int size_bArray)
 {
-    bool ret_val = false;
-	if(send_permission_take())
-	{
-        HAL_StatusTypeDef status;
-    
-        do
-        {
-            status = HAL_UART_Transmit(&huart2, bArray, size_bArray, UART_TX_TIMEOUT);
-        }
-        while(status != HAL_OK);
+	HAL_StatusTypeDef status;
 
-        if (HAL_OK == status)
-        {
-            ret_val = true;
-        }
+//	if(send_permission_take())
+//	{
+		status = HAL_UART_Transmit_DMA(&huart2, bArray, size_bArray);
 
-        send_permission_release();
-	}
+		while (HAL_UART_GetState(&huart2) != HAL_UART_STATE_READY)
+		{
+			if (HAL_UART_GetState(&huart2) == HAL_UART_STATE_BUSY_RX)
+				break;
 
-    return ret_val;
+			osDelay(1);
+		}
+//        send_permission_release();
+//    }
+	if (status == HAL_OK)
+		return true;
+
+	return false;
 }
+
 
 uint16_t usart_recv_ppp(uint8_t* bArray, uint16_t maxLength)
 {
