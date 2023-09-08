@@ -17,6 +17,9 @@
 #include "task.h"
 #include "logs.h"
 #include "esp_tls_mbedtls.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "mem_helper.h"
 
 #define TLS_MODULE  "_TLS"
 
@@ -105,7 +108,7 @@ int esp_tls_conn_destroy(esp_tls_t *tls)
             ret = close(tls->sockfd);
         }
         esp_tls_internal_event_tracker_destroy(tls->error_handle);
-        free(tls);
+        vPortFree(tls);
         return ret;
     }
     return -1; // invalid argument
@@ -113,13 +116,13 @@ int esp_tls_conn_destroy(esp_tls_t *tls)
 
 esp_tls_t *esp_tls_init(void)
 {
-    esp_tls_t *tls = (esp_tls_t *)calloc(1, sizeof(esp_tls_t));
+    esp_tls_t *tls = (esp_tls_t *)pvPortCalloc(1, sizeof(esp_tls_t));
     if (!tls) {
         return NULL;
     }
     tls->error_handle = esp_tls_internal_event_tracker_create();
     if (!tls->error_handle) {
-        free(tls);
+        vPortFree(tls);
         return NULL;
     }
     _esp_tls_net_init(tls);
@@ -597,13 +600,13 @@ esp_err_t esp_tls_cfg_server_session_tickets_init(esp_tls_cfg_server_t *cfg)
     if (!cfg || cfg->ticket_ctx) {
         return ESP_ERR_INVALID_ARG;
     }
-    cfg->ticket_ctx = calloc(1, sizeof(esp_tls_server_session_ticket_ctx_t));
+    cfg->ticket_ctx = pvPortCalloc(1, sizeof(esp_tls_server_session_ticket_ctx_t));
     if (!cfg->ticket_ctx) {
         return ESP_ERR_NO_MEM;
     }
     esp_err_t ret =  _esp_tls_server_session_ticket_ctx_init(cfg->ticket_ctx);
     if (ret != ESP_OK) {
-        free(cfg->ticket_ctx);
+        vPortFree(cfg->ticket_ctx);
     }
     return ret;
 #else

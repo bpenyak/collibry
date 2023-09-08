@@ -112,10 +112,15 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(LED0_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : PJPin PJPin PJPin PJPin
-                           PJPin */
-  GPIO_InitStruct.Pin = LTE_DTR_Pin|LTE_GPS_Power_Pin|LED3_Pin|LED1_Pin
-                          |LED2_Pin;
+  /*Configure GPIO pin : PtPin */
+  GPIO_InitStruct.Pin = LTE_DTR_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(LTE_DTR_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : PJPin PJPin PJPin PJPin */
+  GPIO_InitStruct.Pin = LTE_GPS_Power_Pin|LED3_Pin|LED1_Pin|LED2_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;

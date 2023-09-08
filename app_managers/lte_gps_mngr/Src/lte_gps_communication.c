@@ -218,29 +218,24 @@ bool usart_send(uint8_t* bArray, int size_bArray)
     int bytes_to_send = size_bArray;
     int size = 0;
 
-	if(send_permission_take())
-	{
-        while (bytes_to_send > 0)
+    while (bytes_to_send > 0)
+    {
+        if (bytes_to_send >= 512)
         {
-            if (bytes_to_send >= 512)
-            {
-                size = 512;
-            }
-            else
-            {
-                size = bytes_to_send;
-            }
-
-            HAL_UART_Transmit_IT(&huart2, bArray, size);
-
-            xSemaphoreTake(uart_tx_done_sem, portMAX_DELAY);
-
-            bArray += size;
-            bytes_to_send -= size;
+            size = 512;
+        }
+        else
+        {
+            size = bytes_to_send;
         }
 
-        send_permission_release();
-	}
+        HAL_UART_Transmit_IT(&huart2, bArray, size);
+
+        xSemaphoreTake(uart_tx_done_sem, portMAX_DELAY);
+
+        bArray += size;
+        bytes_to_send -= size;
+    }
 
     return ret_val;
 }

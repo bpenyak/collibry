@@ -53,6 +53,10 @@
 /* USER CODE BEGIN 0 */
 #include "mbedtls/debug.h"
 #include "mbedtls/platform.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "mem_helper.h"
+#include "platform.h"
 
 /* USER CODE END 0 */
 
@@ -82,6 +86,7 @@ void MX_MBEDTLS_Init(void)
   */
 
   /* USER CODE BEGIN 3 */
+  mbedtls_platform_set_calloc_free(pvPortCalloc, vPortFree);
   /* USER CODE END 3 */
 
 }

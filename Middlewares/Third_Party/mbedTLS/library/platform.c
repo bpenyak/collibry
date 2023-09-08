@@ -61,20 +61,14 @@ static void platform_free_uninit( void *ptr )
 static void * (*mbedtls_calloc_func)( size_t, size_t ) = MBEDTLS_PLATFORM_STD_CALLOC;
 static void (*mbedtls_free_func)( void * ) = MBEDTLS_PLATFORM_STD_FREE;
 
-#include "FreeRTOS.h"
-#include "task.h"
-#include "mem_helper.h"
-
 void * mbedtls_calloc( size_t nmemb, size_t size )
 {
-    return pvPortCalloc( nmemb, size );
-    //return (*mbedtls_calloc_func)( nmemb, size );
+    return (*mbedtls_calloc_func)( nmemb, size );
 }
 
 void mbedtls_free( void * ptr )
 {
-    vPortFree( ptr );
-    //(*mbedtls_free_func)( ptr );
+    (*mbedtls_free_func)( ptr );
 }
 
 int mbedtls_platform_set_calloc_free( void * (*calloc_func)( size_t, size_t ),

@@ -23,7 +23,10 @@
 #include "mbedtls.h"
 
 /* USER CODE BEGIN 0 */
-
+#include "FreeRTOS.h"
+#include "task.h"
+#include "mem_helper.h"
+#include "platform.h"
 /* USER CODE END 0 */
 
 /* USER CODE BEGIN 1 */
@@ -52,7 +55,7 @@ void MX_MBEDTLS_Init(void)
   mbedtls_ctr_drbg_init(&ctr_drbg);
   mbedtls_entropy_init( &entropy );
   /* USER CODE BEGIN 3 */
-
+  mbedtls_platform_set_calloc_free(pvPortCalloc, vPortFree);
   /* USER CODE END 3 */
 
 }

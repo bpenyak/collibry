@@ -11,7 +11,7 @@
 
 #define DRS_TASK_DELAY                  1
 #define DRS_CIRC_BUFFER_SIZE            2000
-#define DRS_DUMP_BUFFER_SIZE            (4096 * 16)
+#define DRS_DUMP_BUFFER_SIZE            (4096 * 32)
 
 #define DRS_TEST_RECORDS_TO_DUMP_COUNT  1000
 
@@ -214,7 +214,7 @@ static void data_record_task(void *arg)
                 RV_t status = data_compresing(dump_buffer, compr_buffer, &compression_len);
                 if (RV_SUCCESS == status)
                 {
-                  DBG_LOG(DRS_MODULE, "Data compression succesfully");
+                  DBG_LOG(DRS_MODULE, "Data compression successfully");
                 }
                 // Doing nothing. Waiting when network task will start processing the dump buffer 
             }
