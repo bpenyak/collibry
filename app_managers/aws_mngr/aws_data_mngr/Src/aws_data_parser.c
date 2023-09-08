@@ -1,4 +1,7 @@
 #include "aws_data_parser.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
@@ -10,15 +13,27 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
 RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
   //SET.DID=4;
+  //GET.DID;
   RV_t status = RV_FAILURE;
   uint8_t id_idx = 0;
   uint8_t num_str[10] = {0};
 
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR); id_idx++){}
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++){}
+      id_idx++;
+      break;
+
+    default:
+      break;
+  }
   
-  for (; command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR; id_idx++){}
-  id_idx++;
-  
-  for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_END; i++)
+  for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
   {
     num_str[i] = command_string->command_data[id_idx];
     id_idx ++;
@@ -32,29 +47,79 @@ RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config
 
 RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
+  //SET.CAN1=500;
+  //GET.CAN1;
+  
   RV_t status = RV_FAILURE;
+  can_number_t can_id = CAN_UNDEF;
+  uint8_t num_str[10] = {0};
 
+  uint8_t id_idx = 0;
+
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR); id_idx++){}
+      id_idx--;
+      cmd_storage->command_data.can_setting.can_id = (can_number_t)atoi(&command_string->command_data[id_idx]);
+      id_idx++;
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++){}
+      id_idx--;
+      cmd_storage->command_data.can_setting.can_id = (can_number_t)atoi(&command_string->command_data[id_idx]);
+      id_idx +=2;
+      break;
+
+    default:
+      break;
+  }
+
+  for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+  {
+    num_str[i] = command_string->command_data[id_idx];
+    id_idx ++;
+  }  
+  
+  cmd_storage->command_data.can_setting.can_speed = atoi(num_str);
+
+  status = RV_SUCCESS;
   return status;
 }
 
 RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
   //SET.GPS=5;
+  //GET.GPS;
   RV_t status = RV_FAILURE;
-//  uint8_t id_idx = 0;
-//  uint8_t num_str[4] = {0};
-//
-//  for (; command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR; id_idx++){}
-//  id_idx++;
-//
-//  for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_END; i++)
-//  {
-//    num_str[i] = command_string->command_data[id_idx];
-//    id_idx ++;
-//  }
-//
-//  cmd_storage->command_data.gps_freq = atoi(num_str);
-//  cmd_storage->command_data.gps_freq *= 1000; // convert second to milliseconds
+  uint8_t id_idx = 0;
+  uint8_t num_str[4] = {0};
+
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR); id_idx++){}
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++){}
+      id_idx++;
+      break;
+
+    default:
+      break;
+  }
+
+  for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+  {
+    num_str[i] = command_string->command_data[id_idx];
+    id_idx ++;
+  }
+  
+  cmd_storage->command_data.gps_freq = atoi(num_str);
+  cmd_storage->command_data.gps_freq *= 1000; // convert second to milliseconds
+  status = RV_SUCCESS;
 
   return status;
 }
@@ -87,7 +152,7 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
   return status;
 }
 
-RV_t cmd_set_device_id(aws_config_command_t *cmd_storage)
+RV_t cmd_set_device_id_cb(aws_config_command_t *cmd_storage)
 {
   RV_t status = RV_FAILURE;
 
@@ -96,9 +161,59 @@ RV_t cmd_set_device_id(aws_config_command_t *cmd_storage)
   return status;
 }
 
-RV_t cmd_get_device_id(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_get_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
   RV_t status = RV_FAILURE;
+  uint16_t dev_id = 0;
+
+  get_device_id(&dev_id);
+  sprintf(responce, CMD_PARSER_DEVICE_ID_RESP, dev_id);
+  status = RV_SUCCESS;
+
+  return status;
+}
+
+RV_t cmd_set_gps_freq_cb(aws_config_command_t *cmd_storage)
+{
+  RV_t status = RV_FAILURE;
+
+  status = set_gps_freq(cmd_storage->command_data.gps_freq);
+
+  return status;
+}
+
+RV_t cmd_get_gps_freq_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+  uint32_t gps_freq = 0;
+
+  get_gps_freq(&gps_freq);
+  sprintf(responce, CMD_PARSER_DEVICE_GPS_FREQ_RESP, gps_freq);
+  status = RV_SUCCESS;
+
+  return status;
+}
+
+RV_t cmd_set_can_speed_cb(aws_config_command_t *cmd_storage)
+{
+  RV_t status = RV_FAILURE;
+
+  status = can_set_speed(cmd_storage->command_data.can_setting);
+
+  return status;
+}
+
+RV_t cmd_get_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+  uint32_t gps_freq = 0;
+
+  status = can_get_speed(&cmd_storage->command_data.can_setting);
+
+  sprintf(responce, CMD_PARSER_DEVICE_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
+                                                                cmd_storage->command_data.can_setting.can_speed);
+
+  status = RV_SUCCESS;
 
   return status;
 }

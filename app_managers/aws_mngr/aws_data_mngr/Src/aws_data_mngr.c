@@ -11,6 +11,7 @@ static aws_data_msg_type_t get_msg_type(aws_data_mngr_t *msg);
 static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_string_t *command_string);
 static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws_config_command_t *command_storage);
 static void init_subcommand_data_storage(void);
+static void aws_response_data_to_cloud(uint8_t *responce_data);
 
 /* Definitions for AwsDataTaskHandle */
 const osThreadAttr_t AwsDataTask_attributes = {
@@ -29,7 +30,7 @@ static uint8_t AwsDatageBuff[AWS_DATA_MNGR_QUEUE_LENGHT * sizeof(aws_data_mngr_t
 static __attribute__((section("sdram_block"))) aws_config_command_t command_data_storage[AWS_DATA_COMMAND_STORAGE_MAX_SIZE] = {SET_COMMAND_STORAGE_TO_DEF};
 static __attribute__((section("sdram_block"))) aws_config_command_string_t command_data_string[AWS_DATA_COMMAND_STORAGE_MAX_SIZE] = {SET_COMMAND_STRING_TO_DEF};
 static __attribute__((section("sdram_block"))) aws_config_subcommand_data_t subcommand_data_storage[AWS_CONFIG_MAX_SIZE] = {SET_SUBCOMMAND_STRING_TO_DEF};
-  
+static __attribute__((section("sdram_block"))) uint8_t aws_get_command_data_buf[AWS_DATA_MAX_SIZE] = {0};
 /*****************************************/
 
 RV_t aws_data_mngr_init(void)
@@ -218,7 +219,7 @@ static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_str
   
   comm_start_idx = get_start_index_substr_in_str(aws_dat->payload, AWS_DATA_MSG_TYPE_STR);
   comm_start_idx += strlen(AWS_DATA_MSG_TYPE_STR);
-  //skip dummi symbols
+  //skip dummy symbols
   for (; aws_dat->payload[comm_start_idx] != AWS_DATA_MSG_STR_TERMINATOR;)
   {
     comm_start_idx++;
@@ -235,18 +236,21 @@ static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_str
       command_string[i].is_init = false;
     }
 
-    // cutting data string to command
+    // cutting data string to command peaces
     for (; comm_start_idx < comm_end_idx; )
     {
       // fill the command data string_table
-      for (size_t i = 0; aws_dat->payload[comm_start_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+      size_t i = 0;
+      for (; aws_dat->payload[comm_start_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
       {
         command_string[command_data_string_idx].command_data[i] = aws_dat->payload[comm_start_idx];
         comm_start_idx ++;
       }
+      //set ";" - for ending string 
+      command_string[command_data_string_idx].command_data[i] = aws_dat->payload[comm_start_idx];
       // go to next command
       command_string[command_data_string_idx].is_init = true;
-      comm_start_idx += strlen(AWS_DATA_MSG_STR_END);;
+      comm_start_idx += strlen(AWS_DATA_MSG_STR_END);
       command_data_string_idx ++; 
     }
     status = RV_SUCCESS;
@@ -267,18 +271,20 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
 
   case AWS_CONFIG_DEVICE_ID:
       status = cmd_parse_device_id(command_string, cmd_storage);
-    	cmd_storage->data_set_cb = cmd_set_device_id;
-    	cmd_storage->data_get_cb = cmd_get_device_id;
-
-      
+    	cmd_storage->data_set_cb = cmd_set_device_id_cb;
+    	cmd_storage->data_get_cb = cmd_get_device_id_cb;
     break;   
 
   case AWS_CONFIG_CAN_BITRATE:
       status = cmd_parse_can_bitrate(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_can_speed_cb;
+    	cmd_storage->data_get_cb = cmd_get_can_speed_cb;
     break;   
 
   case AWS_CONFIG_GPS_FREQ:
       status = cmd_parse_gps_freq(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_gps_freq_cb;
+    	cmd_storage->data_get_cb = cmd_get_gps_freq_cb;
     break;  
 
   case AWS_CONFIG_GPI:
@@ -307,7 +313,6 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
 static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws_config_command_t *command_storage)
 {
   RV_t status = RV_FAILURE;
-
   // clear command storage
   for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
   {
@@ -347,32 +352,62 @@ static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws
   return status;
 }
 
+static void aws_response_data_to_cloud(uint8_t *responce_data)
+{
+  // TODO: transmite data co cloud
+}
+
 static RV_t aws_command_execution(aws_config_command_t *command_storage)
 {
   RV_t status = RV_FAILURE;
   uint8_t data_buff[100] = {0};
+  bool response_permission = false;
 
+  /* handling SET command */
   for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
   {
     if (true == command_storage[i].is_init)
     {
-      switch (command_storage[i].command_type)
+      if (AWS_COMMAND_TYPE_SET == command_storage[i].command_type)
       {
-      case AWS_COMMAND_TYPE_SET:
         command_storage[i].data_set_cb( &command_storage[i]);
-        break;
-
-      case AWS_COMMAND_TYPE_GET:
-        command_storage[i].data_get_cb( &command_storage[i], data_buff);
-        break;
-
-      default:
-        break;
       }
     }
-    
+  }
+
+  /* handling GET command after set command */
+  // clear get command buffer
+  memset(aws_get_command_data_buf, 0, sizeof(aws_get_command_data_buf));
+  // set response msg header 
+  snprintf(aws_get_command_data_buf, sizeof(aws_get_command_data_buf), AWS_DATA_COMMAND_GET_START_STR);
+  //fill bufer the data fro get command
+  for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
+  {
+    if (true == command_storage[i].is_init)
+    {
+      if (AWS_COMMAND_TYPE_GET == command_storage[i].command_type)
+      {
+        response_permission = true; // if we have GET command - set responce permission
+        command_storage[i].data_get_cb( &command_storage[i], data_buff);
+        strcat(aws_get_command_data_buf, data_buff);
+        memset(data_buff, 0, sizeof(data_buff));  // cleare temp buffer
+      }
+    }
+  }
+  // set response msg tail
+  uint32_t address = strlen(aws_get_command_data_buf);
+  const uint8_t *end_string = AWS_DATA_COMMAND_GET_END_STR;
+  for (size_t i = 0; i < strlen(end_string); i++)
+  {
+    aws_get_command_data_buf[address] =  end_string[i];
+    address ++;
   }
   
+  
+  if (true == response_permission)
+  {
+    aws_response_data_to_cloud(aws_get_command_data_buf);
+  }
   return status;
 }
 

@@ -598,6 +598,8 @@ static void can_1_init_with_speed(can_speed_settings_t speed_setting)
 
   CAN_FilterTypeDef hcan1_filter;
 
+  hcan1_filter.FilterIdHigh = 4;
+  hcan1_filter.FilterIdLow = 2;
   hcan1_filter.FilterMaskIdHigh = 0x0000;
   hcan1_filter.FilterMaskIdLow = 0x0000;
   hcan1_filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
@@ -654,6 +656,8 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
   /* USER CODE BEGIN CAN2_Init 2 */
   CAN_FilterTypeDef hcan2_filter;
 
+  hcan2_filter.FilterIdHigh = 4;
+  hcan2_filter.FilterIdLow = 2;
   hcan2_filter.FilterMaskIdHigh = 0x0000;
   hcan2_filter.FilterMaskIdLow = 0x0000;
   hcan2_filter.FilterFIFOAssignment = CAN_FILTER_FIFO1;

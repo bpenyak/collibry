@@ -50,6 +50,7 @@
     "mem_helper.h": "c",
     "stdint.h": "c",
     "aws_mqtt_mngr.h": "c",
-    "aws_data_mngr.h": "c"
+    "aws_data_mngr.h": "c",
+    "aws_data_parser.h": "c"
   },
 }

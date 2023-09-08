@@ -56,6 +56,8 @@ extern "C" {
 #define AWS_DATA_MSG_START_STR          "MSG.START;"
 #define AWS_DATA_MSG_END_STR            "MSG.END;"
 
+#define AWS_DATA_COMMAND_GET_START_STR  "MSG.START;\nMSG.TYPE=2;\n"
+#define AWS_DATA_COMMAND_GET_END_STR    "MSG.END;\n"
 
 #define SET_COMMAND_STORAGE_TO_DEF  {              \
   .command_type = AWS_COMMANG_MAX_TYPE_SIZE,       \
@@ -124,7 +126,7 @@ typedef struct aws_config_command
   aws_config_command_module_t     command_module;
     union
     {
-        can_payload_t    can;
+        can_settings_t   can_setting;
         gps_parse_data_t gps;
         gpio_data_t      gpio;
         uint8_t          device_id[10];
