@@ -232,7 +232,7 @@ RV_t cmd_get_gps_freq_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   uint32_t gps_freq = 0;
 
   get_gps_freq(&gps_freq);
-  sprintf(responce, CMD_PARSER_DEVICE_GPS_FREQ_RESP, gps_freq);
+  sprintf(responce, CMD_PARSER_DEVICE_GPS_FREQ_RESP, (gps_freq / 1000));
   status = RV_SUCCESS;
 
   return status;

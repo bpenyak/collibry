@@ -601,7 +601,12 @@ RV_t init_device_id(void)
 RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data)
 {
   RV_t status = RV_FAILURE;
-  memcpy(&rapid_mode_data, &rm_data, sizeof(drs_rapid_mode_t));
+  //memcpy(&rapid_mode_data, &rm_data, sizeof(drs_rapid_mode_t));
+
+  rapid_mode_data.rapid_mode_state = rm_data.rapid_mode_state;
+  rapid_mode_data.rapid_mode_freq = rm_data.rapid_mode_freq * 1000; //convert sec to millisec
+  rapid_mode_data.rapid_mode_timeout = rm_data.rapid_mode_timeout * 1000; // //convert sec to millisec
+
   status = RV_SUCCESS;
   return status;
 }
@@ -609,7 +614,12 @@ RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data)
 RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data)
 {
   RV_t status = RV_FAILURE;
-  memcpy(rm_data, &rapid_mode_data, sizeof(drs_rapid_mode_t));
+  //memcpy(rm_data, &rapid_mode_data, sizeof(drs_rapid_mode_t));
+
+  rm_data->rapid_mode_state =   rapid_mode_data.rapid_mode_state;
+  rm_data->rapid_mode_freq =    rapid_mode_data.rapid_mode_freq / 1000; //convert millisec to sec
+  rm_data->rapid_mode_timeout = rapid_mode_data.rapid_mode_timeout / 1000; // //convert millisec to sec
+
   status = RV_SUCCESS;
   return status;
 }
