@@ -1,6 +1,7 @@
 #include "aws_data_mngr.h"
 #include "string.h"
 #include "aws_data_parser.h"
+#include "aws_mqtt_mngr.h"
 
 static void AwsDataMngrTaskHndlr(void *argument);
 static RV_t aws_data_get_from_queue(void *msg_ptr);
@@ -11,7 +12,7 @@ static aws_data_msg_type_t get_msg_type(aws_data_mngr_t *msg);
 static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_string_t *command_string);
 static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws_config_command_t *command_storage);
 static void init_subcommand_data_storage(void);
-static void aws_response_data_to_cloud(uint8_t *responce_data);
+static RV_t aws_response_data_to_cloud(uint8_t *responce_data);
 
 /* Definitions for AwsDataTaskHandle */
 const osThreadAttr_t AwsDataTask_attributes = {
@@ -354,9 +355,19 @@ static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws
   return status;
 }
 
-static void aws_response_data_to_cloud(uint8_t *responce_data)
+static RV_t aws_response_data_to_cloud(uint8_t *responce_data)
 {
-  // TODO: transmite data co cloud
+  RV_t status = RV_FAILURE;
+  aws_data_mngr_t aws_data = {0};
+
+  memcpy(aws_data.topic_name, MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC));
+  aws_data.topic_name_length = strlen(MQTT_EXAMPLE_PUBLISH_TOPIC);
+  memcpy(aws_data.payload, responce_data, strlen(responce_data));
+  aws_data.payload_length = strlen(responce_data);
+
+  status = aws_data_set_to_queue(aws_data);
+
+  return status;
 }
 
 static RV_t aws_command_execution(aws_config_command_t *command_storage)
@@ -435,6 +446,15 @@ static RV_t aws_command_to_device_hndlr(aws_data_mngr_t *aws_dat)
   return status;
 }
 
+static RV_t aws_command_from_device_hndlr(aws_data_mngr_t *aws_dat)
+{
+  RV_t status = RV_FAILURE;
+
+  mqtt_send_data(aws_dat->topic_name, aws_dat->topic_name_length, aws_dat->payload, aws_dat->payload_length);
+
+  return status;
+}
+
 static RV_t aws_data_hndlr(aws_data_mngr_t *aws_data)
 {
   RV_t status = RV_FAILURE;
@@ -453,7 +473,7 @@ static RV_t aws_data_hndlr(aws_data_mngr_t *aws_data)
     break;  
 
   case AWS_COMMAND_RESPONCE:
-    /* code */
+    aws_command_from_device_hndlr(aws_data);
     break;  
 
   case AWS_DEVICE_SYS_STATUS:
