@@ -300,7 +300,9 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
     break; 
 
   case AWS_CONFIG_RAPID_MODE:
-     status = cmd_parse_rapid_mode(command_string, cmd_storage);
+      status = cmd_parse_rapid_mode(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_rapid_mode_cb;
+    	cmd_storage->data_get_cb = cmd_get_rapid_mode_cb;
     break; 
 
   default:

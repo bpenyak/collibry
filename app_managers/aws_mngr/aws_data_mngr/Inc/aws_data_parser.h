@@ -20,9 +20,10 @@ extern "C" {
 #include "common_types.h"
 
 
-#define CMD_PARSER_DEVICE_ID_RESP         "CFG.DID=%x;\n"
-#define CMD_PARSER_DEVICE_GPS_FREQ_RESP   "CFG.GPS=%d;\n"
-#define CMD_PARSER_DEVICE_CAN_SPEED_RESP  "CFG.CAN%d=%d;\n"
+#define CMD_PARSER_DEVICE_ID_RESP           "CFG.DID=%x;\n"
+#define CMD_PARSER_DEVICE_GPS_FREQ_RESP     "CFG.GPS=%d;\n"
+#define CMD_PARSER_DEVICE_CAN_SPEED_RESP    "CFG.CAN%d=%d;\n"
+#define CMD_PARSER_DEVICE_RAPID_MODE_RESP   "CFG.RM=%d,%d;\n"
 
 RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
@@ -42,6 +43,9 @@ RV_t cmd_get_gps_freq_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
 
 RV_t cmd_set_can_speed_cb(aws_config_command_t *cmd_storage);
 RV_t cmd_get_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+
+RV_t cmd_set_rapid_mode_cb(aws_config_command_t *cmd_storage);
+RV_t cmd_get_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
 
 #ifdef __cplusplus
 }

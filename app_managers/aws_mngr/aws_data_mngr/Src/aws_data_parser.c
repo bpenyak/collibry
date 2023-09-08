@@ -6,7 +6,7 @@
 RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
   RV_t status = RV_FAILURE;
-
+  //status = RV_SUCCESS;
   return status;
 }
 
@@ -147,7 +147,51 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
 
 RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
+  //SET.RM=1000,10000;
+  //GET.RM;
   RV_t status = RV_FAILURE;
+  uint8_t id_idx = 0;
+  uint8_t freq_str[10] = {0};
+  uint8_t timeout_str[10] = {0};
+
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+      status = RV_SUCCESS;
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      // find start arg position '='
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++){}
+      // switch to start arg data
+      id_idx++;
+      // fill freq array
+      for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_DELIMITER; i++)
+      {
+        freq_str[i] = command_string->command_data[id_idx];
+        id_idx ++;
+      }
+      // go to next parameter
+      id_idx++;
+      // fill timeout array
+      for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+      {
+        timeout_str[i] = command_string->command_data[id_idx];
+        id_idx ++;
+      }
+      // set rapid mode data
+      cmd_storage->command_data.rm_data.rapid_mode_freq = atoi(freq_str);
+      cmd_storage->command_data.rm_data.rapid_mode_timeout = atoi(timeout_str);
+      cmd_storage->command_data.rm_data.rapid_mode_state = true;
+
+      status = RV_SUCCESS;
+      break;
+
+    default:
+      break;
+  }
+
+
 
   return status;
 }
@@ -212,6 +256,30 @@ RV_t cmd_get_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 
   sprintf(responce, CMD_PARSER_DEVICE_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
                                                                 cmd_storage->command_data.can_setting.can_speed);
+
+  status = RV_SUCCESS;
+
+  return status;
+}
+
+RV_t cmd_set_rapid_mode_cb(aws_config_command_t *cmd_storage)
+{
+  RV_t status = RV_FAILURE;
+
+  status = drs_set_rapid_mode(cmd_storage->command_data.rm_data);
+
+  return status;
+}
+
+RV_t cmd_get_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+  uint32_t gps_freq = 0;
+
+  status = drs_get_rapid_mode(&cmd_storage->command_data.rm_data);
+
+  sprintf(responce, CMD_PARSER_DEVICE_RAPID_MODE_RESP,  (uint16_t)cmd_storage->command_data.rm_data.rapid_mode_freq, 
+                                                                  cmd_storage->command_data.rm_data.rapid_mode_timeout);
 
   status = RV_SUCCESS;
 

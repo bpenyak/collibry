@@ -46,6 +46,7 @@ extern "C" {
 #define AWS_DATA_COMMAND_GET            "GET"
 #define AWS_DATA_COMMAND_SET            "SET"
 
+#define AWS_DATA_MSG_ARG_DELIMITER      ','
 #define AWS_DATA_MSG_STR_TERMINATOR     ';'
 #define AWS_DATA_MSG_STR_END            ";\n"
 #define AWS_DATA_MSG_ARG_SEPARATOR      '='
@@ -127,6 +128,7 @@ typedef struct aws_config_command
     union
     {
         can_settings_t   can_setting;
+        drs_rapid_mode_t rm_data;
         gps_parse_data_t gps;
         gpio_data_t      gpio;
         uint8_t          device_id[10];

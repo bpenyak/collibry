@@ -97,6 +97,14 @@ typedef struct
     uint32_t timestamp;
 } data_record_t;
 
+typedef struct 
+{
+  bool rapid_mode_state;
+  uint32_t rapid_mode_freq;
+  uint32_t rapid_mode_timeout;
+}drs_rapid_mode_t;
+
+
 osMessageQueueId_t get_data_record_queue_hndlr(void);
 
 RV_t drs_init(void);
@@ -111,6 +119,8 @@ RV_t device_id_validator(uint8_t *dev_id);
 RV_t set_device_id(uint8_t  *data);
 void get_device_id(uint16_t  *dev_id);
 RV_t init_device_id(void);
+RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data);
+RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data);
 
 #ifdef __cplusplus
 }

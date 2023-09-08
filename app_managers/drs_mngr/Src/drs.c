@@ -18,6 +18,7 @@
 #define DRS_MODULE    "DRSM"
 
 static uint16_t device_id = TM_DEVICE_ID_DEF;
+static drs_rapid_mode_t rapid_mode_data = {0};
 
 // Definitions for Data Record input queue
 static osMessageQueueId_t data_record_queue_handle;
@@ -594,5 +595,21 @@ RV_t init_device_id(void)
       device_id = TM_DEVICE_ID_DEF;
     }
   }
+  return status;
+}
+
+RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data)
+{
+  RV_t status = RV_FAILURE;
+  memcpy(&rapid_mode_data, &rm_data, sizeof(drs_rapid_mode_t));
+  status = RV_SUCCESS;
+  return status;
+}
+
+RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data)
+{
+  RV_t status = RV_FAILURE;
+  memcpy(rm_data, &rapid_mode_data, sizeof(drs_rapid_mode_t));
+  status = RV_SUCCESS;
   return status;
 }
