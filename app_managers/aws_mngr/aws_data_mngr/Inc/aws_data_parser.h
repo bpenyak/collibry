@@ -22,7 +22,7 @@ extern "C" {
 #define CMD_PARSER_DEVICE_RESP_OK               "OK;\n"
 #define CMD_PARSER_DEVICE_RESP_ERR              "ERROR;\n"
 
-#define CMD_PARSER_DEVICE_GET_CAN_SLOT_RESP     "CFG.DR%d=%d,%x,%d,%d,%d,%d;%s"
+#define CMD_PARSER_DEVICE_GET_CAN_SLOT_RESP     "CFG.DR%d=%d,%X,%d,%d,%d,%d;%s"
 #define CMD_PARSER_DEVICE_GET_ID_RESP           "CFG.DID=%x;%s"
 #define CMD_PARSER_DEVICE_GET_GPS_FREQ_RESP     "CFG.GPS=%d;%s"
 #define CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP    "CFG.CAN%d=%d;%s"
