@@ -5,7 +5,6 @@
 
 static void AwsDataMngrTaskHndlr(void *argument);
 static RV_t aws_data_get_from_queue(void *msg_ptr);
-static uint16_t get_start_index_substr_in_str(uint8_t *str, uint8_t *substr);
 static uint16_t get_number_for_start_addres(uint8_t *str, uint16_t index);
 static RV_t aws_command_to_device_hndlr(aws_data_mngr_t *aws_dat);
 static aws_data_msg_type_t get_msg_type(aws_data_mngr_t *msg);
@@ -121,6 +120,11 @@ RV_t aws_data_mngr_check_msg_integrity(aws_data_mngr_t *msg)
   return status;
 }
 
+uint8_t* aws_get_subcommand_str(aws_config_command_module_t command_module)
+{
+  return &subcommand_data_storage[command_module].subcommand_in_str;
+} 
+
 static void init_subcommand_data_storage(void)
 {
   for (size_t i = 0; i < AWS_CONFIG_MAX_SIZE; i++)
@@ -155,7 +159,7 @@ static RV_t aws_data_get_from_queue(void *msg_ptr)
   return status;
 }
 
-static uint16_t get_start_index_substr_in_str(uint8_t *str, uint8_t *substr)
+uint16_t get_start_index_substr_in_str(uint8_t *str, uint8_t *substr)
 {
   uint64_t start_str_addr = 0;
   uint64_t start_sub_str_addr = 0;
@@ -268,6 +272,8 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
   {
   case AWS_CONFIG_DATA_RECORD:
       status = cmd_parse_data_record(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_can_slot_setting_cb;
+    	cmd_storage->data_get_cb = cmd_get_can_slot_setting_cb;
     break;
 
   case AWS_CONFIG_DEVICE_ID:
@@ -310,6 +316,8 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
     break;
   }
 
+  memcpy(cmd_storage->command_in_str, command_string->command_data, strlen(command_string->command_data));
+
   return status;
 }
 
@@ -321,7 +329,8 @@ static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws
   {
     command_storage[i].command_type = AWS_COMMANG_MAX_TYPE_SIZE;
     command_storage[i].command_module = AWS_CONFIG_MAX_SIZE;  
-    memset(&command_storage[i].command_data, 0, sizeof(command_storage[i].command_data));                                     
+    memset(&command_storage[i].command_data, 0, sizeof(command_storage[i].command_data));    
+    memset(&command_storage[i].command_in_str, 0, sizeof(command_storage[i].command_in_str));               
     command_storage[i].is_init = false;                                
   }
 

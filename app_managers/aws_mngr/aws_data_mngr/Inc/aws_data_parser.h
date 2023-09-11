@@ -19,20 +19,15 @@ extern "C" {
 #include "aws_data_mngr.h"
 #include "common_types.h"
 
-#define CMD_PARSER_DEVICE_RESP_OK               "OK"
-#define CMD_PARSER_DEVICE_RESP_ERR              "ERROR"
+#define CMD_PARSER_DEVICE_RESP_OK               "OK;\n"
+#define CMD_PARSER_DEVICE_RESP_ERR              "ERROR;\n"
 
-#define CMD_PARSER_DEVICE_GET_ID_RESP           "CFG.DID=%x;%s;\n"
-#define CMD_PARSER_DEVICE_SET_ID_RESP           "SET.DID=%s;%s;\n"
+#define CMD_PARSER_DEVICE_GET_CAN_SLOT_RESP     "CFG.DR%d=%d,%x,%d,%d,%d,%d;%s"
+#define CMD_PARSER_DEVICE_GET_ID_RESP           "CFG.DID=%x;%s"
+#define CMD_PARSER_DEVICE_GET_GPS_FREQ_RESP     "CFG.GPS=%d;%s"
+#define CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP    "CFG.CAN%d=%d;%s"
+#define CMD_PARSER_DEVICE_GET_RAPID_MODE_RESP   "CFG.RM=%d,%d;%s"
 
-#define CMD_PARSER_DEVICE_GET_GPS_FREQ_RESP     "CFG.GPS=%d;%s;\n"
-#define CMD_PARSER_DEVICE_SET_GPS_FREQ_RESP     "SET.GPS=%d;%s;\n"
-
-#define CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP    "CFG.CAN%d=%d;%s;\n"
-#define CMD_PARSER_DEVICE_SET_CAN_SPEED_RESP    "SET.CAN%d=%d;%s;\n"
-
-#define CMD_PARSER_DEVICE_GET_RAPID_MODE_RESP   "CFG.RM=%d,%d;%s;\n"
-#define CMD_PARSER_DEVICE_SET_RAPID_MODE_RESP   "SET.RM=%d,%d;%s;\n"
 
 RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
@@ -55,6 +50,10 @@ RV_t cmd_get_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
 
 RV_t cmd_set_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
 RV_t cmd_get_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+
+
+RV_t cmd_set_can_slot_setting_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_get_can_slot_setting_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
 
 #ifdef __cplusplus
 }

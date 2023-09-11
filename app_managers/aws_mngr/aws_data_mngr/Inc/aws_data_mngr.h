@@ -42,7 +42,7 @@ extern "C" {
 #define AWS_DATA_TX_QUEUE_MSG_TIMEOUT   100
 #define AWS_DATA_COMMAND_MAX_SIZE       100
 #define AWS_DATA_COMMAND_STORAGE_MAX_SIZE       256
-#define AWS_DATA_SUBCOMMAND_SIZE        20
+#define AWS_DATA_SUBCOMMAND_SIZE        40
 #define AWS_DATA_COMMAND_GET            "GET"
 #define AWS_DATA_COMMAND_SET            "SET"
 
@@ -64,6 +64,9 @@ extern "C" {
   .command_type = AWS_COMMANG_MAX_TYPE_SIZE,       \
   .command_module = AWS_CONFIG_MAX_SIZE,           \
   .command_data = {0},                             \
+  .command_in_str = {0},                           \
+  .data_set_cb = NULL,                             \
+  .data_get_cb = NULL,                             \
   .is_init = false,                                \
 }                                                  
 
@@ -127,15 +130,16 @@ typedef struct aws_config_command
   aws_config_command_module_t     command_module;
     union
     {
-        can_settings_t   can_setting;
-        drs_rapid_mode_t rm_data;
-        gps_parse_data_t gps;
-        gpio_data_t      gpio;
-        uint8_t          device_id[10];
-        uint32_t         gps_freq;
+        can_settings_t      can_setting;
+        can_slot_settings_t can_slot_setting;
+        drs_rapid_mode_t    rm_data;
+        gps_parse_data_t    gps;
+        gpio_data_t         gpio;
+        uint8_t             device_id[10];
+        uint32_t            gps_freq;
         //All default values must be zero
     } command_data;
-
+  uint8_t command_in_str[AWS_DATA_SUBCOMMAND_SIZE];
   RV_t (*data_set_cb)(struct aws_config_command *cmd_storage, uint8_t *responce);
   RV_t (*data_get_cb)(struct aws_config_command *cmd_storage, uint8_t *responce);
   bool  is_init;
@@ -153,6 +157,8 @@ RV_t aws_data_mngr_deinit(void);
 RV_t aws_data_set_to_queue(aws_data_mngr_t aws_data);
 RV_t aws_data_mngr_check_topic_name(uint8_t *data);
 RV_t aws_data_mngr_check_msg_integrity(aws_data_mngr_t *msg);
+uint8_t* aws_get_subcommand_str(aws_config_command_module_t command_module);
+uint16_t get_start_index_substr_in_str(uint8_t *str, uint8_t *substr);
 
 
 #ifdef __cplusplus
