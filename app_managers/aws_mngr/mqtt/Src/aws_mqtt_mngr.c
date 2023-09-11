@@ -925,7 +925,7 @@ void mqtt_loop(void)
         {
         	DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection is Success !");
 
-        	MqttStatus_t mqtt_status = mqttSubscribe( MQTT_EXAMPLE_SUBSCRIBE_TOPIC, strlen(MQTT_EXAMPLE_SUBSCRIBE_TOPIC), 0);
+          MqttStatus_t mqtt_status = mqttSubscribe( MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC, strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC), 0);
 
         	DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
 

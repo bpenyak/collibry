@@ -136,7 +136,7 @@ typedef struct aws_config_command
         //All default values must be zero
     } command_data;
 
-  RV_t (*data_set_cb)(struct aws_config_command *cmd_storage);
+  RV_t (*data_set_cb)(struct aws_config_command *cmd_storage, uint8_t *responce);
   RV_t (*data_get_cb)(struct aws_config_command *cmd_storage, uint8_t *responce);
   bool  is_init;
 }aws_config_command_t;

@@ -665,6 +665,7 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
   hcan2_filter.FilterMode = CAN_FILTERMODE_IDMASK;
   hcan2_filter.FilterScale = CAN_FILTERSCALE_32BIT;
   hcan2_filter.FilterActivation = CAN_FILTER_ENABLE;
+  hcan2_filter.SlaveStartFilterBank = 14; // TODO: must be retested this config
   //hcan2_filter.SlaveStartFilterBank = 14;
   
   if (HAL_CAN_ConfigFilter(&hcan2, &hcan2_filter) != HAL_OK) {

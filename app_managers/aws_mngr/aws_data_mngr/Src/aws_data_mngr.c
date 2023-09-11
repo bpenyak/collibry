@@ -26,7 +26,7 @@ osThreadId_t AwsDataTaskHandle;
 /* Definitions for AwsDataMngrQueueHandle */
 static QueueHandle_t xAwsDataQueue;                 
 static StaticQueue_t xDataBuffer;
-static uint8_t AwsDatageBuff[AWS_DATA_MNGR_QUEUE_LENGHT * sizeof(aws_data_mngr_t)];
+static uint8_t AwsDatagetBuff[AWS_DATA_MNGR_QUEUE_LENGHT * sizeof(aws_data_mngr_t)];
 
 static __attribute__((section("sdram_block"))) aws_config_command_t command_data_storage[AWS_DATA_COMMAND_STORAGE_MAX_SIZE] = {SET_COMMAND_STORAGE_TO_DEF};
 static __attribute__((section("sdram_block"))) aws_config_command_string_t command_data_string[AWS_DATA_COMMAND_STORAGE_MAX_SIZE] = {SET_COMMAND_STRING_TO_DEF};
@@ -49,7 +49,7 @@ RV_t aws_data_mngr_init(void)
     init_subcommand_data_storage();
     
     AwsDataTaskHandle = osThreadNew(AwsDataMngrTaskHndlr, NULL, &AwsDataTask_attributes);
-    xAwsDataQueue = xQueueCreateStatic(AWS_DATA_MNGR_QUEUE_LENGHT, sizeof(aws_data_mngr_t), &(AwsDatageBuff[0]), &xDataBuffer);
+    xAwsDataQueue = xQueueCreateStatic(AWS_DATA_MNGR_QUEUE_LENGHT, sizeof(aws_data_mngr_t), &(AwsDatagetBuff[0]), &xDataBuffer);
 
     if ((NULL == xAwsDataQueue) 
       ||(NULL == AwsDataTaskHandle))
@@ -101,7 +101,7 @@ RV_t aws_data_mngr_check_topic_name(uint8_t *data)
 {
   RV_t status = RV_FAILURE;
 
-  if (NULL != strstr(data, TM_DEVICE_NAME))
+  if (NULL != strstr(data, MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC))
   {
     status = RV_SUCCESS;
   }
@@ -360,8 +360,8 @@ static RV_t aws_response_data_to_cloud(uint8_t *responce_data)
   RV_t status = RV_FAILURE;
   aws_data_mngr_t aws_data = {0};
 
-  memcpy(aws_data.topic_name, MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC));
-  aws_data.topic_name_length = strlen(MQTT_EXAMPLE_PUBLISH_TOPIC);
+  memcpy(aws_data.topic_name, MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC, strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC));
+  aws_data.topic_name_length = strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC);
   memcpy(aws_data.payload, responce_data, strlen(responce_data));
   aws_data.payload_length = strlen(responce_data);
 
@@ -376,6 +376,12 @@ static RV_t aws_command_execution(aws_config_command_t *command_storage)
   uint8_t data_buff[100] = {0};
   bool response_permission = false;
 
+  // clear get command buffer
+  memset(aws_get_command_data_buf, 0, sizeof(aws_get_command_data_buf));
+  // set response msg header 
+  snprintf(aws_get_command_data_buf, sizeof(aws_get_command_data_buf), AWS_DATA_COMMAND_GET_START_STR);
+  //fill bufer the data fro get command
+
   /* handling SET command */
   for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
   {
@@ -383,17 +389,15 @@ static RV_t aws_command_execution(aws_config_command_t *command_storage)
     {
       if (AWS_COMMAND_TYPE_SET == command_storage[i].command_type)
       {
-        command_storage[i].data_set_cb( &command_storage[i]);
+        response_permission = true; // if we have SET command - set responce permission
+        command_storage[i].data_set_cb( &command_storage[i], data_buff);
+        strcat(aws_get_command_data_buf, data_buff);
+        memset(data_buff, 0, sizeof(data_buff));  // cleare temp buffer
       }
     }
   }
 
   /* handling GET command after set command */
-  // clear get command buffer
-  memset(aws_get_command_data_buf, 0, sizeof(aws_get_command_data_buf));
-  // set response msg header 
-  snprintf(aws_get_command_data_buf, sizeof(aws_get_command_data_buf), AWS_DATA_COMMAND_GET_START_STR);
-  //fill bufer the data fro get command
   for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
   {
     if (true == command_storage[i].is_init)
@@ -407,6 +411,7 @@ static RV_t aws_command_execution(aws_config_command_t *command_storage)
       }
     }
   }
+
   // set response msg tail
   uint32_t address = strlen(aws_get_command_data_buf);
   const uint8_t *end_string = AWS_DATA_COMMAND_GET_END_STR;

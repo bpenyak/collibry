@@ -191,16 +191,25 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
       break;
   }
 
-
-
   return status;
 }
 
-RV_t cmd_set_device_id_cb(aws_config_command_t *cmd_storage)
+
+
+RV_t cmd_set_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
   RV_t status = RV_FAILURE;
 
   status = set_device_id(cmd_storage->command_data.device_id);
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_SET_ID_RESP, cmd_storage->command_data.device_id, CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_SET_ID_RESP, cmd_storage->command_data.device_id, CMD_PARSER_DEVICE_RESP_ERR);
+  }
+  
 
   return status;
 }
@@ -211,18 +220,25 @@ RV_t cmd_get_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   uint16_t dev_id = 0;
 
   get_device_id(&dev_id);
-  sprintf(responce, CMD_PARSER_DEVICE_ID_RESP, dev_id);
+  sprintf(responce, CMD_PARSER_DEVICE_GET_ID_RESP, dev_id, CMD_PARSER_DEVICE_RESP_OK);
   status = RV_SUCCESS;
 
   return status;
 }
 
-RV_t cmd_set_gps_freq_cb(aws_config_command_t *cmd_storage)
+RV_t cmd_set_gps_freq_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
   RV_t status = RV_FAILURE;
 
   status = set_gps_freq(cmd_storage->command_data.gps_freq);
-
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_SET_GPS_FREQ_RESP, (cmd_storage->command_data.gps_freq / 1000), CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_SET_GPS_FREQ_RESP, (cmd_storage->command_data.gps_freq / 1000), CMD_PARSER_DEVICE_RESP_ERR);
+  }
   return status;
 }
 
@@ -232,18 +248,29 @@ RV_t cmd_get_gps_freq_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   uint32_t gps_freq = 0;
 
   get_gps_freq(&gps_freq);
-  sprintf(responce, CMD_PARSER_DEVICE_GPS_FREQ_RESP, (gps_freq / 1000));
+  sprintf(responce, CMD_PARSER_DEVICE_GET_GPS_FREQ_RESP, (gps_freq / 1000), CMD_PARSER_DEVICE_RESP_OK);
   status = RV_SUCCESS;
 
   return status;
 }
 
-RV_t cmd_set_can_speed_cb(aws_config_command_t *cmd_storage)
+RV_t cmd_set_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
   RV_t status = RV_FAILURE;
 
   status = can_set_speed(cmd_storage->command_data.can_setting);
-
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_SET_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
+                                                              cmd_storage->command_data.can_setting.can_speed,
+                                                              CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_SET_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
+                                                              cmd_storage->command_data.can_setting.can_speed,
+                                                              CMD_PARSER_DEVICE_RESP_ERR);
+  }
   return status;
 }
 
@@ -254,19 +281,40 @@ RV_t cmd_get_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 
   status = can_get_speed(&cmd_storage->command_data.can_setting);
 
-  sprintf(responce, CMD_PARSER_DEVICE_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
-                                                                cmd_storage->command_data.can_setting.can_speed);
-
-  status = RV_SUCCESS;
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
+                                                                cmd_storage->command_data.can_setting.can_speed,
+                                                                CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
+                                                                cmd_storage->command_data.can_setting.can_speed,
+                                                                CMD_PARSER_DEVICE_RESP_ERR);
+  }
 
   return status;
 }
 
-RV_t cmd_set_rapid_mode_cb(aws_config_command_t *cmd_storage)
+RV_t cmd_set_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
   RV_t status = RV_FAILURE;
 
   status = drs_set_rapid_mode(cmd_storage->command_data.rm_data);
+
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_SET_RAPID_MODE_RESP,  (uint16_t)(cmd_storage->command_data.rm_data.rapid_mode_freq), 
+                                                                (uint16_t)(cmd_storage->command_data.rm_data.rapid_mode_timeout), 
+                                                                CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+      sprintf(responce, CMD_PARSER_DEVICE_SET_RAPID_MODE_RESP,  (uint16_t)(cmd_storage->command_data.rm_data.rapid_mode_freq), 
+                                                                (uint16_t)(cmd_storage->command_data.rm_data.rapid_mode_timeout), 
+                                                                CMD_PARSER_DEVICE_RESP_ERR);
+  }
 
   return status;
 }
@@ -278,10 +326,18 @@ RV_t cmd_get_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 
   status = drs_get_rapid_mode(&cmd_storage->command_data.rm_data);
 
-  sprintf(responce, CMD_PARSER_DEVICE_RAPID_MODE_RESP,  (uint16_t)cmd_storage->command_data.rm_data.rapid_mode_freq, 
-                                                                  cmd_storage->command_data.rm_data.rapid_mode_timeout);
-
-  status = RV_SUCCESS;
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_RAPID_MODE_RESP,  (uint16_t)cmd_storage->command_data.rm_data.rapid_mode_freq , 
+                                                              (uint16_t)cmd_storage->command_data.rm_data.rapid_mode_timeout ,
+                                                              CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_RAPID_MODE_RESP,  (uint16_t)cmd_storage->command_data.rm_data.rapid_mode_freq , 
+                                                              (uint16_t)cmd_storage->command_data.rm_data.rapid_mode_timeout,
+                                                              CMD_PARSER_DEVICE_RESP_ERR);  
+  }  
 
   return status;
 }
