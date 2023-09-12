@@ -310,6 +310,8 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
 
   case AWS_CONFIG_ADC:
       status = cmd_parse_adc(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_adc_cb;
+    	cmd_storage->data_get_cb = cmd_get_adc_cb;
     break; 
 
   case AWS_CONFIG_TELEMETRY:

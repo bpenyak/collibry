@@ -355,8 +355,68 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
 
 RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
+  //SET.ADC2=0,2,1;
+  //GET.ADC2;
   RV_t status = RV_FAILURE;
+  uint64_t end_pos = 0;
+  uint64_t start_pos = 0;
 
+  uint8_t data_str[10] = {0};
+  uint8_t data_idx = 0;
+  uint8_t i = 0;
+
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_ADC));
+      data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_ADC));
+      //fill  GPO pin data
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR); data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.gpio.io_pin = atoi(data_str) + (GPIO_IN_3 + 1);
+      status = RV_SUCCESS;
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_ADC));
+      data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_ADC));
+      //fill temp data array GPI number data
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      //find index of start data
+      //set GPI number data
+      cmd_storage->command_data.gpio.io_pin = atoi(data_str) + (GPIO_IN_3 + 1);
+      data_idx++;
+      //set ADC collection type pin state
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.gpio.gpio_bhwr = (gpio_behavior_t)atoi(data_str);
+      data_idx++;
+      //set ADC timeout
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.gpio.timeout = atoi(data_str); // convert seconds to milliseconds 
+      data_idx++;
+      //set ADC treshold
+      //TODO:
+      status = RV_SUCCESS;
+      break;
+
+    default:
+      break;
+  }
   return status;
 }
 
@@ -720,6 +780,64 @@ RV_t cmd_get_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
                                                       gpio_data.PinState,
                                                       gpio_data.gpio_bhwr,
                                                       gpio_data.timeout / 1000,
+                                                      CMD_PARSER_DEVICE_RESP_ERR);
+  }
+
+  return status;
+}
+
+RV_t cmd_set_adc_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+  gpio_handler_data_t gpio_data = {0};
+
+  gpio_data.pin_type = GPIO_PIN_WORK_AS_ADC;
+  gpio_data.gpio_bhwr = cmd_storage->command_data.gpio.gpio_bhwr;
+  gpio_data.timeout = cmd_storage->command_data.gpio.timeout * 1000;
+  gpio_data.input_start_time = 0;
+  gpio_data.io_pin = cmd_storage->command_data.gpio.io_pin;
+  gpio_data.PinState = 0;
+
+
+  if (RV_SUCCESS == gpio_hndlr_data_adc_validator(gpio_data))
+  {
+    status = set_data_to_gpio_queue(gpio_data);
+  }
+
+  strcat(responce, cmd_storage->command_in_str);
+  if (RV_SUCCESS == status)
+  {
+    strcat(responce, CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    strcat(responce, CMD_PARSER_DEVICE_RESP_ERR);
+  }
+  return status;
+}
+
+RV_t cmd_get_adc_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+  gpio_handler_data_t gpio_data = {0};
+  gpio_data.io_pin = cmd_storage->command_data.gpio.io_pin;
+  
+  status = gpio_mngr_get_gpio_settings(&gpio_data);
+
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_ADC_RESP, cmd_storage->command_data.gpio.io_pin -  (GPIO_IN_3 + 1),
+                                                      gpio_data.gpio_bhwr,
+                                                      gpio_data.timeout / 1000,
+                                                      0, // anker fof adc treshold 
+                                                      CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_ADC_RESP, cmd_storage->command_data.gpio.io_pin -  (GPIO_IN_3 + 1),
+                                                      gpio_data.gpio_bhwr,
+                                                      gpio_data.timeout / 1000,
+                                                      0, // anker fof adc treshold 
                                                       CMD_PARSER_DEVICE_RESP_ERR);
   }
 
