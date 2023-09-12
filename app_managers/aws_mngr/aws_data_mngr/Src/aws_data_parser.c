@@ -19,10 +19,6 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
   switch (cmd_storage->command_type)
   {
     case AWS_COMMAND_TYPE_GET:
-      // find index of start slot ID
-      // start_pos = aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD);
-      // end_pos = strstr(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD));
-      // end_pos += strlen(aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD));
       data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD));
       data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD));
       //fill temp data array IDs data
@@ -31,15 +27,10 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
         data_str[i++] = command_string->command_data[data_idx];
       }
       cmd_storage->command_data.can_slot_setting.dr_id = atoi(data_str);
-
+      status = RV_SUCCESS;
       break;
 
     case AWS_COMMAND_TYPE_SET:
-      // find index of start slot ID
-      // start_pos = aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD);
-      // end_pos = strstr(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD));
-      // end_pos += strlen(aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD));
-      // data_idx = (end_pos - start_pos) + 1;
       data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD));
       data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD));
       //fill temp data array IDs data
@@ -104,13 +95,12 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
         data_str[i++] = command_string->command_data[data_idx];
       }
       cmd_storage->command_data.can_slot_setting.frequency_ms = (atoi(data_str)) * 1000;
+      status = RV_SUCCESS;
       break;
 
     default:
       break;
   }
-
-  status = RV_SUCCESS;
 
   return status;
 }
@@ -126,26 +116,25 @@ RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config
   switch (cmd_storage->command_type)
   {
     case AWS_COMMAND_TYPE_GET:
-      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR); id_idx++){}
+      status = RV_SUCCESS;
       break;
 
     case AWS_COMMAND_TYPE_SET:
       for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++){}
       id_idx++;
+        for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+      {
+        num_str[i] = command_string->command_data[id_idx];
+        id_idx ++;
+      }
+
+      memcpy(cmd_storage->command_data.device_id, num_str, strlen(num_str));
+      status = RV_SUCCESS;
       break;
 
     default:
       break;
   }
-  
-  for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
-  {
-    num_str[i] = command_string->command_data[id_idx];
-    id_idx ++;
-  }
-
-  memcpy(cmd_storage->command_data.device_id, num_str, strlen(num_str));
-  status = RV_SUCCESS;
   
   return status;
 }
@@ -167,7 +156,7 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
       for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR); id_idx++){}
       id_idx--;
       cmd_storage->command_data.can_setting.can_id = (can_number_t)atoi(&command_string->command_data[id_idx]);
-      id_idx++;
+      status = RV_SUCCESS;
       break;
 
     case AWS_COMMAND_TYPE_SET:
@@ -175,21 +164,20 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
       id_idx--;
       cmd_storage->command_data.can_setting.can_id = (can_number_t)atoi(&command_string->command_data[id_idx]);
       id_idx +=2;
+      for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+      {
+        num_str[i] = command_string->command_data[id_idx];
+        id_idx ++;
+      }  
+      
+      cmd_storage->command_data.can_setting.can_speed = atoi(num_str);
+      status = RV_SUCCESS;
       break;
 
     default:
       break;
   }
-
-  for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
-  {
-    num_str[i] = command_string->command_data[id_idx];
-    id_idx ++;
-  }  
   
-  cmd_storage->command_data.can_setting.can_speed = atoi(num_str);
-
-  status = RV_SUCCESS;
   return status;
 }
 
@@ -204,27 +192,26 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
   switch (cmd_storage->command_type)
   {
     case AWS_COMMAND_TYPE_GET:
-      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR); id_idx++){}
+      status = RV_SUCCESS;
       break;
 
     case AWS_COMMAND_TYPE_SET:
       for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++){}
       id_idx++;
+      for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+      {
+        num_str[i] = command_string->command_data[id_idx];
+        id_idx ++;
+      }
+      
+      cmd_storage->command_data.gps_freq = atoi(num_str);
+      cmd_storage->command_data.gps_freq *= 1000; // convert second to milliseconds
+      status = RV_SUCCESS;
       break;
 
     default:
       break;
   }
-
-  for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
-  {
-    num_str[i] = command_string->command_data[id_idx];
-    id_idx ++;
-  }
-  
-  cmd_storage->command_data.gps_freq = atoi(num_str);
-  cmd_storage->command_data.gps_freq *= 1000; // convert second to milliseconds
-  status = RV_SUCCESS;
 
   return status;
 }
