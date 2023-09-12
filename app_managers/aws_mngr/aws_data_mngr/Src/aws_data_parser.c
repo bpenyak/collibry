@@ -343,7 +343,7 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
       {
         data_str[i++] = command_string->command_data[data_idx];
       }
-      cmd_storage->command_data.gpio.timeout = atoi(data_str) * 1000; // convert seconds to milliseconds 
+      cmd_storage->command_data.gpio.timeout = atoi(data_str); // convert seconds to milliseconds 
       status = RV_SUCCESS;
       break;
 
@@ -709,6 +709,7 @@ RV_t cmd_get_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   if (RV_SUCCESS == status)
   {
     sprintf(responce, CMD_PARSER_DEVICE_GET_GPO_RESP, cmd_storage->command_data.gpio.io_pin,
+                                                      gpio_data.PinState,
                                                       gpio_data.gpio_bhwr,
                                                       gpio_data.timeout / 1000,
                                                       CMD_PARSER_DEVICE_RESP_OK);
