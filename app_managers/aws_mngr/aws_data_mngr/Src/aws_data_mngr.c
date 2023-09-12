@@ -142,6 +142,8 @@ static void init_subcommand_data_storage(void)
   memcpy(subcommand_data_storage[AWS_CONFIG_GPS_FREQ].subcommand_in_str, "GPS", strlen("GPS"));
   subcommand_data_storage[AWS_CONFIG_GPI].command_module = AWS_CONFIG_GPI;
   memcpy(subcommand_data_storage[AWS_CONFIG_GPI].subcommand_in_str, "GPI", strlen("GPI"));
+  subcommand_data_storage[AWS_CONFIG_GPO].command_module = AWS_CONFIG_GPO;
+  memcpy(subcommand_data_storage[AWS_CONFIG_GPO].subcommand_in_str, "GPO", strlen("GPO"));
   subcommand_data_storage[AWS_CONFIG_ADC].command_module = AWS_CONFIG_ADC;
   memcpy(subcommand_data_storage[AWS_CONFIG_ADC].subcommand_in_str, "ADC", strlen("ADC"));
   subcommand_data_storage[AWS_CONFIG_TELEMETRY].command_module = AWS_CONFIG_TELEMETRY;
@@ -296,6 +298,14 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
 
   case AWS_CONFIG_GPI:
       status = cmd_parse_gpi(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_gpi_cb;
+    	cmd_storage->data_get_cb = cmd_get_gpi_cb;
+    break;  
+
+  case AWS_CONFIG_GPO:
+      status = cmd_parse_gpo(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_gpo_cb;
+    	cmd_storage->data_get_cb = cmd_get_gpo_cb;
     break;  
 
   case AWS_CONFIG_ADC:

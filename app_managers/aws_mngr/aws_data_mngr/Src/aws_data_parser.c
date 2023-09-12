@@ -218,8 +218,138 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
 
 RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
+  //SET.GPI2=0,2;
+  //GET.GPI2;
   RV_t status = RV_FAILURE;
+  uint64_t end_pos = 0;
+  uint64_t start_pos = 0;
 
+  uint8_t data_str[10] = {0};
+  uint8_t data_idx = 0;
+  uint8_t i = 0;
+
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_GPI));
+      data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_GPI));
+      //fill  GPIO pin data
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR); data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.gpio.io_pin = ((atoi(data_str)) + (GPIO_OUT_3 + 1));
+      status = RV_SUCCESS;
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_GPI));
+      data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_GPI));
+      //fill temp data array GPI number data
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      //find index of start data
+      //set GPI number data
+      cmd_storage->command_data.gpio.io_pin = atoi(data_str) + (GPIO_OUT_3 + 1);
+      data_idx++;
+      //set GPIO collection behavior data
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.gpio.gpio_bhwr = (gpio_work_t)atoi(data_str);
+      data_idx++;
+      //set GPIO timeout data
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.gpio.timeout = atoi(data_str); // set timeout in milliseconds
+      status = RV_SUCCESS;
+      break;
+
+    default:
+      break;
+  }
+  return status;
+}
+
+RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
+{
+  //SET.GPO2=0,2,1;
+  //GET.GPO2;
+  RV_t status = RV_FAILURE;
+  uint64_t end_pos = 0;
+  uint64_t start_pos = 0;
+
+  uint8_t data_str[10] = {0};
+  uint8_t data_idx = 0;
+  uint8_t i = 0;
+
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_GPO));
+      data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_GPO));
+      //fill  GPO pin data
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR); data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.gpio.io_pin = atoi(data_str);
+      status = RV_SUCCESS;
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_GPO));
+      data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_GPO));
+      //fill temp data array GPI number data
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      //find index of start data
+      //set GPI number data
+      cmd_storage->command_data.gpio.io_pin = atoi(data_str);
+      data_idx++;
+      //set GPO pin state
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.gpio.PinState = (GPIO_PinState)atoi(data_str);
+      data_idx++;
+      //set GPO behavior
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.gpio.gpio_bhwr = (gpio_behavior_t)atoi(data_str); 
+      data_idx++;
+      //set GPO timeout
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.gpio.timeout = atoi(data_str) * 1000; // convert seconds to milliseconds 
+      status = RV_SUCCESS;
+      break;
+
+    default:
+      break;
+  }
   return status;
 }
 
@@ -476,6 +606,120 @@ RV_t cmd_get_can_slot_setting_cb(aws_config_command_t *cmd_storage, uint8_t *res
                                                             (can_ctrl_collection_type_t)cmd_storage->command_data.can_slot_setting.collection_type,
                                                             (uint16_t)cmd_storage->command_data.can_slot_setting.frequency_ms / 1000, 
                                                             CMD_PARSER_DEVICE_RESP_ERR);
+  }
+
+  return status;
+}
+
+RV_t cmd_set_gpi_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+
+  gpio_handler_data_t gpio_data = {0};
+
+  gpio_data.pin_type = GPIO_PIN_WORK_AS_INPUT;
+  gpio_data.timeout = cmd_storage->command_data.gpio.timeout * 1000;
+  gpio_data.input_start_time = 0;
+  gpio_data.io_pin = cmd_storage->command_data.gpio.io_pin;
+  gpio_data.PinState = 0;
+  gpio_data.gpio_bhwr = cmd_storage->command_data.gpio.gpio_bhwr;
+
+  if (RV_SUCCESS == gpio_hndlr_data_input_validator(gpio_data))
+  {
+    status = set_data_to_gpio_queue(gpio_data);
+  }
+
+  strcat(responce, cmd_storage->command_in_str);
+  if (RV_SUCCESS == status)
+  {
+    strcat(responce, CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    strcat(responce, CMD_PARSER_DEVICE_RESP_ERR);
+  }
+
+  return status;
+}
+
+RV_t cmd_get_gpi_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+
+  gpio_handler_data_t gpio_data = {0};
+  gpio_data.io_pin = cmd_storage->command_data.gpio.io_pin;
+  
+  status = gpio_mngr_get_gpio_settings(&gpio_data);
+
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_GPI_RESP, cmd_storage->command_data.gpio.io_pin - (GPIO_OUT_3 + 1), 
+                                                      gpio_data.gpio_bhwr,
+                                                      gpio_data.timeout / 1000,
+                                                      CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_GPI_RESP, cmd_storage->command_data.gpio.io_pin - (GPIO_OUT_3 + 1), 
+                                                      gpio_data.gpio_bhwr,
+                                                      gpio_data.timeout / 1000,
+                                                      CMD_PARSER_DEVICE_RESP_ERR);
+  }
+
+  return status;
+}
+
+RV_t cmd_set_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+  gpio_handler_data_t gpio_data = {0};
+
+  gpio_data.pin_type = GPIO_PIN_WORK_AS_OUTPUT;
+  gpio_data.timeout = cmd_storage->command_data.gpio.timeout * 1000;
+  gpio_data.input_start_time = 0;
+  gpio_data.io_pin = cmd_storage->command_data.gpio.io_pin;
+  gpio_data.PinState = cmd_storage->command_data.gpio.PinState;
+  gpio_data.gpio_bhwr = cmd_storage->command_data.gpio.gpio_bhwr;
+
+  if (RV_SUCCESS == gpio_hndlr_data_output_validator(gpio_data))
+  {
+    status = set_data_to_gpio_queue(gpio_data);
+  }
+
+  strcat(responce, cmd_storage->command_in_str);
+  if (RV_SUCCESS == status)
+  {
+    strcat(responce, CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    strcat(responce, CMD_PARSER_DEVICE_RESP_ERR);
+  }
+  return status;
+}
+
+RV_t cmd_get_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+  gpio_handler_data_t gpio_data = {0};
+  gpio_data.io_pin = cmd_storage->command_data.gpio.io_pin;
+  
+  status = gpio_mngr_get_gpio_settings(&gpio_data);
+
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_GPO_RESP, cmd_storage->command_data.gpio.io_pin,
+                                                      gpio_data.gpio_bhwr,
+                                                      gpio_data.timeout / 1000,
+                                                      CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_GPO_RESP, cmd_storage->command_data.gpio.io_pin,
+                                                      gpio_data.PinState,
+                                                      gpio_data.gpio_bhwr,
+                                                      gpio_data.timeout / 1000,
+                                                      CMD_PARSER_DEVICE_RESP_ERR);
   }
 
   return status;

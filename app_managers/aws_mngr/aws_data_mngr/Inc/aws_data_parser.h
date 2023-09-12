@@ -22,6 +22,8 @@ extern "C" {
 #define CMD_PARSER_DEVICE_RESP_OK               "OK;\n"
 #define CMD_PARSER_DEVICE_RESP_ERR              "ERROR;\n"
 
+#define CMD_PARSER_DEVICE_GET_GPO_RESP          "CFG.GPO%d=%d,%d,%d;%s"
+#define CMD_PARSER_DEVICE_GET_GPI_RESP          "CFG.GPI%d=%d,%d;%s"
 #define CMD_PARSER_DEVICE_GET_CAN_SLOT_RESP     "CFG.DR%d=%d,%X,%d,%d,%d,%d;%s"
 #define CMD_PARSER_DEVICE_GET_ID_RESP           "CFG.DID=%x;%s"
 #define CMD_PARSER_DEVICE_GET_GPS_FREQ_RESP     "CFG.GPS=%d;%s"
@@ -34,6 +36,7 @@ RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config
 RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
+RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
@@ -54,6 +57,13 @@ RV_t cmd_get_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 
 RV_t cmd_set_can_slot_setting_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
 RV_t cmd_get_can_slot_setting_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+
+RV_t cmd_set_gpi_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_get_gpi_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+
+RV_t cmd_set_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_get_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+
 
 #ifdef __cplusplus
 }
