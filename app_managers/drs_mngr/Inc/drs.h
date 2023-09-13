@@ -104,6 +104,17 @@ typedef struct
   uint32_t rapid_mode_timeout;
 }drs_rapid_mode_t;
 
+typedef enum
+{
+  DRS_TELEMETRY_COLLECTION_BY_TIME = 0,
+  DRS_TELEMETRY_COLLECTION_BY_NUMBER,
+}drs_telemetry_collection_t;
+
+typedef struct 
+{
+  drs_telemetry_collection_t telemetry_collect_type;
+  uint32_t telemetry_conf_data;
+}drs_telemetry_conf_t;
 
 osMessageQueueId_t get_data_record_queue_hndlr(void);
 
@@ -121,6 +132,10 @@ void get_device_id(uint16_t  *dev_id);
 RV_t init_device_id(void);
 RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data);
 RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data);
+RV_t flash_set_drs_collection_data(drs_telemetry_conf_t *collect_data);
+RV_t flash_get_drs_collection_data(drs_telemetry_conf_t *collect_data);
+RV_t init_drs_collection_data(void);
+RV_t get_drs_collection_data(drs_telemetry_conf_t *collect_data);
 
 #ifdef __cplusplus
 }

@@ -20,4 +20,5 @@ void flash_data_init(void)
   aws_upload_cert_from_flash(CLI_UCC_MODE);
   aws_upload_cert_from_flash(CLI_URC_MODE);
   aws_upload_cert_from_flash(CLI_UPK_MODE);
+  init_drs_collection_data();
 }

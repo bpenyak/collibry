@@ -19,6 +19,7 @@
 
 static uint16_t device_id = TM_DEVICE_ID_DEF;
 static drs_rapid_mode_t rapid_mode_data = {0};
+static drs_telemetry_conf_t drs_collection_data = {0};
 
 // Definitions for Data Record input queue
 static osMessageQueueId_t data_record_queue_handle;
@@ -621,5 +622,60 @@ RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data)
   rm_data->rapid_mode_timeout = rapid_mode_data.rapid_mode_timeout / 1000; // //convert millisec to sec
 
   status = RV_SUCCESS;
+  return status;
+}
+
+
+RV_t flash_set_drs_collection_data(drs_telemetry_conf_t *collect_data)
+{
+  RV_t status = RV_FAILURE;
+  qspi_data_t data = {0};
+ 
+  data.len = sizeof(drs_telemetry_conf_t);
+  data.data = (uint8_t*)collect_data;
+  data.address = FLASH_ADDR_DRS_COLLECT_TYPE;
+  status = qspi_mngr_set_data(&data);
+
+  if (RV_SUCCESS == status)
+  {
+    memcpy(&drs_collection_data, collect_data, sizeof(drs_telemetry_conf_t));
+  }
+  
+  return status;
+}
+
+RV_t flash_get_drs_collection_data(drs_telemetry_conf_t *collect_data)
+{
+  RV_t status = RV_FAILURE;
+
+  uint16_t size = 0;
+  size =  sizeof(drs_telemetry_conf_t);
+
+  status = qspi_mngr_get_data((uint8_t*)collect_data, FLASH_ADDR_DRS_COLLECT_TYPE, sizeof(drs_telemetry_conf_t));
+
+  return status;
+}
+
+RV_t get_drs_collection_data(drs_telemetry_conf_t *collect_data)
+{
+  RV_t status = RV_FAILURE;
+
+  memcpy(collect_data, &drs_collection_data, sizeof(drs_telemetry_conf_t));
+
+  return status;
+
+}
+
+RV_t init_drs_collection_data(void)
+{
+  RV_t status = RV_FAILURE;
+  drs_telemetry_conf_t drs_coll_data = {0};
+
+  status = flash_get_drs_collection_data(&drs_coll_data);
+  if (RV_SUCCESS == status)
+  {
+    memcpy(&drs_collection_data, &drs_coll_data, sizeof(drs_telemetry_conf_t));
+  }
+
   return status;
 }

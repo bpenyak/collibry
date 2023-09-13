@@ -422,8 +422,52 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
 
 RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
-  RV_t status = RV_FAILURE;
+  //SET.TM=0,50;
+  //GET.TM;
+ RV_t status = RV_FAILURE;
+  uint64_t end_pos = 0;
+  uint64_t start_pos = 0;
 
+  uint8_t data_str[10] = {0};
+  uint8_t data_idx = 0;
+  uint8_t i = 0;
+
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+    
+      status = RV_SUCCESS;
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_TELEMETRY));
+      data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_TELEMETRY));
+      //find start argument position
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++){}
+      data_idx++;
+      //set TM collection type 
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.telemetry_conf.telemetry_collect_type = (drs_telemetry_collection_t)atoi(data_str);
+      data_idx++;
+      //set timeout / number of collect data
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.telemetry_conf.telemetry_conf_data = atoi(data_str);
+      status = RV_SUCCESS;
+      break;
+
+    default:
+      break;
+  }
   return status;
 }
 
@@ -839,6 +883,46 @@ RV_t cmd_get_adc_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
                                                       gpio_data.timeout / 1000,
                                                       0, // anker fof adc treshold 
                                                       CMD_PARSER_DEVICE_RESP_ERR);
+  }
+
+  return status;
+}
+
+RV_t cmd_set_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+
+  status = flash_set_drs_collection_data(&cmd_storage->command_data.telemetry_conf);
+
+  strcat(responce, cmd_storage->command_in_str);
+  if (RV_SUCCESS == status)
+  {
+    strcat(responce, CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    strcat(responce, CMD_PARSER_DEVICE_RESP_ERR);
+  }
+  return status;
+}
+
+RV_t cmd_get_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+ 
+  status = get_drs_collection_data(&cmd_storage->command_data.telemetry_conf);
+
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_COLLECT_CONF_RESP,  cmd_storage->command_data.telemetry_conf.telemetry_collect_type,
+                                                                cmd_storage->command_data.telemetry_conf.telemetry_conf_data,
+                                                                CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_DEVICE_GET_COLLECT_CONF_RESP,  cmd_storage->command_data.telemetry_conf.telemetry_collect_type,
+                                                                cmd_storage->command_data.telemetry_conf.telemetry_conf_data,
+                                                                CMD_PARSER_DEVICE_RESP_ERR);
   }
 
   return status;

@@ -131,13 +131,13 @@ typedef struct aws_config_command
   aws_config_command_module_t     command_module;
     union
     {
-        can_settings_t      can_setting;
-        can_slot_settings_t can_slot_setting;
-        drs_rapid_mode_t    rm_data;
-        gps_parse_data_t    gps;
-        gpio_data_t         gpio;
-        uint8_t             device_id[10];
-        uint32_t            gps_freq;
+        can_settings_t        can_setting;
+        can_slot_settings_t   can_slot_setting;
+        drs_rapid_mode_t      rm_data;
+        gpio_data_t           gpio;
+        drs_telemetry_conf_t  telemetry_conf;
+        uint8_t               device_id[10];
+        uint32_t              gps_freq;
         //All default values must be zero
     } command_data;
   uint8_t command_in_str[AWS_DATA_SUBCOMMAND_SIZE];
