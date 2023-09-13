@@ -23,6 +23,7 @@ extern "C" {
 #define CMD_PARSER_EXEC_CMD_RESP_ERR             "ERROR;\n"
 
 #define CMD_PARSER_EXEC_CMD_GET_SMS_RESP          "SMS.GET=%d,%s;%s"
+#define CMD_PARSER_EXEC_CMD_DBG_LOG_RESP          "DEBUG.LOG=%d;%s"
 
 
 RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);

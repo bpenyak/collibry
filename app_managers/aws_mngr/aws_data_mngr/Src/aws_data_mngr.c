@@ -33,7 +33,19 @@ static __attribute__((section("sdram_block"))) aws_config_command_t command_data
 static __attribute__((section("sdram_block"))) aws_config_command_string_t command_data_string[AWS_DATA_COMMAND_STORAGE_MAX_SIZE] = {SET_COMMAND_STRING_TO_DEF};
 static __attribute__((section("sdram_block"))) aws_config_subcommand_data_t subcommand_data_storage[AWS_CONFIG_MAX_SIZE] = {SET_SUBCOMMAND_STRING_TO_DEF};
 static __attribute__((section("sdram_block"))) uint8_t aws_get_command_data_buf[AWS_DATA_MAX_SIZE] = {0};
+
+static uint8_t dbg_log_status = 0;
 /*****************************************/
+void aws_data_mngr_dbg_lod_stat_set(uint8_t status)
+{
+  dbg_log_status = status;
+}
+
+uint8_t aws_data_mngr_dbg_lod_stat_get(void)
+{
+  return dbg_log_status;
+}
+
 
 RV_t aws_data_mngr_init(void)
 { 

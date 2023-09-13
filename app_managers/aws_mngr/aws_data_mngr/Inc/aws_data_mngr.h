@@ -150,6 +150,7 @@ typedef struct aws_config_command
         drs_telemetry_conf_t  telemetry_conf;
         uint8_t               device_id[10];
         uint32_t              gps_freq;
+        uint8_t               dbg_log_status;
         //All default values must be zero
     } command_data;
   uint8_t command_in_str[AWS_DATA_SUBCOMMAND_SIZE];
@@ -173,6 +174,10 @@ RV_t aws_data_mngr_check_topic_name(uint8_t *data);
 RV_t aws_data_mngr_check_msg_integrity(aws_data_mngr_t *msg);
 uint8_t* aws_get_subcommand_str(aws_config_command_module_t command_module);
 uint16_t get_start_index_substr_in_str(uint8_t *str, uint8_t *substr);
+
+void aws_data_mngr_dbg_lod_stat_set(uint8_t status);
+uint8_t aws_data_mngr_dbg_lod_stat_get(void);
+
 
 
 #ifdef __cplusplus
