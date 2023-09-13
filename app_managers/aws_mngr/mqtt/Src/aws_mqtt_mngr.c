@@ -45,10 +45,13 @@
 #include "client_cert.h"
 #include "client_private_key.h"
 #include "mqtt_subscription_manager.h"
+#include "aws_data_mngr.h"
 
 #define AWS_CERT_LENGHT CLI_BUFF_SIZE
 
 #define AWS_MQTT_CLIENT "MQTT"
+
+static aws_data_mngr_t rx_data = {0};
 
 typedef enum
 {
@@ -675,11 +678,23 @@ static void mqttDataCallback( MQTTContext_t * pContext,
     assert( pContext != NULL );
 
     ( void ) pContext;
-
+    
     DBG_WRN(AWS_MQTT_CLIENT, "Received message callback, size = %d.",pPublishInfo->payloadLength);
-    						 //"Received message callback, data = %s.",
-							 //pPublishInfo->payloadLength);//,
-							 //pPublishInfo->pPayload);
+    
+    memset(&rx_data, 0, sizeof(aws_data_mngr_t));
+    
+    if (RV_SUCCESS == aws_data_mngr_check_topic_name(pPublishInfo->pTopicName))
+    {
+      memcpy(&rx_data.topic_name, pPublishInfo->pTopicName, pPublishInfo->topicNameLength);
+      rx_data.topic_name_length = pPublishInfo->topicNameLength;
+      memcpy(&rx_data.payload, pPublishInfo->pPayload, pPublishInfo->payloadLength);
+      rx_data.payload_length = pPublishInfo->payloadLength;
+      aws_data_set_to_queue(rx_data);
+    }
+    
+    //"Received message callback, data = %s.",
+		//pPublishInfo->payloadLength);//,
+		//pPublishInfo->pPayload);
 }
 
 static void registerSubscriptionManagerCallback( const char * pTopicFilter,
@@ -910,7 +925,7 @@ void mqtt_loop(void)
         {
         	DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection is Success !");
 
-        	MqttStatus_t mqtt_status = mqttSubscribe( MQTT_EXAMPLE_SUBSCRIBE_TOPIC, strlen(MQTT_EXAMPLE_SUBSCRIBE_TOPIC), 0);
+          MqttStatus_t mqtt_status = mqttSubscribe( MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC, strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC), 0);
 
         	DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
 

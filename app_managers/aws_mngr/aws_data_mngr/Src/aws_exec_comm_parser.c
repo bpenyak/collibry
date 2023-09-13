@@ -1,0 +1,155 @@
+#include "aws_exec_comm_parser.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
+{
+  //SEND.SMS=+491231231234,”Hello Lorenz!”;
+  RV_t status = RV_FAILURE;
+  uint64_t end_pos = 0;
+  uint64_t start_pos = 0;
+
+  uint8_t data_str[AWS_DATA_COMMAND_MAX_SIZE] = {0};
+  uint8_t data_idx = 0;
+  uint8_t i = 0;
+
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+      //TODO:
+      status = RV_SUCCESS;
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_SET_SMS_MSG));
+      data_idx += strlen(aws_get_subcommand_str(AWS_SET_SMS_MSG));
+      //find start argument position
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++){}
+      data_idx++;
+      //set SMS number collection type 
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      memcpy(&cmd_storage->command_data.sms_data.sms_number_str, data_str , strlen(data_str));
+      data_idx++;
+      //set sms msg data
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      memcpy(&cmd_storage->command_data.sms_data.sms_msg_str, data_str , strlen(data_str));
+      status = RV_SUCCESS;
+      break;
+
+    default:
+      break;
+  }
+  return status;
+}
+
+RV_t cmd_parse_set_can_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
+{
+
+}
+
+RV_t cmd_parse_set_dbg_log(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
+{
+    RV_t status = RV_FAILURE;
+
+    return status;
+}
+
+RV_t cmd_parse_set_otwc_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
+{
+    RV_t status = RV_FAILURE;
+
+    return status;
+}
+
+RV_t cmd_set_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+    RV_t status = RV_FAILURE;
+
+    status = RV_SUCCESS;
+    //TODO: transmit sms func
+    strcat(responce, cmd_storage->command_in_str);
+    if (RV_SUCCESS == status)
+    {
+      strcat(responce, CMD_PARSER_EXEC_CMD_RESP_OK);
+    }
+    else
+    {
+      strcat(responce, CMD_PARSER_EXEC_CMD_RESP_ERR);
+    }
+    return status;
+}
+
+RV_t cmd_get_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+ 
+  status = RV_SUCCESS;
+  //TODO: get sms func
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_EXEC_CMD_GET_SMS_RESP, 1,
+                                                        "SMS_RESP_TEST_OK",
+                                                        CMD_PARSER_EXEC_CMD_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_EXEC_CMD_GET_SMS_RESP, 1,
+                                                        "SMS_RESP_TEST_ERR",
+                                                        CMD_PARSER_EXEC_CMD_RESP_ERR);
+  }
+
+  return status;
+}
+
+RV_t cmd_set_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+    RV_t status = RV_FAILURE;
+
+    return status;
+}
+
+RV_t cmd_get_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+    RV_t status = RV_FAILURE;
+
+    return status;
+}
+
+RV_t cmd_set_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+    RV_t status = RV_FAILURE;
+
+    return status;
+}
+
+RV_t cmd_get_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+    RV_t status = RV_FAILURE;
+
+    return status;
+}
+
+RV_t cmd_set_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+    RV_t status = RV_FAILURE;
+
+    return status;
+}
+
+RV_t cmd_get_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+    RV_t status = RV_FAILURE;
+
+    return status;
+}

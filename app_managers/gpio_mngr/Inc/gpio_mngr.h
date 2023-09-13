@@ -164,6 +164,7 @@ RV_t set_data_to_gpio_queue(gpio_handler_data_t gpio_data);
 
 RV_t init_gpio_mngr_setting_from_flash(void);
 
+RV_t gpio_mngr_get_gpio_settings(gpio_handler_data_t *gpio_data);
 RV_t gpio_mngr_init(void);
 RV_t gpio_mngr_deinit(void);
 

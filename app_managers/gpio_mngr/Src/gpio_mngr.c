@@ -688,3 +688,14 @@ static void gpio_mngr_task(void *arg)
     osDelay(GPIO_MNGR_TASK_DELAY);
   }
 }
+
+
+RV_t gpio_mngr_get_gpio_settings(gpio_handler_data_t *gpio_data)
+{
+  RV_t status = RV_FAILURE;
+
+  memcpy(gpio_data, &gpio_hndlr_data[gpio_data->io_pin], sizeof(gpio_handler_data_t));
+  status = RV_SUCCESS;
+
+  return status;
+}

@@ -598,6 +598,8 @@ static void can_1_init_with_speed(can_speed_settings_t speed_setting)
 
   CAN_FilterTypeDef hcan1_filter;
 
+  hcan1_filter.FilterIdHigh = 4;
+  hcan1_filter.FilterIdLow = 2;
   hcan1_filter.FilterMaskIdHigh = 0x0000;
   hcan1_filter.FilterMaskIdLow = 0x0000;
   hcan1_filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
@@ -654,6 +656,8 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
   /* USER CODE BEGIN CAN2_Init 2 */
   CAN_FilterTypeDef hcan2_filter;
 
+  hcan2_filter.FilterIdHigh = 4;
+  hcan2_filter.FilterIdLow = 2;
   hcan2_filter.FilterMaskIdHigh = 0x0000;
   hcan2_filter.FilterMaskIdLow = 0x0000;
   hcan2_filter.FilterFIFOAssignment = CAN_FILTER_FIFO1;
@@ -661,6 +665,7 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
   hcan2_filter.FilterMode = CAN_FILTERMODE_IDMASK;
   hcan2_filter.FilterScale = CAN_FILTERSCALE_32BIT;
   hcan2_filter.FilterActivation = CAN_FILTER_ENABLE;
+  hcan2_filter.SlaveStartFilterBank = 14; // TODO: must be retested this config
   //hcan2_filter.SlaveStartFilterBank = 14;
   
   if (HAL_CAN_ConfigFilter(&hcan2, &hcan2_filter) != HAL_OK) {

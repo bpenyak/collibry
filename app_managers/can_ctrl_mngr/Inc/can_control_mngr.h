@@ -58,6 +58,7 @@ extern "C" {
 
 #define CAN_CTRL_SLOT_SETTINGS_INIT  {            \
   .can_id = CAN_UNDEF,                            \
+  .dr_id = 0,                                     \
   .msg_id = 0,                                    \
   .start_bit = CAN_CTRL_MIN_DATA_BIT,             \
   .stop_bit = CAN_CTRL_MIN_DATA_BIT,              \
@@ -106,6 +107,7 @@ typedef struct
 typedef struct 
 {
   can_number_t   can_id;
+  uint32_t  dr_id;
   uint32_t  msg_id;
   uint8_t   start_bit;
   uint8_t   stop_bit;

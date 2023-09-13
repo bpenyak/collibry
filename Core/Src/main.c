@@ -45,6 +45,7 @@
 #include "sys_evt_mngr.h"
 #include "sdram_mngr.h"
 #include "print_server.h"
+#include "aws_data_mngr.h"
 
 /* USER CODE END Includes */
 
@@ -163,16 +164,10 @@ int main(void)
   }
 
   cli_mngr_init();
-
-  /* test set SIM code  */
-  uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
-  get_sim_code(sim_code);
-  DBG_LOG(MAIN_MODULE, "SIM code: %s",sim_code);
-  
   sys_evt_mngr_init();
-
   gpio_mngr_init();
-  /* end test */
+  aws_data_mngr_init();
+
   /* USER CODE END 2 */
 
   /* Init scheduler */
