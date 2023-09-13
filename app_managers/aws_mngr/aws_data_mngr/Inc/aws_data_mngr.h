@@ -32,7 +32,7 @@ extern "C" {
 
 //#define AWS_DATA_MNGR_LOG_ENABLE 1
 #define AWS_DATA_MNGR_TASK_NAME         "aws_data_mngr_tsk"
-#define AWS_DATA_MNGR_TASK_STACK_SIZE   1024 * 10
+#define AWS_DATA_MNGR_TASK_STACK_SIZE   1024 * 12
 #define AWS_DATA_MNGR_TASK_PRIORITY     osPriorityNormal
 #define AWS_DATA_MNGR_TASK_DELAY_MS     5
 #define AWS_DATA_MNGR_QUEUE_LENGHT      5
@@ -42,7 +42,7 @@ extern "C" {
 #define AWS_DATA_TX_QUEUE_MSG_TIMEOUT   100
 #define AWS_DATA_COMMAND_MAX_SIZE       100
 #define AWS_DATA_COMMAND_STORAGE_MAX_SIZE       256
-#define AWS_DATA_SUBCOMMAND_SIZE        40
+#define AWS_DATA_SUBCOMMAND_SIZE        100
 #define AWS_DATA_COMMAND_GET            "GET"
 #define AWS_DATA_COMMAND_SET            "SET"
 
@@ -93,6 +93,7 @@ typedef enum
   AWS_TELEMETRY_DATA = 0,
   AWS_COMMAND_TO_DEVICE,
   AWS_COMMAND_RESPONCE,
+  AWS_COMMAND_EXECUTION,
   AWS_DEVICE_SYS_STATUS,
   AWS_WEBSERVER_RESPONCE,
   AWS_DATA_MSG_TYPE_MAX_SIZE,
@@ -116,6 +117,10 @@ typedef enum
   AWS_CONFIG_ADC,
   AWS_CONFIG_TELEMETRY,
   AWS_CONFIG_RAPID_MODE,
+  AWS_SET_SMS_MSG,
+  AWS_SET_CAN_MSG,
+  AWS_SET_DBG_LOG,
+  AWS_SET_OTWC_MSG,
   AWS_CONFIG_MAX_SIZE,
 }aws_config_command_module_t;
 
@@ -125,12 +130,19 @@ typedef struct
   uint8_t subcommand_in_str[AWS_DATA_SUBCOMMAND_SIZE];
 }aws_config_subcommand_data_t;
 
+typedef struct 
+{
+  uint8_t sms_number_str[AWS_DATA_SUBCOMMAND_SIZE];
+  uint8_t sms_msg_str[AWS_DATA_COMMAND_MAX_SIZE];
+}aws_sms_msg_data_t;
+
 typedef struct aws_config_command
 {
   aws_data_config_command_type_t  command_type;
   aws_config_command_module_t     command_module;
     union
     {
+        aws_sms_msg_data_t    sms_data;
         can_settings_t        can_setting;
         can_slot_settings_t   can_slot_setting;
         drs_rapid_mode_t      rm_data;
@@ -154,6 +166,7 @@ typedef struct
 
 RV_t aws_data_mngr_init(void);
 RV_t aws_data_mngr_deinit(void);
+
 
 RV_t aws_data_set_to_queue(aws_data_mngr_t aws_data);
 RV_t aws_data_mngr_check_topic_name(uint8_t *data);

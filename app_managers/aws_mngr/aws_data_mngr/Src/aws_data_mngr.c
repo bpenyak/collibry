@@ -1,6 +1,7 @@
 #include "aws_data_mngr.h"
 #include "string.h"
-#include "aws_data_parser.h"
+#include "aws_conf_comm_parser.h"
+#include "aws_exec_comm_parser.h"
 #include "aws_mqtt_mngr.h"
 
 static void AwsDataMngrTaskHndlr(void *argument);
@@ -12,6 +13,7 @@ static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_str
 static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws_config_command_t *command_storage);
 static void init_subcommand_data_storage(void);
 static RV_t aws_response_data_to_cloud(uint8_t *responce_data);
+static RV_t aws_exec_command_hndlr(aws_data_mngr_t *aws_dat);
 
 /* Definitions for AwsDataTaskHandle */
 const osThreadAttr_t AwsDataTask_attributes = {
@@ -150,6 +152,14 @@ static void init_subcommand_data_storage(void)
   memcpy(subcommand_data_storage[AWS_CONFIG_TELEMETRY].subcommand_in_str, "TM", strlen("TM"));
   subcommand_data_storage[AWS_CONFIG_RAPID_MODE].command_module = AWS_CONFIG_RAPID_MODE;
   memcpy(subcommand_data_storage[AWS_CONFIG_RAPID_MODE].subcommand_in_str, "RM", strlen("RM"));
+  subcommand_data_storage[AWS_SET_SMS_MSG].command_module = AWS_SET_SMS_MSG;
+  memcpy(subcommand_data_storage[AWS_SET_SMS_MSG].subcommand_in_str, "SMS", strlen("SMS"));
+  subcommand_data_storage[AWS_SET_CAN_MSG].command_module = AWS_SET_CAN_MSG;
+  memcpy(subcommand_data_storage[AWS_SET_CAN_MSG].subcommand_in_str, "CANMS", strlen("CANMS"));
+  subcommand_data_storage[AWS_SET_DBG_LOG].command_module = AWS_SET_DBG_LOG;
+  memcpy(subcommand_data_storage[AWS_SET_DBG_LOG].subcommand_in_str, "LOG", strlen("LOG"));
+  subcommand_data_storage[AWS_SET_OTWC_MSG].command_module = AWS_SET_OTWC_MSG;
+  memcpy(subcommand_data_storage[AWS_SET_OTWC_MSG].subcommand_in_str, "OTWC", strlen("OTWC"));
 }
 
 static RV_t aws_data_get_from_queue(void *msg_ptr)
@@ -325,6 +335,30 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
       cmd_storage->data_set_cb = cmd_set_rapid_mode_cb;
     	cmd_storage->data_get_cb = cmd_get_rapid_mode_cb;
     break; 
+///// set command
+  case AWS_SET_SMS_MSG:
+      status = cmd_parse_set_sms_msg(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_sms_msg_cb;
+    	cmd_storage->data_get_cb = cmd_get_sms_msg_cb;
+    break; 
+
+  case AWS_SET_CAN_MSG:
+      status = cmd_parse_set_can_msg(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_can_msg_cb;
+    	cmd_storage->data_get_cb = cmd_get_can_msg_cb;
+    break; 
+
+  case AWS_SET_DBG_LOG:
+      status = cmd_parse_set_dbg_log(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_dbg_log_cb;
+    	cmd_storage->data_get_cb = cmd_get_dbg_log_cb;
+    break; 
+
+  case AWS_SET_OTWC_MSG:
+      status = cmd_parse_set_otwc_msg(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_otwc_msg_cb;
+    	cmd_storage->data_get_cb = cmd_get_otwc_msg_cb;
+    break; 
 
   default:
     break;
@@ -366,6 +400,40 @@ static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws
       if (NULL != strstr(command_string[i].command_data, subcommand_data_storage[j].subcommand_in_str))
       {
         command_storage[i].command_module = subcommand_data_storage[j].command_module;
+        status = parsing_command_arg(&command_string[i],&command_storage[i]);
+        if (RV_SUCCESS == status)
+        {
+          command_storage[i].is_init = true;
+        }
+        break;
+      }
+    } 
+  }
+  return status;
+}
+
+static RV_t aws_exec_command_parsing(aws_config_command_string_t *command_string, aws_config_command_t *command_storage)
+{
+  RV_t status = RV_FAILURE;
+  // clear command storage
+  for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
+  {
+    command_storage[i].command_type = AWS_COMMANG_MAX_TYPE_SIZE;
+    command_storage[i].command_module = AWS_CONFIG_MAX_SIZE;  
+    memset(&command_storage[i].command_data, 0, sizeof(command_storage[i].command_data));    
+    memset(&command_storage[i].command_in_str, 0, sizeof(command_storage[i].command_in_str));               
+    command_storage[i].is_init = false;                                
+  }
+
+  for (size_t i = 0; command_string[i].is_init == true; i++)
+  {
+    // definition command module
+    for (size_t j = 0; j < AWS_CONFIG_MAX_SIZE; j++)
+    {
+      if (NULL != strstr(command_string[i].command_data, subcommand_data_storage[j].subcommand_in_str))
+      {
+        command_storage[i].command_module = subcommand_data_storage[j].command_module;
+        command_storage[i].command_type = AWS_COMMAND_TYPE_SET;
         status = parsing_command_arg(&command_string[i],&command_storage[i]);
         if (RV_SUCCESS == status)
         {
@@ -483,6 +551,87 @@ static RV_t aws_command_from_device_hndlr(aws_data_mngr_t *aws_dat)
   return status;
 }
 
+static RV_t aws_exec_command_execution(aws_config_command_t *command_storage)
+{
+  RV_t status = RV_FAILURE;
+  uint8_t data_buff[100] = {0};
+  bool response_permission = false;
+
+  // clear get command buffer
+  memset(aws_get_command_data_buf, 0, sizeof(aws_get_command_data_buf));
+  // set response msg header 
+  snprintf(aws_get_command_data_buf, sizeof(aws_get_command_data_buf), AWS_DATA_COMMAND_GET_START_STR);
+  //fill bufer the data fro get command
+
+  /* handling SET command */
+  for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
+  {
+    if (true == command_storage[i].is_init)
+    {
+      if (AWS_COMMAND_TYPE_SET == command_storage[i].command_type)
+      {
+        response_permission = true; // if we have SET command - set responce permission
+        command_storage[i].data_set_cb( &command_storage[i], data_buff);
+        strcat(aws_get_command_data_buf, data_buff);
+        memset(data_buff, 0, sizeof(data_buff));  // cleare temp buffer
+      }
+    }
+  }
+
+  /* handling GET command after set command */
+  for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
+  {
+    if (true == command_storage[i].is_init)
+    {
+      if (AWS_COMMAND_TYPE_GET == command_storage[i].command_type)
+      {
+        response_permission = true; // if we have GET command - set responce permission
+        command_storage[i].data_get_cb( &command_storage[i], data_buff);
+        strcat(aws_get_command_data_buf, data_buff);
+        memset(data_buff, 0, sizeof(data_buff));  // cleare temp buffer
+      }
+    }
+  }
+
+  // set response msg tail
+  uint32_t address = strlen(aws_get_command_data_buf);
+  const uint8_t *end_string = AWS_DATA_COMMAND_GET_END_STR;
+  for (size_t i = 0; i < strlen(end_string); i++)
+  {
+    aws_get_command_data_buf[address] =  end_string[i];
+    address ++;
+  }
+  
+  
+  if (true == response_permission)
+  {
+    aws_response_data_to_cloud(aws_get_command_data_buf);
+  }
+  return status;
+}
+
+static RV_t aws_exec_command_hndlr(aws_data_mngr_t *aws_dat)
+{
+  RV_t status = RV_FAILURE;
+  status = aws_command_str_cut(aws_dat, command_data_string);
+
+  if (RV_SUCCESS == status)
+  {
+    aws_exec_command_parsing(command_data_string, command_data_storage);
+    aws_exec_command_execution(command_data_storage);
+    if (RV_SUCCESS == status)
+    {
+      //TODO: send ok to claud
+    }
+    else
+    {
+      //TODO: send error to claud
+    }    
+  }
+  
+  return status;
+}
+
 static RV_t aws_data_hndlr(aws_data_mngr_t *aws_data)
 {
   RV_t status = RV_FAILURE;
@@ -502,6 +651,10 @@ static RV_t aws_data_hndlr(aws_data_mngr_t *aws_data)
 
   case AWS_COMMAND_RESPONCE:
     aws_command_from_device_hndlr(aws_data);
+    break;  
+
+  case AWS_COMMAND_EXECUTION:
+    aws_exec_command_hndlr(aws_data);
     break;  
 
   case AWS_DEVICE_SYS_STATUS:

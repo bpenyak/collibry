@@ -51,6 +51,7 @@
     "stdint.h": "c",
     "aws_mqtt_mngr.h": "c",
     "aws_data_mngr.h": "c",
-    "aws_data_parser.h": "c"
+    "aws_data_parser.h": "c",
+    "aws_exec_comm_parser.h": "c"
   },
 }

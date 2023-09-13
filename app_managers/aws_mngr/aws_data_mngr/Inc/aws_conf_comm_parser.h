@@ -1,8 +1,8 @@
 /**
   ******************************************************************************
-  * @file    aws_data_parser.h
+  * @file    aws_conf_comm_parser.h
   * @brief   This file contains all the function prototypes for
-  *          the aws_data_parser.c file
+  *          the aws_conf_comm_parser.c file
   ******************************************************************************
   * @attention
   ******************************************************************************

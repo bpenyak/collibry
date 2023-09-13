@@ -1,4 +1,4 @@
-#include "aws_data_parser.h"
+#include "aws_conf_comm_parser.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -424,7 +424,7 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
 {
   //SET.TM=0,50;
   //GET.TM;
- RV_t status = RV_FAILURE;
+  RV_t status = RV_FAILURE;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
