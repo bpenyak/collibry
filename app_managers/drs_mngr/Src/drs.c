@@ -661,6 +661,7 @@ RV_t get_drs_collection_data(drs_telemetry_conf_t *collect_data)
   RV_t status = RV_FAILURE;
 
   memcpy(collect_data, &drs_collection_data, sizeof(drs_telemetry_conf_t));
+  status = RV_SUCCESS;
 
   return status;
 
