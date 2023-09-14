@@ -83,6 +83,20 @@
 
 #define MQTT_EXAMPLE_FILTER_TOPIC                CLIENT_IDENTIFIER "/example"
 
+/**
+ * @brief The common prefix for all OTA topics.
+ */
+#define OTA_TOPIC_PREFIX    "$aws/things/+/"
+
+/**
+ * @brief The string used for jobs topics.
+ */
+#define OTA_TOPIC_JOBS      "jobs"
+
+/**
+ * @brief The string used for streaming service topics.
+ */
+#define OTA_TOPIC_STREAM    "streams"
 
 /**
  * @brief Size of the network buffer for MQTT packets.
