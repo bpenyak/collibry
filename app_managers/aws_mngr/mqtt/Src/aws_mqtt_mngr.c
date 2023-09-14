@@ -237,7 +237,7 @@ static OtaInterfaces_t otaInterfaces;
 #define APP_VERSION_MINOR    9
 #define APP_VERSION_BUILD    1
 
-#define OTA_TASK_STACK_SIZE  (1024 * 1)
+#define OTA_TASK_STACK_SIZE  (1024 * 2)
 #define OTA_TASK_PRIORITY    (osPriority_t) osPriorityNormal
 #define OTA_TASK_NAME        "ota_task"
 
@@ -1298,9 +1298,9 @@ void mqtt_loop(void)
 
         	DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection is Success !");
 
-        	OtaMqttStatus_t mqtt_status = mqttSubscribe( MQTT_EXAMPLE_SUBSCRIBE_TOPIC, strlen(MQTT_EXAMPLE_SUBSCRIBE_TOPIC), 0);
+        	//OtaMqttStatus_t mqtt_status = mqttSubscribe( MQTT_EXAMPLE_SUBSCRIBE_TOPIC, strlen(MQTT_EXAMPLE_SUBSCRIBE_TOPIC), 0);
 
-        	DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
+        	//DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
 
         }
         else
