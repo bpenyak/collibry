@@ -151,7 +151,7 @@ static void init_subcommand_data_storage(void)
   subcommand_data_storage[AWS_CONFIG_DEVICE_ID].command_module = AWS_CONFIG_DEVICE_ID;
   memcpy(subcommand_data_storage[AWS_CONFIG_DEVICE_ID].subcommand_in_str, "DID", strlen("DID"));
   subcommand_data_storage[AWS_CONFIG_CAN_BITRATE].command_module = AWS_CONFIG_CAN_BITRATE;
-  memcpy(subcommand_data_storage[AWS_CONFIG_CAN_BITRATE].subcommand_in_str, "CAN", strlen("CAN"));
+  memcpy(subcommand_data_storage[AWS_CONFIG_CAN_BITRATE].subcommand_in_str, "SET.CAN", strlen("SET.CAN"));
   subcommand_data_storage[AWS_CONFIG_GPS_FREQ].command_module = AWS_CONFIG_GPS_FREQ;
   memcpy(subcommand_data_storage[AWS_CONFIG_GPS_FREQ].subcommand_in_str, "GPS", strlen("GPS"));
   subcommand_data_storage[AWS_CONFIG_GPI].command_module = AWS_CONFIG_GPI;
@@ -167,7 +167,7 @@ static void init_subcommand_data_storage(void)
   subcommand_data_storage[AWS_SET_SMS_MSG].command_module = AWS_SET_SMS_MSG;
   memcpy(subcommand_data_storage[AWS_SET_SMS_MSG].subcommand_in_str, "SMS", strlen("SMS"));
   subcommand_data_storage[AWS_SET_CAN_MSG].command_module = AWS_SET_CAN_MSG;
-  memcpy(subcommand_data_storage[AWS_SET_CAN_MSG].subcommand_in_str, "CANMS", strlen("CANMS"));
+  memcpy(subcommand_data_storage[AWS_SET_CAN_MSG].subcommand_in_str, "SEND.CAN", strlen("SEND.CAN"));
   subcommand_data_storage[AWS_SET_DBG_LOG].command_module = AWS_SET_DBG_LOG;
   memcpy(subcommand_data_storage[AWS_SET_DBG_LOG].subcommand_in_str, "LOG", strlen("LOG"));
   subcommand_data_storage[AWS_SET_OTWC_MSG].command_module = AWS_SET_OTWC_MSG;

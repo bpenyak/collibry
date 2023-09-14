@@ -55,7 +55,91 @@ RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_conf
 
 RV_t cmd_parse_set_can_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
+  //SEND.CAN1=630,5,AA,BB,11,22,33;
+  can_data_t  request_data;
+  RV_t status = RV_FAILURE;
+  uint64_t end_pos = 0;
+  uint64_t start_pos = 0;
 
+  uint8_t data_str[AWS_DATA_COMMAND_MAX_SIZE] = {0};
+  uint8_t data_idx = 0;
+  uint8_t i = 0;
+
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+      //TODO:
+      status = RV_SUCCESS;
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_SET_CAN_MSG));
+      data_idx += strlen(aws_get_subcommand_str(AWS_SET_CAN_MSG));
+      //find start argument position
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
+      {
+        data_str[i] = command_string->command_data[data_idx];
+        i++;
+      }
+      //set CAN number 
+      cmd_storage->command_data.can_exec_data.can_id = (can_number_t)atoi(data_str); 
+      data_idx++;
+
+      //set CAN msg ID 
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.can_exec_data.msg_id = (uint32_t)strtol(data_str, NULL, 16);
+      data_idx++;
+      //set data payload
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      cmd_storage->command_data.can_exec_data.msg_len = atoi(data_str); 
+      data_idx++;
+
+      //set msg data
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      //parsing CAN payload
+      i = 0;
+      uint8_t payload_position = 0;
+      uint8_t data_buf[3] = {0};
+      for (size_t j = 0; (j < strlen(data_str) + 1) && (payload_position < CAN_MAX_DATA_LEN); j++)
+      {
+        if ((data_str[j] != AWS_DATA_MSG_ARG_DELIMITER)
+            && (data_str[j] != AWS_DATA_MSG_ARG_END))
+        {
+          data_buf[i++] = data_str[j];
+        }
+        else
+        {
+          cmd_storage->command_data.can_exec_data.msg_data[payload_position] = (uint32_t)strtol(data_buf, NULL, 16);
+          payload_position++;
+          i = 0;
+          memset(data_buf, 0, sizeof(data_buf));
+        }
+        
+      }
+      
+
+      status = RV_SUCCESS;
+      break;
+
+    default:
+      break;
+  }
+  return status;
 }
 
 RV_t cmd_parse_set_dbg_log(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
@@ -106,6 +190,8 @@ RV_t cmd_parse_set_otwc_msg(aws_config_command_string_t *command_string, aws_con
     return status;
 }
 
+
+
 RV_t cmd_set_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
     RV_t status = RV_FAILURE;
@@ -148,16 +234,41 @@ RV_t cmd_get_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 
 RV_t cmd_set_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
-    RV_t status = RV_FAILURE;
+  RV_t status = RV_FAILURE;
 
-    return status;
+  status = can_data_xmtr_send(cmd_storage->command_data.can_exec_data);
+
+  strcat(responce, cmd_storage->command_in_str);
+  if (RV_SUCCESS == status)
+  {
+    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_OK);
+  }
+  else
+  {
+    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_ERR);
+  }
+  return status;
 }
 
 RV_t cmd_get_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
-    RV_t status = RV_FAILURE;
+  RV_t status = RV_FAILURE;
 
-    return status;
+  //TODO: can get msg
+  status = RV_SUCCESS;
+ 
+  if (RV_SUCCESS == status)
+  {
+    sprintf(responce, CMD_PARSER_EXEC_CMD_CAN_LOG_RESP, cmd_storage->command_data.can_exec_data.can_id,
+                                                        CMD_PARSER_EXEC_CMD_RESP_OK);
+  }
+  else
+  {
+    sprintf(responce, CMD_PARSER_EXEC_CMD_CAN_LOG_RESP, cmd_storage->command_data.can_exec_data.can_id,
+                                                        CMD_PARSER_EXEC_CMD_RESP_ERR);
+  }
+
+  return status;
 }
 
 RV_t cmd_set_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce)

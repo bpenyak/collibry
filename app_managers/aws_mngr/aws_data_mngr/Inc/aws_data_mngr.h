@@ -148,6 +148,7 @@ typedef struct aws_config_command
         drs_rapid_mode_t      rm_data;
         gpio_data_t           gpio;
         drs_telemetry_conf_t  telemetry_conf;
+        can_data_t            can_exec_data;
         uint8_t               device_id[10];
         uint32_t              gps_freq;
         uint8_t               dbg_log_status;
