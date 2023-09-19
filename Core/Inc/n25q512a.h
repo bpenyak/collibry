@@ -70,10 +70,14 @@
 /** 
   * @brief  N25Q512A Configuration  
   */  
+
+
+
 #define N25Q512A_FLASH_SIZE                  0x4000000 /* 512 MBits => 64MBytes */
 #define N25Q512A_SECTOR_SIZE                 0x10000   /* 1024 sectors of 64KBytes */
 #define N25Q512A_SUBSECTOR_SIZE              0x1000    /* 16384 subsectors of 4kBytes */
 #define N25Q512A_PAGE_SIZE                   0x100     /* 262144 pages of 256 bytes */
+#define N25Q512A_SECTOR_COUNT                16384   
 
 #define N25Q512A_DUMMY_CYCLES_READ           8
 #define N25Q512A_DUMMY_CYCLES_READ_QUAD      10
@@ -84,6 +88,36 @@
 #define N25Q512A_SECTOR_ERASE_MAX_TIME       3000
 #define N25Q512A_SUBSECTOR_ERASE_MAX_TIME    800
 
+
+
+////////////////////////////////////////////////////
+
+// #define FLASHSPI_PAGE_SIZE              N25Q512A_PAGE_SIZE
+// #define FLASHSPI_SECTOR_SIZE            N25Q512A_SUBSECTOR_SIZE
+// #define FLASHSPI_SECTOR_COUNT           16284
+// #define FLASHSPI_PAGE_COUNT             ((FLASHSPI_SECTOR_COUNT * FLASHSPI_SECTOR_SIZE) / FLASHSPI_PAGE_SIZE)
+// #define FLASHSPI_BLOCK_SIZE             (FLASHSPI_SECTOR_SIZE * 16U)
+// #define FLASHSPI_CAPACITY_KILOBYTES     ((FLASHSPI_SECTOR_COUNT * FLASHSPI_SECTOR_SIZE) / 1024U)
+// #define FLASHSPI_END_ADDRESS            ((FLASHSPI_SECTOR_COUNT * FLASHSPI_SECTOR_SIZE) - 1U)
+
+
+// #define MDS_FS_READ_SIZE                    (64U)
+// #define MDS_FS_WRITE_SIZE                   (64U)
+// #define MDS_FS_BLOCK_SIZE                   (FLASHSPI_SECTOR_SIZE)       // Should be aligned to minimum erasable unit
+// #define MDS_FS_BLOCK_COUNT                  (FLASHSPI_SECTOR_COUNT - MDS_FS_BLOCK_OFFSET)      // Number of blocks dedicated for FS
+// #define MDS_FS_CACHE_SIZE                   (64U)
+// #define MDS_FS_LOOKAHEAD_SIZE               (64U)
+// #define MDS_FS_BLOCK_CYCLES                 (1000U)
+
+// #define MDS_FS_BASE_ADDR                    (0x0001000UL)   // 1 sector reserved for backup
+// #define MDS_CFG_BACKUP_ADDR                 (0x0000000UL)   // The beginning of the flash
+
+
+// #define MDS_FS_BLOCK_OFFSET                 (MDS_FS_BASE_ADDR / FLASHSPI_SECTOR_SIZE)
+
+// #define MDS_CFG_BKUP_ADDR                   (0x00000000UL)
+// #define MDS_CFG_BKUP_BLOCK_OFFSET           (MDS_CFG_BKUP_ADDR / FLASHSPI_SECTOR_SIZE)
+//////////////////////////////////////////////////////
 /** 
   * @brief  N25Q512A Commands  
   */  

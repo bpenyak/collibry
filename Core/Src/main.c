@@ -45,13 +45,17 @@
 #include "sys_evt_mngr.h"
 #include "sdram_mngr.h"
 #include "print_server.h"
+#include "lfs_mngr.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
 
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-__attribute__((section("sdram_block"))) unsigned char myMemoryTest_1[1048576];
+#define MAIN_MODULE     "MAIN"
 
+__attribute__((section("sdram_block"))) unsigned char myMemoryTest_1[1048576];
 __attribute__((section("sdram_block"))) unsigned char myMemoryTest_2[1048576];
 
 /* USER CODE END PTD */
@@ -59,7 +63,7 @@ __attribute__((section("sdram_block"))) unsigned char myMemoryTest_2[1048576];
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-#define MAIN_MODULE     "MAIN"
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -163,16 +167,11 @@ int main(void)
   }
 
   cli_mngr_init();
-
-  /* test set SIM code  */
-  uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
-  get_sim_code(sim_code);
-  DBG_LOG(MAIN_MODULE, "SIM code: %s",sim_code);
-  
   sys_evt_mngr_init();
-
   gpio_mngr_init();
-  /* end test */
+
+  lfs_init();
+
   /* USER CODE END 2 */
 
   /* Init scheduler */

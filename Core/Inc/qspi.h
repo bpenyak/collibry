@@ -37,6 +37,9 @@
 #include "stm32f7xx_hal.h"
 #include "n25q512a.h"
 #include "main.h"
+#include "lfs.h"
+#include "logs.h"
+#include "flash_common.h"
 
 /** @addtogroup STM32F769I_EVAL_QSPI
   * @{
@@ -48,6 +51,8 @@
   * @{
   */
 /* QSPI Error codes */
+#define OPI_START_ADDRESS  ( FLASH_RESERVED_SUBSECTOR_CNT * N25Q512A_SUBSECTOR_SIZE )
+
 #define QSPI_OK            ((uint8_t)0x00)
 #define QSPI_ERROR         ((uint8_t)0x01)
 #define QSPI_BUSY          ((uint8_t)0x02)
@@ -127,6 +132,14 @@ uint8_t QSPI_EnableMemoryMappedMode(void);
    need to be changed for specific application needs */
 void BSP_QSPI_MspInit(QSPI_HandleTypeDef *hqspi, void *Params);
 void BSP_QSPI_MspDeInit(QSPI_HandleTypeDef *hqspi, void *Params);
+
+int lfs_port_read( const struct lfs_config * c, lfs_block_t block, lfs_off_t off, void * pvBuffer, lfs_size_t size );
+
+int lfs_port_prog( const struct lfs_config * c, lfs_block_t block, lfs_off_t off, const void * buffer,lfs_size_t size );
+
+int lfs_port_erase( const struct lfs_config * pxCfg, lfs_block_t block );
+                      
+int lfs_port_sync( const struct lfs_config * c );
 
 /**
   * @}

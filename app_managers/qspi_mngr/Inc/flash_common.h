@@ -10,6 +10,8 @@
 
 #include "n25q512a.h"
 
+#define FLASH_RESERVED_SUBSECTOR_CNT  50  // reserved 50 subsectors of 4kB for device settings
+
 #define FLASH_NEXT_BLOCK_ADDR         N25Q512A_SUBSECTOR_SIZE
 #define FLASH_SYS_SETTING_START_ADDR  0
 

@@ -95,6 +95,8 @@ static uint8_t QSPI_DummyCyclesCfg       (QSPI_HandleTypeDef *hqspi);
 static uint8_t QSPI_WriteEnable          (QSPI_HandleTypeDef *hqspi);
 static uint8_t QSPI_AutoPollingMemReady(QSPI_HandleTypeDef *hqspi, uint32_t Timeout);
 
+#define QSPI_MODULE     "QSPI_MEM"
+
 /**
   * @}
   */
@@ -223,6 +225,33 @@ uint8_t QSPI_Read(uint8_t* pData, uint32_t ReadAddr, uint32_t Size)
   return QSPI_OK;
 }
 
+
+int lfs_port_read( const struct lfs_config * c,
+                          lfs_block_t block,
+                          lfs_off_t off,
+                          void * pvBuffer,
+                          lfs_size_t size )
+{
+  
+    assert_param( c != NULL );
+    assert_param( block < c->block_count );
+    assert_param( pvBuffer != NULL );
+    assert_param( size > 0 );
+
+    int32_t lReturnValue = 0;
+
+    uint32_t ulReadAddr = OPI_START_ADDRESS + ( block * c->block_size ) + off;
+
+    if(QSPI_OK != QSPI_Read( pvBuffer, ulReadAddr, size))
+    {
+        lReturnValue = -1;
+    }
+
+    DBG_LOG(QSPI_MODULE, "Reading address 0x%010lX, size: %lu, rv: %ld", ulReadAddr, size, lReturnValue );
+
+    return lReturnValue;
+}
+
 /**
   * @brief  Writes an amount of data to the QSPI memory.
   * @param  pData: Pointer to data to be written
@@ -299,6 +328,24 @@ uint8_t QSPI_Write(uint8_t* pData, uint32_t WriteAddr, uint32_t Size)
   return QSPI_OK;
 }
 
+int lfs_port_prog( const struct lfs_config * c,
+                          lfs_block_t block,
+                          lfs_off_t off,
+                          const void * buffer,
+                          lfs_size_t size )
+{
+    HAL_StatusTypeDef xHAL_Status = HAL_OK;
+    uint32_t n_rows = size / c->prog_size;
+    uint32_t dest_address = 0;
+    uint32_t src_address = 0;
+    uint32_t block_base_addr = OPI_START_ADDRESS + off * c->block_size;
+
+    uint32_t ulStartAddr = OPI_START_ADDRESS + ( block * c->block_size ) + off;
+    QSPI_Write(buffer, ulStartAddr, size);
+
+    return 0;
+}
+
 /**
   * @brief  Erases the specified block of the QSPI memory.
   * @param  BlockAddress: Block address to erase
@@ -342,6 +389,33 @@ uint8_t QSPI_Erase_Block(uint32_t BlockAddress)
   return QSPI_OK;
 }
 
+
+int lfs_port_erase( const struct lfs_config * pxCfg,
+                           lfs_block_t block )
+{
+    assert_param( pxCfg != NULL );
+    assert_param( block < pxCfg->block_count );
+
+    int32_t lReturnValue = 0;
+    /* Determine the 4-byte erase address */
+    uint32_t ulEraseAddr = OPI_START_ADDRESS + ( block * pxCfg->block_size );
+
+    DBG_LOG(QSPI_MODULE, "Starting erase operation addr: 0x%010lX ", ulEraseAddr );
+
+    if(QSPI_OK != QSPI_Erase_Block(ulEraseAddr))
+    {
+        lReturnValue = -1;
+    }
+
+    DBG_LOG(QSPI_MODULE, "Erase operation completed. Address: 0x%010lX Return Value: %ld", ulEraseAddr, lReturnValue );
+
+    return lReturnValue;
+}
+
+int lfs_port_sync( const struct lfs_config * c )
+{
+    return 0;
+}
 /**
   * @brief  Erases the entire QSPI memory.
   * @retval QSPI memory status
