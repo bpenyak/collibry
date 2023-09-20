@@ -1,0 +1,55 @@
+name: Manual Build STM32CubeIDE Project
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: App Version (Debug/Release)
+        default: 'Debug'
+        required: true
+        type: choice
+        options:
+          - Debug
+          - Release
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Build project
+      # Use CubeIDE 1.12.1
+      uses: xanderhendriks/action-build-stm32cubeide@v9.0
+      with:
+        project-path: '.'
+        project-target: 'colibri_tm/${{ github.event.inputs.version }}'
+
+    - name: Extract version from device_cfg.h
+      # Extract version from device_cfg.h and write it to $GITHUB_OUTPUT
+      id: extract_version
+      run: |
+        version_major=$(awk '/TM_FW_VERSION_MAJOR/ {print $3}' Core/Inc/device_cfg.h)
+        version_minor=$(awk '/TM_FW_VERSION_MINOR/ {print $3}' Core/Inc/device_cfg.h)
+        version_build=$(awk '/TM_FW_VERSION_BUILD/ {print $3}' Core/Inc/device_cfg.h)
+        echo "version=$version_major.$version_minor.$version_build" >> $GITHUB_OUTPUT
+
+    - name: Upload artifact
+      # Upload the binary as an artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: colibri_tm-${{ github.event.inputs.version }}-${{ steps.extract_version.outputs.version }}.hex
+        path: ./${{ github.event.inputs.version }}/colibri_tm.hex
+
+    - name: Slack Notification
+      uses: rtCamp/action-slack-notify@v2
+      env:
+        SLACK_CHANNEL: pro_colibri_telemetry-module
+        SLACK_COLOR: ${{ job.status }} # or a specific color like 'good' or '#ff00ff'
+        SLACK_ICON: https://github.com/actions.png?size=48
+        SLACK_MESSAGE: 'Job completed with status: ${{ job.status }}'
+        SLACK_TITLE: Message
+        SLACK_USERNAME: CI/CD
+        SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
