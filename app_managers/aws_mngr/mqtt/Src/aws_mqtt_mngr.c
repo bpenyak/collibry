@@ -476,8 +476,7 @@ OtaEventData_t * otaEventBufferGet( void )
     }
     else
     {
-        LogError( ( "Failed to get buffer semaphore: "
-                    ",errno=%s",
+        LogError( ( "Failed to get buffer semaphore: " ",errno=%s",
                     strerror( errno ) ) );
     }
 

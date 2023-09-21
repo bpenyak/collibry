@@ -37,9 +37,8 @@
 #include "ota.h"
 #include "ota_pal.h"
 #include "stm32f7xx.h"
-//#include "stm32f7xx_hal_flash.h"
+#include "stm32f7xx_hal_flash.h"
 #include "lfs.h"
-//#include "fs/lfs_port.h"
 
 #include "mbedtls/pk.h"
 #include "mbedtls/md.h"
@@ -48,9 +47,8 @@
 
 //#include "PkiObject.h"
 
-#define PAL_MODULE       "OPAL"
 
-// #define FLASH_START_INACTIVE_BANK    ( ( uint32_t ) ( FLASH_BASE + FLASH_BANK_SIZE ) )
+#define PAL_MODULE       "OPAL"
 
 #define NUM_QUAD_WORDS( length )         ( length >> 4UL )
 
@@ -719,12 +717,12 @@ static BaseType_t xCalculateImageHash( const unsigned char * pucImageAddress,
 
     if( pxMdInfo == NULL )
     {
-        LogError( "Failed to initialize mbedtls md_info object." );
+        DBG_LOG( PAL_MODULE, "Failed to initialize mbedtls md_info object." );
         xResult = pdFALSE;
     }
     else if( mbedtls_md_get_size( pxMdInfo ) > uxHashBufferLength )
     {
-        LogError( "Hash buffer is too small." );
+        DBG_LOG( PAL_MODULE,"Hash buffer is too small." );
         xResult = pdFALSE;
     }
     else
@@ -761,44 +759,44 @@ static OtaPalStatus_t prvValidateSignature( const char * pcPubKeyLabel,
 {
     OtaPalStatus_t uxStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
 
-//    PkiObject_t xOtaSigningPubKey;
-//    mbedtls_pk_context xPubKeyCtx;
-//
-//    configASSERT( pcPubKeyLabel != NULL );
-//    configASSERT( pucImageHash != NULL );
-//    configASSERT( uxHashLength > 0 );
-//
-//    if( ( pucSignature == NULL ) || ( uxSignatureLength <= 0 ) )
-//    {
-//        uxStatus = OTA_PAL_COMBINE_ERR( OtaPalBadSignerCert, 0 );
-//        return uxStatus;
-//    }
-//
-//    mbedtls_pk_init( &xPubKeyCtx );
-//
-//    xOtaSigningPubKey = xPkiObjectFromLabel( pcPubKeyLabel );
-//
-//    if( xPkiReadPublicKey( &xPubKeyCtx, &xOtaSigningPubKey ) != PKI_SUCCESS )
-//    {
-//        LogError( "Failed to load OTA Signing public key." );
-//        uxStatus = OTA_PAL_COMBINE_ERR( OtaPalBadSignerCert, 0 );
-//    }
-//
-//    /* Verify the provided signature against the image hash */
-//    if( OTA_PAL_MAIN_ERR( uxStatus ) == OtaPalSuccess )
-//    {
-//        int lRslt = mbedtls_pk_verify( &xPubKeyCtx, MBEDTLS_MD_SHA256,
-//                                       pucImageHash, uxHashLength,
-//                                       pucSignature, uxSignatureLength );
-//
-//        if( lRslt != 0 )
-//        {
-//            MBEDTLS_MSG_IF_ERROR( lRslt, "OTA Image signature verification failed." );
-//            uxStatus = OTA_PAL_COMBINE_ERR( OtaPalSignatureCheckFailed, lRslt );
-//        }
-//    }
-//
-//    mbedtls_pk_free( &xPubKeyCtx );
+  //  PkiObject_t xOtaSigningPubKey;
+  //  mbedtls_pk_context xPubKeyCtx;
+
+  //  configASSERT( pcPubKeyLabel != NULL );
+  //  configASSERT( pucImageHash != NULL );
+  //  configASSERT( uxHashLength > 0 );
+
+  //  if( ( pucSignature == NULL ) || ( uxSignatureLength <= 0 ) )
+  //  {
+  //      uxStatus = OTA_PAL_COMBINE_ERR( OtaPalBadSignerCert, 0 );
+  //      return uxStatus;
+  //  }
+
+  //  mbedtls_pk_init( &xPubKeyCtx );
+
+  //  xOtaSigningPubKey = xPkiObjectFromLabel( pcPubKeyLabel );
+
+  //  if( xPkiReadPublicKey( &xPubKeyCtx, &xOtaSigningPubKey ) != PKI_SUCCESS )
+  //  {
+  //      DBG_LOG( PAL_MODULE,"Failed to load OTA Signing public key." );
+  //      uxStatus = OTA_PAL_COMBINE_ERR( OtaPalBadSignerCert, 0 );
+  //  }
+
+  //  /* Verify the provided signature against the image hash */
+  //  if( OTA_PAL_MAIN_ERR( uxStatus ) == OtaPalSuccess )
+  //  {
+  //      int lRslt = mbedtls_pk_verify( &xPubKeyCtx, MBEDTLS_MD_SHA256,
+  //                                     pucImageHash, uxHashLength,
+  //                                     pucSignature, uxSignatureLength );
+
+  //      if( lRslt != 0 )
+  //      {
+  //          MBEDTLS_MSG_IF_ERROR( lRslt, "OTA Image signature verification failed." );
+  //          uxStatus = OTA_PAL_COMBINE_ERR( OtaPalSignatureCheckFailed, lRslt );
+  //      }
+  //  }
+
+  //  mbedtls_pk_free( &xPubKeyCtx );
 
     return uxStatus;
 }
@@ -832,7 +830,7 @@ OtaPalStatus_t otaPal_CreateFileForRx( OtaFileContext_t * const pxFileContext )
    else if( ( pxContext == NULL ) ||
             ( pxContext->xPalState != OTA_PAL_READY ) )
    {
-       LogError( "OTA PAL context is NULL or not in the OTA_PAL_READY state." );
+       DBG_LOG( PAL_MODULE, "OTA PAL context is NULL or not in the OTA_PAL_READY state." );
        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalRxFileCreateFailed, 0 );
    }
    else

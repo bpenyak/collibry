@@ -50,6 +50,7 @@
     "mem_helper.h": "c",
     "stdint.h": "c",
     "aws_mqtt_mngr.h": "c",
-    "platform.h": "c"
+    "platform.h": "c",
+    "pkiobject.h": "c"
   },
 }
