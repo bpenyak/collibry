@@ -15,7 +15,7 @@ lfs_t * pxGetDefaultFsCtx( void )
 {
     while( pxLfsCtx == NULL )
     {
-        LogDebug( "Waiting for FS Initialization." );
+        DBG_LOG(LFS_MODULE, "Waiting for FS Initialization.");
         /* Wait for FS to be initialized */
         vTaskDelay( 1000 );
         /*TODO block on an event group bit instead */
@@ -43,15 +43,13 @@ static int lfs_rp2040_unlock(const struct lfs_config *c)
   }
   return status;
 }
-
 struct LfsPortCtx
 {
     SemaphoreHandle_t xMutex;
     TickType_t xBlockTime;
 };
 
-static void vPopulateConfig( struct lfs_config * pxCfg,
-                             struct LfsPortCtx * pxCtx )
+static void vPopulateConfig( struct lfs_config * pxCfg, struct LfsPortCtx * pxCtx )
 {
     /* Read size is one word */
     pxCfg->read_size = N25Q512A_PAGE_SIZE;

@@ -1917,6 +1917,6 @@ static int start_ota(void)
 //    }
 
 //    return returnStatus;
-	return 1;
+	return EXIT_SUCCESS;
 }
 

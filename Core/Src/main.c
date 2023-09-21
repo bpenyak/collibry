@@ -170,7 +170,23 @@ int main(void)
   sys_evt_mngr_init();
   gpio_mngr_init();
 
-  lfs_init();
+  int lfs_mount_stat = lfs_init();
+  if( lfs_mount_stat == LFS_ERR_OK )
+  {
+    /*
+     * FIXME: Need to debug  the cause of internal flash status register error here.
+     * Clearing the flash status register as a workaround.
+     */
+    FLASH_WaitForLastOperation( 1000 );
+
+    DBG_LOG(MAIN_MODULE, "File System mounted." );
+
+    otaPal_EarlyInit();
+  }
+  else
+  {
+    DBG_LOG(MAIN_MODULE, "Failed to mount filesystem." );
+  }
 
   /* USER CODE END 2 */
 

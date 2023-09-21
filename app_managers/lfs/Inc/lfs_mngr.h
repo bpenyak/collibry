@@ -31,6 +31,7 @@ extern "C" {
 
 
 int lfs_init(void);
+lfs_t * pxGetDefaultFsCtx(void);
 
 #ifdef __cplusplus
 }

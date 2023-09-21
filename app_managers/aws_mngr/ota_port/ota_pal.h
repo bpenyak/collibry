@@ -33,6 +33,22 @@
 
 #include "ota.h"
 
+#define FLASH_SIZE_DEFAULT                  0x200000U               /*!< Flash memory default size */
+
+#define FLASH_SIZE                    ((((*((uint16_t *)FLASHSIZE_BASE)) == 0xFFFFU)) ? FLASH_SIZE_DEFAULT : \
+                                      ((((*((uint16_t *)FLASHSIZE_BASE)) == 0x0000U)) ? FLASH_SIZE_DEFAULT : \
+                                      (((uint32_t)(*((uint16_t *)FLASHSIZE_BASE)) & (0xFFFFU)) << 10U)))
+
+#define FLASH_BANK_SIZE               (FLASH_SIZE >> 1U)
+
+#define FLASH_START_INACTIVE_BANK     ( ( uint32_t ) ( FLASH_BASE + FLASH_BANK_SIZE ) )
+
+#define FLASH_PAGE_NB                 (FLASH_BANK_SIZE / PAGESIZE)
+
+#define FLASH_SIZE_IN_K_ADDRESS       0x1FFFF7E0 
+
+#define FLASH_PAGE_SIZE               (((*(uint16_t*)FLASH_SIZE_IN_K_ADDRESS) > 128) ? 2048 : 1024)
+
 /**
  * @brief Abort an OTA transfer.
  *
@@ -225,5 +241,6 @@ OtaPalImageState_t otaPal_GetPlatformImageState( OtaFileContext_t * const pFileC
  *         error codes and your specific PAL implementation for the sub error code.
  */
 OtaPalStatus_t otaPal_ResetDevice( OtaFileContext_t * const pFileContext );
+void set_dual_mode(void);
 
 #endif /* ifndef OTA_PAL_H_ */
