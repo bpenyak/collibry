@@ -5,7 +5,7 @@
 #define TM_FW_VERSION_BUILD             3
 
 #if 1
-#define TM_DEVICE_NAME					"device_test_1"
+#define TM_DEVICE_NAME					"device_ota_test"
 #else
 #error "Device name should be set according to AWS configuration"
 #define TM_DEVICE_NAME         ""

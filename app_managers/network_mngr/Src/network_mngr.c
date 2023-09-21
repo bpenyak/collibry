@@ -148,7 +148,7 @@ static void network_task(void *param)
                     {
                       start_time = 0;
 
-                      test_periodic_send_data();
+                      //test_periodic_send_data();
                     }
 
                     osDelay(REQUEST_POST_DELAY);

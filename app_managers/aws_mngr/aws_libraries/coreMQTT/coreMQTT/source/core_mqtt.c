@@ -1123,7 +1123,7 @@ static MQTTStatus_t discardStoredPacket( MQTTContext_t * pContext,
         if( bytesReceived != ( int32_t ) bytesToReceive )
         {
             LogError( ( "Receive error while discarding packet."
-                        "ReceivedBytes=%ld, ExpectedBytes=%lu.",
+                        "ReceivedBytes=%d, ExpectedBytes=%d.",
                         ( long int ) bytesReceived,
                         ( unsigned long ) bytesToReceive ) );
             receiveError = true;
@@ -1136,7 +1136,7 @@ static MQTTStatus_t discardStoredPacket( MQTTContext_t * pContext,
 
     if( totalBytesReceived == remainingLength )
     {
-        LogError( ( "Dumped packet. DumpedBytes=%lu.",
+        LogError( ( "Dumped packet. DumpedBytes=%d.",
                     ( unsigned long ) totalBytesReceived ) );
         /* Packet dumped, so no data is available. */
         status = MQTTNoDataAvailable;

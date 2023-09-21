@@ -41,8 +41,12 @@
 #ifdef __cplusplus
     extern "C" {
 #endif
-    #include "print_logs.h"
-    #include <stdio.h>
+#include <stdio.h>
+#include "print_logs.h"
+#include "logs.h"
+
+#define   CORE_MQTT "CMQT"
+
 /* *INDENT-ON* */
 
 /**
@@ -62,7 +66,7 @@
  * to the macro in the MQTT library on compilation.
  */
 #ifndef LogError
-    #define LogError( msg , ... )  //printf(msg , ##__VA_ARGS__)
+    #define LogError( message )  DBG_ERR(CORE_MQTT, "%s\n", message)//printf(msg , ##__VA_ARGS__)
 #endif
 
 /**
@@ -82,7 +86,7 @@
  * to the macro in the MQTT library on compilation.
  */
 #ifndef LogWarn
-    #define LogWarn( msg , ... )  //printf(msg , ##__VA_ARGS__)
+    #define LogWarn( message )  DBG_WRN(CORE_MQTT, "%s\n", message)//printf(msg , ##__VA_ARGS__)
 #endif
 
 /**
@@ -102,7 +106,7 @@
  * to the macro in the MQTT library on compilation.
  */
 #ifndef LogInfo
-    #define LogInfo( msg , ... )  //printf(msg , ##__VA_ARGS__)
+    #define LogInfo( message )  DBG_LOG(CORE_MQTT, "%s\n", message)//printf(msg , ##__VA_ARGS__)
 #endif
 
 /**

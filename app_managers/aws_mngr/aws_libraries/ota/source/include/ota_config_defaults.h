@@ -43,6 +43,12 @@
 #endif
 /* *INDENT-ON* */
 
+#include <stdio.h>
+#include "print_logs.h"
+#include "logs.h"
+
+#define   AWS_OTA "_OTA"
+
 /* The macro definition for OTA_DO_NOT_USE_CUSTOM_CONFIG is for Doxygen
  * documentation only. */
 
@@ -322,7 +328,7 @@
  * for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogError
-    #define LogError( message )
+    #define LogError( message ) DBG_ERR(AWS_OTA, "%s\n", message)//printf("%s\n", message)
 #endif
 
 /**
@@ -343,7 +349,7 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogWarn
-    #define LogWarn( message )
+    #define LogWarn( message ) DBG_WRN(AWS_OTA, "%s\n", message)//printf("%s\n", message)
 #endif
 
 /**
@@ -364,7 +370,7 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogInfo
-    #define LogInfo( message )
+    #define LogInfo( message ) DBG_LOG(AWS_OTA, "%s\n", message)//printf("%s\n", message)
 #endif
 
 /**
@@ -385,7 +391,7 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogDebug
-    #define LogDebug( message )
+    #define LogDebug( message ) //printf("%s\n", message)
 #endif
 
 /* *INDENT-OFF* */

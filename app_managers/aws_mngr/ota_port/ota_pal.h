@@ -226,4 +226,7 @@ OtaPalImageState_t otaPal_GetPlatformImageState( OtaFileContext_t * const pFileC
  */
 OtaPalStatus_t otaPal_ResetDevice( OtaFileContext_t * const pFileContext );
 
+bool otaPal_SetCodeSigningCertificate(const char * pcCodeSigningCertificatePEM);
+
+
 #endif /* ifndef OTA_PAL_H_ */

@@ -46,6 +46,7 @@
 #include "root_cert.h"
 #include "client_cert.h"
 #include "client_private_key.h"
+#include "ecdsasigner_cert.h"
 #include "mqtt_subscription_manager.h"
 
 #include "semaphore.h"
@@ -103,6 +104,9 @@ SemaphoreHandle_t mqtt_sem;
 
 /* OTA library return status. */
 static OtaErr_t g_otaRet = OtaErrNone;
+
+/* OTA flag initial. */
+static bool g_ota_initialized = false;
 
 /* OTA interface context required for library interface functions.*/
 static OtaInterfaces_t otaInterfaces;
@@ -902,10 +906,10 @@ static int connect_to_server_with_backoff_retries( NetworkContext_t * pNetworkCo
         /* Establish a TLS session with the MQTT broker. This example connects
          * to the MQTT broker as specified in AWS_IOT_ENDPOINT and AWS_MQTT_PORT
          * at the demo config header. */
-        LogInfo( ( "Establishing a TLS session to %.*s:%d.",
+        DBG_LOG(AWS_MQTT_CLIENT, "Establishing a TLS session to %.*s:%d.",
                    AWS_IOT_ENDPOINT_LENGTH,
                    AWS_IOT_ENDPOINT,
-                   AWS_MQTT_PORT ) );
+                   AWS_MQTT_PORT );
         tlsStatus = xTlsConnect ( pNetworkContext );
         if( tlsStatus != TLS_TRANSPORT_SUCCESS )
         {
@@ -1041,7 +1045,7 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
     {
 	        OTA_TOPIC_PREFIX OTA_TOPIC_JOBS "/#",
 	        OTA_TOPIC_PREFIX OTA_TOPIC_STREAM "/#",
-    		MQTT_EXAMPLE_FILTER_TOPIC"/#"
+ //   		MQTT_EXAMPLE_FILTER_TOPIC"/#"
     };
 
     /* Match the input topic filter against the wild-card pattern of topics filters
@@ -1154,9 +1158,9 @@ static OtaMqttStatus_t mqttPublish( const char * const pacTopic,
     }
     else
     {
-    	DBG_LOG(AWS_MQTT_CLIENT, "Sent PUBLISH packet to broker %.*s to broker.",
-                   topicLen,
-                   pacTopic );
+    	DBG_LOG(AWS_MQTT_CLIENT, "Sent PUBLISH packet to broker %.*s to broker.\n\n",
+                topicLen,
+                pacTopic );
     }
 
     return ret;
@@ -1211,7 +1215,7 @@ static OtaMqttStatus_t mqttSubscribe( const char * pTopicFilter,
     }
     else
     {
-    	DBG_LOG(AWS_MQTT_CLIENT,  "SUBSCRIBE topic %.*s to broker.",
+    	DBG_LOG(AWS_MQTT_CLIENT,  "SUBSCRIBE topic %.*s to broker.\n\n",
                    topicFilterLength,
                    pTopicFilter );
 
@@ -1253,8 +1257,6 @@ void mqtt_loop(void)
 
     static bool mqttMutexInitialized = false;
 
-	aws_ota_init();
-
     if(mqttMutexInitialized != true)
     {
     	if( mqtt_permission_init() == true)
@@ -1275,7 +1277,12 @@ void mqtt_loop(void)
     {
 		/* Initialize MQTT library. Initialization of the MQTT library needs to be
 		 * done only once in this demo. */
-		initializeMqtt( &mqttContext, &networkContext );
+		returnStatus = initializeMqtt( &mqttContext, &networkContext );
+    }
+
+    if(g_ota_initialized == false)
+    {
+	    aws_ota_init();
     }
 
     if( (mqttSessionEstablished != true) && (mqttMutexInitialized == true))
@@ -1341,17 +1348,20 @@ void mqtt_loop(void)
 
         if( ( mqttStatus == MQTTSuccess ) || ( mqttStatus == MQTTNeedMoreBytes ) )
 		{
-			/* Get OTA statistics for currently executing job. */
-			OTA_GetStatistics( &otaStatistics );
+		    if(g_ota_initialized == true)
+		    {
+				/* Get OTA statistics for currently executing job. */
+				OTA_GetStatistics( &otaStatistics );
 
-			DBG_LOG( AWS_OTA_MNGR, " Received: %d, Queued: %d, Processed: %d, Dropped: %d",
-					   otaStatistics.otaPacketsReceived,
-					   otaStatistics.otaPacketsQueued,
-					   otaStatistics.otaPacketsProcessed,
-					   otaStatistics.otaPacketsDropped);
-
+				DBG_LOG( AWS_OTA_MNGR, " Received: %d, Queued: %d, Processed: %d, Dropped: %d",
+						   otaStatistics.otaPacketsReceived,
+						   otaStatistics.otaPacketsQueued,
+						   otaStatistics.otaPacketsProcessed,
+						   otaStatistics.otaPacketsDropped);
+		    }
 			/* Delay to allow data to buffer for MQTT_ProcessLoop. */
 			//vTaskDelay( OTA_EXAMPLE_LOOP_SLEEP_PERIOD_MS );
+            HAL_Delay(OTA_EXAMPLE_LOOP_SLEEP_PERIOD_MS);
 		}
 		else
 		{
@@ -1361,24 +1371,27 @@ void mqtt_loop(void)
 			/* Disconnect from broker and close connection. */
 			mqtt_disconnect();
 
-			/* Suspend OTA operations. */
-			g_otaRet = OTA_Suspend();
+		    if(g_ota_initialized == true)
+		    {
+				/* Suspend OTA operations. */
+				g_otaRet = OTA_Suspend();
 
-			if( g_otaRet == OtaErrNone )
-			{
-				suspendTimeout = OTA_SUSPEND_TIMEOUT_MS;
-
-				while( ( ( state = OTA_GetState() ) != OtaAgentStateSuspended ) && ( suspendTimeout > 0 ) )
+				if( g_otaRet == OtaErrNone )
 				{
-					/* Wait for OTA Library state to suspend */
-					vTaskDelay( OTA_EXAMPLE_TASK_DELAY_MS );
-					suspendTimeout -= OTA_EXAMPLE_TASK_DELAY_MS;
+					suspendTimeout = OTA_SUSPEND_TIMEOUT_MS;
+
+					while( ( ( state = OTA_GetState() ) != OtaAgentStateSuspended ) && ( suspendTimeout > 0 ) )
+					{
+						/* Wait for OTA Library state to suspend */
+						vTaskDelay( OTA_EXAMPLE_TASK_DELAY_MS );
+						suspendTimeout -= OTA_EXAMPLE_TASK_DELAY_MS;
+					}
 				}
-			}
-			else
-			{
-				DBG_ERR( AWS_OTA_MNGR, "OTA failed to suspend.StatusCode=%d.", g_otaRet);
-			}
+				else
+				{
+					DBG_ERR( AWS_OTA_MNGR, "OTA failed to suspend.StatusCode=%d.", g_otaRet);
+				}
+		    }
 		}
 	}
 }
@@ -1562,6 +1575,16 @@ static void aws_ota_init(void)
         returnStatus = start_ota();
     }
 
+    if( returnStatus == EXIT_SUCCESS )
+    {
+        /* flag OTA initialized */
+    	g_ota_initialized = true;
+    }
+    else
+    {
+    	g_ota_initialized = false;
+    }
+
     /* Disconnect from broker and close connection. */
 //    disconnect();
 //
@@ -1701,12 +1724,12 @@ static void otaAppCallback( OtaJobEvent_t event,
             OTA_Shutdown( 0, 1 );
 
             /* Requires manual activation of new image.*/
-            DBG_LOG( AWS_OTA_MNGR,  "New image activation failed.");
+            DBG_ERR( AWS_OTA_MNGR,  "New image activation failed.");
 
             break;
 
         case OtaJobEventFail:
-        	DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventFail callback from OTA Agent.");
+        	DBG_ERR( AWS_OTA_MNGR,  "Received OtaJobEventFail callback from OTA Agent.");
 
             /* Nothing special to do. The OTA agent handles it. */
             break;
@@ -1745,11 +1768,11 @@ static void otaAppCallback( OtaJobEvent_t event,
             break;
 
         case OtaJobEventSelfTestFailed:
-        	DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventSelfTestFailed callback from OTA Agent." );
+        	DBG_ERR( AWS_OTA_MNGR, "Received OtaJobEventSelfTestFailed callback from OTA Agent." );
 
             /* Requires manual activation of previous image as self-test for
              * new image downloaded failed.*/
-        	DBG_LOG( AWS_OTA_MNGR, "Self-test failed, shutting down OTA Agent." );
+        	DBG_ERR( AWS_OTA_MNGR, "Self-test failed, shutting down OTA Agent." );
 
             /* Shutdown OTA Agent, if it is required that the unsubscribe operations are not
              * performed while shutting down please set the second parameter to 0 instead of 1. */
@@ -1757,6 +1780,21 @@ static void otaAppCallback( OtaJobEvent_t event,
 
             break;
 
+//         case OtaJobEventReceivedJob:
+//         	DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventReceivedJob callback from OTA Agent.");
+//             err = OTA_SetImageState( OtaImageStateAccepted );
+
+//             if( err == OtaErrNone ) {
+//                 /* Erasing passive partition */
+// //                ret = otaPal_EraseLastBootPartition();
+// //                if (ret != ESP_OK) {
+// //                	DBG_ERR( AWS_OTA_MNGR, "otaAppCallback", "Failed to erase last boot partition! (%d)", ret);
+// //                }
+//             } else {
+//             	DBG_ERR( AWS_OTA_MNGR,  " Failed to set image state as accepted." );
+//             }
+
+//         	break;
         default:
         	DBG_WRN( AWS_OTA_MNGR, "Received invalid callback event from OTA Agent." );
     }
@@ -1772,14 +1810,14 @@ static int start_ota(void)
 
     /* Set OTA Library interfaces.*/
     setOtaInterfaces( &otaInterfaces );
-//
-//    /* Set OTA Code Signing Certificate */
-//    if( !otaPal_SetCodeSigningCertificate( pcAwsCodeSigningCertPem ) )
-//    {
-//         LogError( ( "Failed to allocate memory for Code Signing Certificate" ) );
-//         returnStatus = EXIT_FAILURE;
-//    }
-//
+
+    // /* Set OTA Code Signing Certificate */
+    // if( !otaPal_SetCodeSigningCertificate( ecdsasigner_cert ) )
+    // {
+    //      LogError( ( "Failed to allocate memory for Code Signing Certificate" ) );
+    //      returnStatus = EXIT_FAILURE;
+    // }
+
     DBG_LOG( AWS_OTA_MNGR, "OTA over MQTT demo, Application version %u.%u.%u",
                appFirmwareVersion.u.x.major,
                appFirmwareVersion.u.x.minor,
@@ -1917,6 +1955,6 @@ static int start_ota(void)
 //    }
 
 //    return returnStatus;
-	return 1;
+	return EXIT_SUCCESS;
 }
 

@@ -109,6 +109,8 @@ typedef struct
 
 const char OTA_JsonFileSignatureKey[] = "sig-sha256-ecdsa";
 
+static char * codeSigningCertificatePEM = NULL;
+
 static OtaPalContext_t xPalContext =
 {
     .xPalState     = OTA_PAL_NOT_INITIALIZED,
@@ -210,7 +212,9 @@ const char * otaPalImageStateToString( xPalImageState )
 
         default:
         case OtaPalImageStateUnknown:
-            pcPalImageState = "OtaPalImageStateUnknown";
+ //           pcPalImageState = "OtaPalImageStateUnknown";
+            xPalImageState = OtaPalImageStateValid;
+            pcPalImageState = "OtaPalImageStateValid";
             break;
     }
 
@@ -876,38 +880,38 @@ int16_t otaPal_WriteBlock( OtaFileContext_t * const pxFileContext,
                            uint8_t * const pData,
                            uint32_t blockSize )
 {
-    int16_t sBytesWritten = -1;
-    OtaPalContext_t * pxContext = prvGetImageContext();
+    int16_t sBytesWritten = 1;
+    // OtaPalContext_t * pxContext = prvGetImageContext();
 
-    configASSERT( pxContext->ulTargetBank != prvGetActiveBank() );
+    // configASSERT( pxContext->ulTargetBank != prvGetActiveBank() );
 
-    configASSERT( blockSize < INT16_MAX );
+    // configASSERT( blockSize < INT16_MAX );
 
-    if( ( pxFileContext == NULL ) ||
-        ( pxFileContext->pFile != ( uint8_t * ) ( pxContext ) ) )
-    {
-    	DBG_ERR(PAL_MODULE, "File context is invalid." );
-    }
-    else if( pxContext == NULL )
-    {
-    	DBG_ERR(PAL_MODULE, "PAL context is invalid." );
-    }
-    else if( ( offset + blockSize ) > pxContext->ulImageSize )
-    {
-    	DBG_ERR(PAL_MODULE, "Offset and blockSize exceeds image size" );
-    }
-    else if( pxContext->xPalState != OTA_PAL_FILE_OPEN )
-    {
-    	DBG_ERR(PAL_MODULE, "Invalid PAL State. otaPal_WriteBlock may only occur when file is open." );
-    }
-    else if( pData == NULL )
-    {
-    	DBG_ERR(PAL_MODULE, "pData is NULL." );
-    }
-    else if( prvWriteToFlash( ( pxContext->ulBaseAddress + offset ), pData, blockSize ) == HAL_OK )
-    {
-        sBytesWritten = ( int16_t ) blockSize;
-    }
+    // if( ( pxFileContext == NULL ) ||
+    //     ( pxFileContext->pFile != ( uint8_t * ) ( pxContext ) ) )
+    // {
+    // 	DBG_ERR(PAL_MODULE, "File context is invalid." );
+    // }
+    // else if( pxContext == NULL )
+    // {
+    // 	DBG_ERR(PAL_MODULE, "PAL context is invalid." );
+    // }
+    // else if( ( offset + blockSize ) > pxContext->ulImageSize )
+    // {
+    // 	DBG_ERR(PAL_MODULE, "Offset and blockSize exceeds image size" );
+    // }
+    // else if( pxContext->xPalState != OTA_PAL_FILE_OPEN )
+    // {
+    // 	DBG_ERR(PAL_MODULE, "Invalid PAL State. otaPal_WriteBlock may only occur when file is open." );
+    // }
+    // else if( pData == NULL )
+    // {
+    // 	DBG_ERR(PAL_MODULE, "pData is NULL." );
+    // }
+    // else if( prvWriteToFlash( ( pxContext->ulBaseAddress + offset ), pData, blockSize ) == HAL_OK )
+    // {
+    //     sBytesWritten = ( int16_t ) blockSize;
+    // }
 
     return sBytesWritten;
 }
@@ -916,52 +920,52 @@ OtaPalStatus_t otaPal_CloseFile( OtaFileContext_t * const pxFileContext )
 {
     OtaPalStatus_t uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
 
-    OtaPalContext_t * pxContext = prvGetImageContext();
+    // OtaPalContext_t * pxContext = prvGetImageContext();
 
-    configASSERT( pxFileContext );
-    configASSERT( pxContext );
-    configASSERT( pxFileContext->pSignature );
+    // configASSERT( pxFileContext );
+    // configASSERT( pxContext );
+    // configASSERT( pxFileContext->pSignature );
 
-    if( ( pxFileContext->pFile == ( uint8_t * ) ( pxContext ) ) &&
-        ( pxContext->xPalState == OTA_PAL_FILE_OPEN ) )
+    // if( ( pxFileContext->pFile == ( uint8_t * ) ( pxContext ) ) &&
+    //     ( pxContext->xPalState == OTA_PAL_FILE_OPEN ) )
 
-    {
-        unsigned char pucHashBuffer[ MBEDTLS_MD_MAX_SIZE ];
-        size_t uxHashLength = 0;
+    // {
+    //     unsigned char pucHashBuffer[ MBEDTLS_MD_MAX_SIZE ];
+    //     size_t uxHashLength = 0;
 
-        if( xCalculateImageHash( ( unsigned char * ) ( pxContext->ulBaseAddress ),
-                                 ( size_t ) pxContext->ulImageSize,
-                                 pucHashBuffer, MBEDTLS_MD_MAX_SIZE, &uxHashLength ) != pdTRUE )
-        {
-            uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalFileClose, 0 );
-        }
+    //     if( xCalculateImageHash( ( unsigned char * ) ( pxContext->ulBaseAddress ),
+    //                              ( size_t ) pxContext->ulImageSize,
+    //                              pucHashBuffer, MBEDTLS_MD_MAX_SIZE, &uxHashLength ) != pdTRUE )
+    //     {
+    //         uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalFileClose, 0 );
+    //     }
 
-        if( OTA_PAL_MAIN_ERR( uxOtaStatus ) == OtaPalSuccess )
-        {
-            uxOtaStatus = prvValidateSignature( ( char * ) pxFileContext->pCertFilepath,
-                                                pxFileContext->pSignature->data,
-                                                pxFileContext->pSignature->size,
-                                                pucHashBuffer,
-                                                uxHashLength );
-        }
+    //     if( OTA_PAL_MAIN_ERR( uxOtaStatus ) == OtaPalSuccess )
+    //     {
+    //         uxOtaStatus = prvValidateSignature( ( char * ) pxFileContext->pCertFilepath,
+    //                                             pxFileContext->pSignature->data,
+    //                                             pxFileContext->pSignature->size,
+    //                                             pucHashBuffer,
+    //                                             uxHashLength );
+    //     }
 
-        if( OTA_PAL_MAIN_ERR( uxOtaStatus ) == OtaPalSuccess )
-        {
-            pxContext->xPalState = OTA_PAL_PENDING_ACTIVATION;
-        }
-        else
-        {
-            otaPal_SetPlatformImageState( pxFileContext, OtaImageStateRejected );
-        }
-    }
-    else if( pxFileContext == NULL )
-    {
-        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalNullFileContext, 0 );
-    }
-    else
-    {
-        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalFileClose, 0 );
-    }
+    //     if( OTA_PAL_MAIN_ERR( uxOtaStatus ) == OtaPalSuccess )
+    //     {
+    //         pxContext->xPalState = OTA_PAL_PENDING_ACTIVATION;
+    //     }
+    //     else
+    //     {
+    //         otaPal_SetPlatformImageState( pxFileContext, OtaImageStateRejected );
+    //     }
+    // }
+    // else if( pxFileContext == NULL )
+    // {
+    //     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalNullFileContext, 0 );
+    // }
+    // else
+    // {
+    //     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalFileClose, 0 );
+    // }
 
     return uxOtaStatus;
 }
@@ -978,20 +982,20 @@ OtaPalStatus_t otaPal_Abort( OtaFileContext_t * const pxFileContext )
 
 OtaPalStatus_t otaPal_ActivateNewImage( OtaFileContext_t * const pxFileContext )
 {
-    OtaPalStatus_t uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalActivateFailed, 0 );
+    OtaPalStatus_t uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
 
-    OtaPalContext_t * pxContext = prvGetImageContext();
+    // OtaPalContext_t * pxContext = prvGetImageContext();
 
-    DBG_LOG(PAL_MODULE, "ActivateNewImage xPalState: %s", pcPalStateToString( pxContext->xPalState ) );
+    // DBG_LOG(PAL_MODULE, "ActivateNewImage xPalState: %s", pcPalStateToString( pxContext->xPalState ) );
 
-    if( ( pxContext != NULL ) &&
-        ( pxContext->xPalState == OTA_PAL_PENDING_ACTIVATION ) )
-    {
-        pxContext->ulPendingBank = pxContext->ulTargetBank;
+    // if( ( pxContext != NULL ) &&
+    //     ( pxContext->xPalState == OTA_PAL_PENDING_ACTIVATION ) )
+    // {
+    //     pxContext->ulPendingBank = pxContext->ulTargetBank;
 
-        pxContext->xPalState = OTA_PAL_PENDING_SELF_TEST;
-        uxOtaStatus = otaPal_ResetDevice( pxFileContext );
-    }
+    //     pxContext->xPalState = OTA_PAL_PENDING_SELF_TEST;
+    //     uxOtaStatus = otaPal_ResetDevice( pxFileContext );
+    // }
 
     return uxOtaStatus;
 }
@@ -1044,180 +1048,181 @@ void otaPal_EarlyInit( void )
 OtaPalStatus_t otaPal_SetPlatformImageState( OtaFileContext_t * const pxFileContext,
                                              OtaImageState_t xDesiredState )
 {
-    OtaPalStatus_t uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalBadImageState, 0 );
+    OtaPalStatus_t uxOtaStatus = 0;//= OTA_PAL_COMBINE_ERR( OtaPalBadImageState, 0 );
 
-    OtaPalContext_t * pxContext = prvGetImageContext();
+    // OtaPalContext_t * pxContext = prvGetImageContext();
 
-    DBG_LOG(PAL_MODULE,  "SetPlatformImageState: %s, %s", otaImageStateToString( xDesiredState ), pcPalStateToString( pxContext->xPalState ) );
+    // DBG_LOG(PAL_MODULE,  "SetPlatformImageState: %s, %s", otaImageStateToString( xDesiredState ), pcPalStateToString( pxContext->xPalState ) );
 
-    ( void ) pxFileContext;
+    // ( void ) pxFileContext;
 
-    if( pxContext != NULL )
-    {
-        switch( xDesiredState )
-        {
-            case OtaImageStateAccepted:
+    // if( pxContext != NULL )
+    // {
+    //     switch( xDesiredState )
+    //     {
+    //         case OtaImageStateAccepted:
 
-                switch( pxContext->xPalState )
-                {
-                    case OTA_PAL_NEW_IMAGE_BOOTED:
-                        configASSERT( prvGetActiveBank() == pxContext->ulTargetBank );
-                        pxContext->ulPendingBank = pxContext->ulTargetBank;
+    //             switch( pxContext->xPalState )
+    //             {
+    //                 case OTA_PAL_NEW_IMAGE_BOOTED:
+    //                     configASSERT( prvGetActiveBank() == pxContext->ulTargetBank );
+    //                     pxContext->ulPendingBank = pxContext->ulTargetBank;
 
-                        /* Delete context from flash */
-                        if( prvDeletePalNvContext() == pdTRUE )
-                        {
-                            uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-                            pxContext->xPalState = OTA_PAL_ACCEPTED;
-                        }
-                        else
-                        {
-                            uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalCommitFailed, 0 );
-                            DBG_ERR(PAL_MODULE, "Failed to delete NV context file." );
-                        }
+    //                     /* Delete context from flash */
+    //                     if( prvDeletePalNvContext() == pdTRUE )
+    //                     {
+    //                         uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
+    //                         pxContext->xPalState = OTA_PAL_ACCEPTED;
+    //                     }
+    //                     else
+    //                     {
+    //                         uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalCommitFailed, 0 );
+    //                         DBG_ERR(PAL_MODULE, "Failed to delete NV context file." );
+    //                     }
 
-                        break;
+    //                     break;
 
-                    case OTA_PAL_ACCEPTED:
-                        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-                        break;
+    //                 case OTA_PAL_ACCEPTED:
+    //                     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
+    //                     break;
 
-                    default:
-                        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalCommitFailed, 0 );
-                        break;
-                }
+    //                 default:
+    //                     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalCommitFailed, 0 );
+    //                     break;
+    //             }
 
-                break;
+    //             break;
 
-            case OtaImageStateRejected:
+    //         case OtaImageStateRejected:
 
-                switch( pxContext->xPalState )
-                {
-                    /* Handle self-test or version check failure */
-                    case OTA_PAL_PENDING_SELF_TEST:
-                    case OTA_PAL_NEW_IMAGE_BOOTED:
-                        pxContext->xPalState = OTA_PAL_SELF_TEST_FAILED;
-                        pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
-                        uxOtaStatus = otaPal_ResetDevice( pxFileContext );
-                        break;
+    //             switch( pxContext->xPalState )
+    //             {
+    //                 /* Handle self-test or version check failure */
+    //                 case OTA_PAL_PENDING_SELF_TEST:
+    //                 case OTA_PAL_NEW_IMAGE_BOOTED:
+    //                     pxContext->xPalState = OTA_PAL_SELF_TEST_FAILED;
+    //                     pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
+    //                     uxOtaStatus = otaPal_ResetDevice( pxFileContext );
+    //                     break;
 
-                    case OTA_PAL_SELF_TEST_FAILED:
-                        configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
+    //                 case OTA_PAL_SELF_TEST_FAILED:
+    //                     configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
 
-                        if( ( prvEraseBank( pxContext->ulTargetBank ) == pdTRUE ) &&
-                            ( prvDeletePalNvContext() == pdTRUE ) )
-                        {
-                            uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-                            pxContext->xPalState = OTA_PAL_REJECTED;
-                        }
+    //                     if( ( prvEraseBank( pxContext->ulTargetBank ) == pdTRUE ) &&
+    //                         ( prvDeletePalNvContext() == pdTRUE ) )
+    //                     {
+    //                         uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
+    //                         pxContext->xPalState = OTA_PAL_REJECTED;
+    //                     }
 
-                        break;
+    //                     break;
 
-                    /* Handle failed verification */
-                    case OTA_PAL_PENDING_ACTIVATION:
-                    case OTA_PAL_FILE_OPEN:
-                        pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
+    //                 /* Handle failed verification */
+    //                 case OTA_PAL_PENDING_ACTIVATION:
+    //                 case OTA_PAL_FILE_OPEN:
+    //                     pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
 
-                        if( ( prvEraseBank( pxContext->ulTargetBank ) == pdTRUE ) &&
-                            ( prvDeletePalNvContext() == pdTRUE ) )
-                        {
-                            uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-                            pxContext->xPalState = OTA_PAL_REJECTED;
-                        }
+    //                     if( ( prvEraseBank( pxContext->ulTargetBank ) == pdTRUE ) &&
+    //                         ( prvDeletePalNvContext() == pdTRUE ) )
+    //                     {
+    //                         uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
+    //                         pxContext->xPalState = OTA_PAL_REJECTED;
+    //                     }
 
-                        break;
+    //                     break;
 
-                    case OTA_PAL_NEW_IMAGE_WDT_RESET:
-                    case OTA_PAL_REJECTED:
-                        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-                        break;
+    //                 case OTA_PAL_NEW_IMAGE_WDT_RESET:
+    //                 case OTA_PAL_REJECTED:
+    //                     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
+    //                     break;
 
-                    default:
-                        break;
-                }
+    //                 default:
+    //                     break;
+    //             }
 
-                break;
+    //             break;
 
-            case OtaImageStateTesting:
+    //         case OtaImageStateTesting:
 
-                switch( pxContext->xPalState )
-                {
-                    case OTA_PAL_NEW_IMAGE_BOOTED:
-                        configASSERT( prvGetActiveBank() == pxContext->ulTargetBank );
-                        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-                        break;
+    //             switch( pxContext->xPalState )
+    //             {
+    //                 case OTA_PAL_NEW_IMAGE_BOOTED:
+    //                     configASSERT( prvGetActiveBank() == pxContext->ulTargetBank );
+    //                     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
+    //                     break;
 
-                    case OTA_PAL_PENDING_SELF_TEST:
-                        configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
-                        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalBadImageState, 0 );
-                        break;
+    //                 case OTA_PAL_PENDING_SELF_TEST:
+    //                     configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
+    //                     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalBadImageState, 0 );
+    //                     break;
 
-                    default:
-                        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalBadImageState, 0 );
-                        break;
-                }
+    //                 default:
+    //                     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalBadImageState, 0 );
+    //                     break;
+    //             }
 
-                break;
+    //             break;
 
-            case OtaImageStateAborted:
+    //         case OtaImageStateAborted:
 
-                switch( pxContext->xPalState )
-                {
-                    case OTA_PAL_READY:
-                    case OTA_PAL_REJECTED:
-                    case OTA_PAL_ACCEPTED:
-                        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-                        break;
+    //             switch( pxContext->xPalState )
+    //             {
+    //                 case OTA_PAL_READY:
+    //                 case OTA_PAL_REJECTED:
+    //                 case OTA_PAL_ACCEPTED:
+    //                     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
+    //                     break;
 
-                    case OTA_PAL_SELF_TEST_FAILED:
-                        configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
-                        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-                        break;
+    //                 case OTA_PAL_SELF_TEST_FAILED:
+    //                     configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
+    //                     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
+    //                     break;
 
-                    case OTA_PAL_NEW_IMAGE_BOOTED:
-                        configASSERT( prvGetActiveBank() == pxContext->ulTargetBank );
-                        pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
-                        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-                        break;
+    //                 case OTA_PAL_NEW_IMAGE_BOOTED:
+    //                     configASSERT( prvGetActiveBank() == pxContext->ulTargetBank );
+    //                     pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
+    //                     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
+    //                     break;
 
-                    /* Handle abort and clear flash / nv context */
-                    case OTA_PAL_FILE_OPEN:
-                    case OTA_PAL_PENDING_ACTIVATION:
-                    case OTA_PAL_PENDING_SELF_TEST:
-                    case OTA_PAL_NEW_IMAGE_WDT_RESET:
-                        configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
+    //                 /* Handle abort and clear flash / nv context */
+    //                 case OTA_PAL_FILE_OPEN:
+    //                 case OTA_PAL_PENDING_ACTIVATION:
+    //                 case OTA_PAL_PENDING_SELF_TEST:
+    //                 case OTA_PAL_NEW_IMAGE_WDT_RESET:
+    //                     configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
 
-                        /* Clear any pending bank swap */
-                        pxContext->ulPendingBank = prvGetActiveBank();
+    //                     /* Clear any pending bank swap */
+    //                     pxContext->ulPendingBank = prvGetActiveBank();
 
-                        if( ( prvEraseBank( pxContext->ulTargetBank ) == pdTRUE ) &&
-                            ( prvDeletePalNvContext() == pdTRUE ) )
-                        {
-                            uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-                            pxContext->xPalState = OTA_PAL_READY;
-                        }
-                        else
-                        {
-                        	DBG_ERR(PAL_MODULE, "Failed to erase inactive bank." );
-                            uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalBadImageState, 0 );
-                        }
+    //                     if( ( prvEraseBank( pxContext->ulTargetBank ) == pdTRUE ) &&
+    //                         ( prvDeletePalNvContext() == pdTRUE ) )
+    //                     {
+    //                         uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
+    //                         pxContext->xPalState = OTA_PAL_READY;
+    //                     }
+    //                     else
+    //                     {
+    //                     	DBG_ERR(PAL_MODULE, "Failed to erase inactive bank." );
+    //                         uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalBadImageState, 0 );
+    //                     }
 
-                        break;
+    //                     break;
 
-                    default:
-                        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalAbortFailed, 0 );
-                        pxContext->xPalState = OTA_PAL_READY;
-                        break;
-                }
+    //                 default:
+    //                     uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalAbortFailed, 0 );
+    //                     pxContext->xPalState = OTA_PAL_READY;
+    //                     break;
+    //             }
 
-                break;
+    //             break;
 
-            default:
-                pxContext->xPalState = OTA_PAL_INVALID;
-                break;
-        }
-    }
+    //         default:
+    //             pxContext->xPalState = OTA_PAL_INVALID;
+    //             break;
+    //     }
+    // }
 
+    uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
     return uxOtaStatus;
 }
 
@@ -1262,6 +1267,25 @@ OtaPalImageState_t otaPal_GetPlatformImageState( OtaFileContext_t * const pxFile
 
         DBG_LOG(PAL_MODULE,"GetPlatformImageState: %s: %s", otaPalImageStateToString( xOtaState ), pcPalStateToString( pxContext->xPalState ) );
     }
+// TODO: 
+
+    static uint8_t times_to_enter = 0;
+    times_to_enter++;
+    if(times_to_enter == 1){
+    	DBG_LOG(PAL_MODULE, "enter to otaPal_GetPlatformImageState: %d times", times_to_enter);
+        xOtaState = OtaPalImageStatePendingCommit;
+    }
+    else if(times_to_enter == 2)
+    {
+    	DBG_LOG(PAL_MODULE, "enter to otaPal_GetPlatformImageState: %d times", times_to_enter);
+    	xOtaState = OtaPalImageStatePendingCommit;
+    }
+    else
+    {
+    	DBG_LOG(PAL_MODULE, "enter to otaPal_GetPlatformImageState: %d times", times_to_enter);
+    	xOtaState = OtaPalImageStatePendingCommit;
+    }
+
 
     return xOtaState;
 }
@@ -1271,95 +1295,119 @@ OtaPalStatus_t otaPal_ResetDevice( OtaFileContext_t * const pxFileContext )
 {
     OtaPalStatus_t uxStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
 
-    ( void ) pxFileContext;
-    OtaPalContext_t * pxContext = prvGetImageContext();
-
-    DBG_LOG(PAL_MODULE, "OTA PAL reset request received. xPalState: %s", pcPalStateToString( pxContext->xPalState ) );
-
-    if( pxContext != NULL )
-    {
-        /* Determine if context needs to be saved or deleted */
-        switch( pxContext->xPalState )
-        {
-            /* A Reset during OTA_PAL_NEW_IMAGE_BOOTED means that the self test has failed */
-            case OTA_PAL_NEW_IMAGE_BOOTED:
-                configASSERT( prvGetActiveBank() == pxContext->ulTargetBank );
-
-
-                pxContext->xPalState = OTA_PAL_SELF_TEST_FAILED;
-
-                if( prvWritePalNvContext( pxContext ) != pdTRUE )
-                {
-                	DBG_ERR(PAL_MODULE,  "Failed to write to NV context." );
-                    uxStatus = OTA_PAL_COMBINE_ERR( OtaPalRejectFailed, 0 );
-                }
-
-                pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
-                break;
-
-            /* Need to reset and start self test */
-            case OTA_PAL_PENDING_SELF_TEST:
-                configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
-
-                pxContext->ulPendingBank = pxContext->ulTargetBank;
-
-                if( prvWritePalNvContext( pxContext ) != pdTRUE )
-                {
-                	DBG_ERR(PAL_MODULE,  "Failed to write to NV context." );
-                    uxStatus = OTA_PAL_COMBINE_ERR( OtaPalActivateFailed, 0 );
-                }
-
-                break;
-
-            case OTA_PAL_NEW_IMAGE_WDT_RESET:
-                break;
-
-            case OTA_PAL_SELF_TEST_FAILED:
-                pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
-
-                if( prvDeletePalNvContext() == pdFALSE )
-                {
-                    uxStatus = OTA_PAL_COMBINE_ERR( OtaPalActivateFailed, 0 );
-                }
-
-                break;
-
-            case OTA_PAL_READY:
-            case OTA_PAL_FILE_OPEN:
-            case OTA_PAL_PENDING_ACTIVATION:
-                pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
-
-            default:
-            case OTA_PAL_NOT_INITIALIZED:
-                pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
-                break;
-        }
-
-        if( ( pxContext->ulPendingBank != 0 ) &&
-            ( pxContext->ulPendingBank != prvGetActiveBank() ) )
-        {
-        	DBG_LOG(PAL_MODULE,  "Selecting Bank #%d.", pxContext->ulPendingBank );
-
-            if( prvSelectBank( pxContext->ulPendingBank ) == pdTRUE )
-            {
-                prvOptionByteApply();
-            }
-            else
-            {
-            	DBG_ERR(PAL_MODULE,  "Failed to select bank." );
-                uxStatus = OTA_PAL_COMBINE_ERR( OtaPalUninitialized, 0 );
-            }
-        }
-    }
-
-    if( OTA_PAL_MAIN_ERR( uxStatus ) == OtaPalSuccess )
-    {
-        //vDoSystemReset();
-// TODO: need to implement ^^^ vDoSystemReset
-    	DBG_ERR(PAL_MODULE, PAL_MODULE,  "System reset failed" );
-
-        uxStatus = OTA_PAL_COMBINE_ERR( OtaPalUninitialized, 0 );
-    }
+//    ( void ) pxFileContext;
+//    OtaPalContext_t * pxContext = prvGetImageContext();
+//
+//    DBG_LOG(PAL_MODULE, "OTA PAL reset request received. xPalState: %s", pcPalStateToString( pxContext->xPalState ) );
+//
+//    if( pxContext != NULL )
+//    {
+//        /* Determine if context needs to be saved or deleted */
+//        switch( pxContext->xPalState )
+//        {
+//            /* A Reset during OTA_PAL_NEW_IMAGE_BOOTED means that the self test has failed */
+//            case OTA_PAL_NEW_IMAGE_BOOTED:
+//                configASSERT( prvGetActiveBank() == pxContext->ulTargetBank );
+//
+//
+//                pxContext->xPalState = OTA_PAL_SELF_TEST_FAILED;
+//
+//                if( prvWritePalNvContext( pxContext ) != pdTRUE )
+//                {
+//                	DBG_ERR(PAL_MODULE,  "Failed to write to NV context." );
+//                    uxStatus = OTA_PAL_COMBINE_ERR( OtaPalRejectFailed, 0 );
+//                }
+//
+//                pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
+//                break;
+//
+//            /* Need to reset and start self test */
+//            case OTA_PAL_PENDING_SELF_TEST:
+//                configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
+//
+//                pxContext->ulPendingBank = pxContext->ulTargetBank;
+//
+//                if( prvWritePalNvContext( pxContext ) != pdTRUE )
+//                {
+//                	DBG_ERR(PAL_MODULE,  "Failed to write to NV context." );
+//                    uxStatus = OTA_PAL_COMBINE_ERR( OtaPalActivateFailed, 0 );
+//                }
+//
+//                break;
+//
+//            case OTA_PAL_NEW_IMAGE_WDT_RESET:
+//                break;
+//
+//            case OTA_PAL_SELF_TEST_FAILED:
+//                pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
+//
+//                if( prvDeletePalNvContext() == pdFALSE )
+//                {
+//                    uxStatus = OTA_PAL_COMBINE_ERR( OtaPalActivateFailed, 0 );
+//                }
+//
+//                break;
+//
+//            case OTA_PAL_READY:
+//            case OTA_PAL_FILE_OPEN:
+//            case OTA_PAL_PENDING_ACTIVATION:
+//                pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
+//
+//            default:
+//            case OTA_PAL_NOT_INITIALIZED:
+//                pxContext->ulPendingBank = ulGetOtherBank( pxContext->ulTargetBank );
+//                break;
+//        }
+//
+//        if( ( pxContext->ulPendingBank != 0 ) &&
+//            ( pxContext->ulPendingBank != prvGetActiveBank() ) )
+//        {
+//        	DBG_LOG(PAL_MODULE,  "Selecting Bank #%d.", pxContext->ulPendingBank );
+//
+//            if( prvSelectBank( pxContext->ulPendingBank ) == pdTRUE )
+//            {
+//                prvOptionByteApply();
+//            }
+//            else
+//            {
+//            	DBG_ERR(PAL_MODULE,  "Failed to select bank." );
+//                uxStatus = OTA_PAL_COMBINE_ERR( OtaPalUninitialized, 0 );
+//            }
+//        }
+//    }
+//
+//    if( OTA_PAL_MAIN_ERR( uxStatus ) == OtaPalSuccess )
+//    {
+//        //vDoSystemReset();
+//// TODO: need to implement ^^^ vDoSystemReset
+//    	DBG_ERR(PAL_MODULE, PAL_MODULE,  "System reset failed" );
+//
+//        uxStatus = OTA_PAL_COMBINE_ERR( OtaPalUninitialized, 0 );
+//    }
 
     return uxStatus;
 }
+
+bool otaPal_SetCodeSigningCertificate(const char * pcCodeSigningCertificatePEM)
+{
+    bool xRet = true;
+
+    if(codeSigningCertificatePEM != NULL)
+    {
+        vPortFree(codeSigningCertificatePEM);
+    }
+
+    codeSigningCertificatePEM = pvPortMalloc(strlen(pcCodeSigningCertificatePEM) + 1);
+
+    if(codeSigningCertificatePEM == NULL)
+    {
+        xRet = false;
+    }
+    else
+    {
+        strcpy(codeSigningCertificatePEM, pcCodeSigningCertificatePEM);
+    }
+
+    return xRet;
+}
+
