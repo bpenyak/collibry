@@ -304,6 +304,9 @@
     #define configOTA_POLLING_EVENTS_TIMEOUT_MS    ( 1000U )
 #endif
 
+#include "logs.h"
+
+#define AWS_OTA "_OTA"
 /**
  * @brief Macro that is called in the OTA library for logging "Error" level
  * messages.
@@ -322,7 +325,7 @@
  * for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogError
-    #define LogError( message )
+    #define LogError( message ) DBG_ERR( AWS_OTA, "%s\n", message )
 #endif
 
 /**
@@ -343,7 +346,7 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogWarn
-    #define LogWarn( message )
+    #define LogWarn( message ) DBG_WRN( AWS_OTA, "%s\n", message )
 #endif
 
 /**
@@ -364,7 +367,7 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogInfo
-    #define LogInfo( message )
+    #define LogInfo( message ) DBG_LOG( AWS_OTA, "%s\n", message )
 #endif
 
 /**
@@ -385,7 +388,7 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogDebug
-    #define LogDebug( message )
+    #define LogDebug( message ) DBG_LOG( AWS_OTA, "%s\n", message )
 #endif
 
 /* *INDENT-OFF* */

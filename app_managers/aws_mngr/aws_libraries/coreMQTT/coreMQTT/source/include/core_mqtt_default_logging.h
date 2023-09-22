@@ -43,6 +43,7 @@
 #endif
     #include "print_logs.h"
     #include <stdio.h>
+    #include "logs.h"
 /* *INDENT-ON* */
 
 /**
@@ -62,7 +63,7 @@
  * to the macro in the MQTT library on compilation.
  */
 #ifndef LogError
-    #define LogError( msg , ... )  //printf(msg , ##__VA_ARGS__)
+    #define LogError( msg )   DBG_ERR( "CMQT", "%s\n", msg )//printf(msg , ##__VA_ARGS__)
 #endif
 
 /**
@@ -82,7 +83,7 @@
  * to the macro in the MQTT library on compilation.
  */
 #ifndef LogWarn
-    #define LogWarn( msg , ... )  //printf(msg , ##__VA_ARGS__)
+    #define LogWarn( msg )   DBG_WRN( "CMQT", "%s\n", msg )//printf(msg , ##__VA_ARGS__)
 #endif
 
 /**
@@ -102,7 +103,7 @@
  * to the macro in the MQTT library on compilation.
  */
 #ifndef LogInfo
-    #define LogInfo( msg , ... )  //printf(msg , ##__VA_ARGS__)
+    #define LogInfo( msg )  DBG_LOG( "CMQT", "%s\n", msg )//printf(msg , ##__VA_ARGS__)
 #endif
 
 /**

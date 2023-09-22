@@ -10,7 +10,7 @@
 /***************************************/
 // Definitions
 /***************************************/
-#define PRINT_SERVER_TASK_STACK_SIZE  (1024 * 1)
+#define PRINT_SERVER_TASK_STACK_SIZE  (1024 * 2)
 #define PRINT_SERVER_TASK_PRIORITY    (osPriority_t) (osPriorityIdle + 1)
 #define PRINT_SERVER_TASK_NAME        "print_server_task"
 
@@ -131,7 +131,7 @@ print_server_result print_server_write_data (char* ptr, int len)
 
     if (NULL != print_server_stream_buffer_handle)
     {
-        xStreamBufferSend (print_server_stream_buffer_handle, ( void * ) ptr, ( size_t ) len, 0); 
+    	xStreamBufferSendFromISR (print_server_stream_buffer_handle, ( void * ) ptr, ( size_t ) len, 0);
     }
 
     return ret_val;

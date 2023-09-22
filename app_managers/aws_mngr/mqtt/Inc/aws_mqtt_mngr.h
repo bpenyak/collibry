@@ -45,7 +45,7 @@
  *
  */
 #ifndef AWS_IOT_ENDPOINT
-    #define AWS_IOT_ENDPOINT    "a2hueufpq2hwn9-ats.iot.eu-north-1.amazonaws.com"
+    #define AWS_IOT_ENDPOINT    "a2hueufpq2hwn9-ats.iot.eu-central-1.amazonaws.com"
 #endif
 
 /**

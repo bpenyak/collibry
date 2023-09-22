@@ -1252,7 +1252,15 @@ void mqtt_loop(void)
 
     static bool mqttMutexInitialized = false;
 
-	aws_ota_init();
+
+    static flag_ota_init = false;
+
+    if(flag_ota_init == false)
+    {
+    	aws_ota_init();
+    	flag_ota_init = true;
+    }
+
 
     if(mqttMutexInitialized != true)
     {
@@ -1755,6 +1763,23 @@ static void otaAppCallback( OtaJobEvent_t event,
             OTA_Shutdown( 0, 1 );
 
             break;
+
+ //       case OtaJobEventReceivedJob:
+
+//         	DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventReceivedJob callback from OTA Agent.");
+//             err = OTA_SetImageState( OtaImageStateAccepted );
+
+//             if( err == OtaErrNone ) {
+//                 /* Erasing passive partition */
+// //                ret = otaPal_EraseLastBootPartition();
+// //                if (ret != ESP_OK) {
+// //                	DBG_ERR( AWS_OTA_MNGR, "otaAppCallback", "Failed to erase last boot partition! (%d)", ret);
+// //                }
+//             } else {
+//             	DBG_ERR( AWS_OTA_MNGR,  " Failed to set image state as accepted." );
+//             }
+
+ //           break;
 
         default:
         	DBG_WRN( AWS_OTA_MNGR, "Received invalid callback event from OTA Agent." );
