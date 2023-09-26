@@ -681,6 +681,7 @@ static BaseType_t prvEraseBank( uint32_t bankNumber )
        pEraseInit.NbSectors = FLASH_PAGE_NB;
        pEraseInit.Sector = 0U;
        pEraseInit.TypeErase = FLASH_TYPEERASE_MASSERASE;
+       pEraseInit.VoltageRange = FLASH_VOLTAGE_RANGE_3;
 
        if( HAL_FLASHEx_Erase( &pEraseInit, &pageError ) != HAL_OK )
        {
@@ -803,9 +804,7 @@ static OtaPalStatus_t prvValidateSignature( const char * pcPubKeyLabel,
 
 OtaPalStatus_t otaPal_CreateFileForRx( OtaFileContext_t * const pxFileContext )
 {
-    OtaPalStatus_t uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
-
-    DBG_WRN(PAL_MODULE, " call function otaPal_CreateFileForRx () which need to implement !!!");
+   OtaPalStatus_t uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
 
    OtaPalContext_t * pxContext = prvGetImageContext();
 
@@ -823,7 +822,7 @@ OtaPalStatus_t otaPal_CreateFileForRx( OtaFileContext_t * const pxFileContext )
    {
        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalRxFileTooLarge, 0 );
    }
-   else if( strncmp( "b_u585i_iot02a_ntz.bin", ( char * ) pxFileContext->pFilePath, pxFileContext->filePathMaxSize ) != 0 )
+   else if( strncmp( "/", ( char * ) pxFileContext->pFilePath, pxFileContext->filePathMaxSize ) != 0 )
    {
        uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalRxFileCreateFailed, 0 );
    }
@@ -1367,7 +1366,9 @@ OtaPalStatus_t otaPal_ResetDevice( OtaFileContext_t * const pxFileContext )
     {
         //vDoSystemReset();
 // TODO: need to implement ^^^ vDoSystemReset
-    	DBG_LOG(PAL_MODULE, PAL_MODULE,  "System reset failed" );
+
+
+    	DBG_CRT(PAL_MODULE,  "System reset failed" );
 
         uxStatus = OTA_PAL_COMBINE_ERR( OtaPalUninitialized, 0 );
     }

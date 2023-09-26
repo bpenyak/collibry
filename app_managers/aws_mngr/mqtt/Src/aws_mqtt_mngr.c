@@ -901,10 +901,10 @@ static int connect_to_server_with_backoff_retries( NetworkContext_t * pNetworkCo
         /* Establish a TLS session with the MQTT broker. This example connects
          * to the MQTT broker as specified in AWS_IOT_ENDPOINT and AWS_MQTT_PORT
          * at the demo config header. */
-        LogInfo( ( "Establishing a TLS session to %.*s:%d.",
+        DBG_LOG("OTA_", "Establishing a TLS session to %.*s:%d.",
                    AWS_IOT_ENDPOINT_LENGTH,
                    AWS_IOT_ENDPOINT,
-                   AWS_MQTT_PORT ) );
+                   AWS_MQTT_PORT);
         tlsStatus = xTlsConnect ( pNetworkContext );
         if( tlsStatus != TLS_TRANSPORT_SUCCESS )
         {
@@ -921,8 +921,7 @@ static int connect_to_server_with_backoff_retries( NetworkContext_t * pNetworkCo
                 LogWarn( ( "Connection to the broker failed. Retrying connection "
                            "after %hu ms backoff.",
                            ( unsigned short ) nextRetryBackOff ) );
-                //Clock_SleepMs( nextRetryBackOff );
-                vTaskDelay( nextRetryBackOff/portTICK_PERIOD_MS );
+                vTaskDelay(pdMS_TO_TICKS(nextRetryBackOff));
             }
         }
     } while( ( tlsStatus != TLS_TRANSPORT_SUCCESS ) && ( backoffAlgStatus == BackoffAlgorithmSuccess ) );
@@ -1253,7 +1252,7 @@ void mqtt_loop(void)
     static bool mqttMutexInitialized = false;
 
 
-    static flag_ota_init = false;
+    static int flag_ota_init = false;
 
     if(flag_ota_init == false)
     {
@@ -1351,7 +1350,7 @@ void mqtt_loop(void)
 			/* Get OTA statistics for currently executing job. */
 			OTA_GetStatistics( &otaStatistics );
 
-			DBG_LOG( AWS_OTA_MNGR, " Received: %d, Queued: %d, Processed: %d, Dropped: %d",
+			DBG_LOG(AWS_OTA_MNGR, "Received: %d, Queued: %d, Processed: %d, Dropped: %d",
 					   otaStatistics.otaPacketsReceived,
 					   otaStatistics.otaPacketsQueued,
 					   otaStatistics.otaPacketsProcessed,
@@ -1782,7 +1781,7 @@ static void otaAppCallback( OtaJobEvent_t event,
  //           break;
 
         default:
-        	DBG_WRN( AWS_OTA_MNGR, "Received invalid callback event from OTA Agent." );
+        	DBG_WRN(AWS_OTA_MNGR, "Received invalid callback event from OTA Agent - %d", event);
     }
 }
 

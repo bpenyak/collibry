@@ -325,7 +325,7 @@
  * for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogError
-    #define LogError( message ) DBG_ERR( AWS_OTA, "%s\n", message )
+    #define LogError( message ) //DBG_ERR( AWS_OTA, "%s\n", message )
 #endif
 
 /**
@@ -346,7 +346,7 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogWarn
-    #define LogWarn( message ) DBG_WRN( AWS_OTA, "%s\n", message )
+    #define LogWarn( message ) //DBG_WRN( AWS_OTA, "%s\n", message )
 #endif
 
 /**
@@ -367,7 +367,7 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogInfo
-    #define LogInfo( message ) DBG_LOG( AWS_OTA, "%s\n", message )
+    #define LogInfo( message ) //DBG_LOG( AWS_OTA, "%s", message )
 #endif
 
 /**
@@ -388,7 +388,7 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogDebug
-    #define LogDebug( message ) DBG_LOG( AWS_OTA, "%s\n", message )
+    #define LogDebug( message ) //DBG_LOG( AWS_OTA, "%s\n", message )
 #endif
 
 /* *INDENT-OFF* */
