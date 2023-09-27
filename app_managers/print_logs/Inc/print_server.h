@@ -32,6 +32,7 @@ print_server_result print_server_deinit();
 
 print_server_result print_server_write_data(char* ptr, int len);
 
+void print_server_dying_gasp(void);
 
 #endif // USE_PRINT_SERVER
 

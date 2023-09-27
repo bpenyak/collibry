@@ -140,5 +140,25 @@ print_server_result print_server_write_data (char* ptr, int len)
     return ret_val;
 }
 
+void print_server_dying_gasp(void)
+{
+    uint8_t get_data[PRINT_SERVER_BUFFER_SIZE] = {0};
+    uint32_t length = 0;
+
+    do
+    {
+        length = xStreamBufferReceive(print_server_stream_buffer_handle, get_data, PRINT_SERVER_BUFFER_SIZE, 0);
+        if (0 < length)
+        {
+            HAL_UART_Transmit(&huart1, get_data, length, PRINT_SERVER_UART_HAL_TIMEOUT);
+        }
+        else
+        {
+            break;
+        }
+    } while (1);
+    
+    // TODO: add LED indication if needed
+}
 
 #endif  // USE_PRINT_SERVER

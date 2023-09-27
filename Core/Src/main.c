@@ -48,6 +48,7 @@
 #include "lfs_mngr.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
+#include "ota_pal.h"
 
 /* USER CODE END Includes */
 

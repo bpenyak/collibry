@@ -232,12 +232,13 @@ static OtaInterfaces_t otaInterfaces;
 
 #include "ota_appversion32.h"
 #include "ota_config.h"
+#include "device_cfg.h"
 
 #define APP_VERSION_MAJOR    0
 #define APP_VERSION_MINOR    9
 #define APP_VERSION_BUILD    1
 
-#define OTA_TASK_STACK_SIZE  (1024 * 2)
+#define OTA_TASK_STACK_SIZE  (1024 * 3)
 #define OTA_TASK_PRIORITY    (osPriority_t) osPriorityNormal
 #define OTA_TASK_NAME        "ota_task"
 

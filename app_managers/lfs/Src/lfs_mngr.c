@@ -124,7 +124,7 @@ int lfs_init( void )
      */
     if( err != LFS_ERR_OK )
     {
-        DBG_LOG(LFS_MODULE,  "Failed to mount partition. Formatting..." );
+        DBG_ERR(LFS_MODULE, "Failed to mount partition. Formatting..." );
         err = lfs_format( &xLfsCtx, pxCfg );
 
         if( err == 0 )
@@ -134,7 +134,7 @@ int lfs_init( void )
 
         if( err != LFS_ERR_OK )
         {
-            DBG_LOG(LFS_MODULE,  "Failed to format littlefs device." );
+            DBG_ERR(LFS_MODULE, "Failed to format littlefs device." );
         }
     }
 
@@ -144,7 +144,7 @@ int lfs_init( void )
 
         if( err != LFS_ERR_OK )
         {
-            DBG_LOG(LFS_MODULE,  "Failed to create /cfg directory." );
+            DBG_ERR(LFS_MODULE,  "Failed to create /cfg directory." );
         }
     }
 
@@ -154,7 +154,7 @@ int lfs_init( void )
 
         if( err != LFS_ERR_OK )
         {
-            DBG_LOG(LFS_MODULE,  "Failed to create /ota directory." );
+            DBG_ERR(LFS_MODULE,  "Failed to create /ota directory." );
         }
     }
 

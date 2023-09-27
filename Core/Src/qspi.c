@@ -95,7 +95,7 @@ static uint8_t QSPI_DummyCyclesCfg       (QSPI_HandleTypeDef *hqspi);
 static uint8_t QSPI_WriteEnable          (QSPI_HandleTypeDef *hqspi);
 static uint8_t QSPI_AutoPollingMemReady(QSPI_HandleTypeDef *hqspi, uint32_t Timeout);
 
-#define QSPI_MODULE     "QSPI_MEM"
+#define QSPI_MODULE     "QSPI"
 
 /**
   * @}

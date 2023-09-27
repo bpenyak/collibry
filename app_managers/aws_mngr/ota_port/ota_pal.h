@@ -242,5 +242,6 @@ OtaPalImageState_t otaPal_GetPlatformImageState( OtaFileContext_t * const pFileC
  */
 OtaPalStatus_t otaPal_ResetDevice( OtaFileContext_t * const pFileContext );
 void set_dual_mode(void);
+void otaPal_EarlyInit( void );
 
 #endif /* ifndef OTA_PAL_H_ */
