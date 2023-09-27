@@ -10,6 +10,8 @@
 /***************************************/
 // Definitions
 /***************************************/
+#define PRINT_SERVER_BUFFER_SIZE      512
+#define PRINT_SERVER_UART_HAL_TIMEOUT 100
 #define PRINT_SERVER_TASK_STACK_SIZE  (1024 * 2)
 #define PRINT_SERVER_TASK_PRIORITY    (osPriority_t) (osPriorityIdle + 1)
 #define PRINT_SERVER_TASK_NAME        "print_server_task"
@@ -38,6 +40,9 @@ static const osThreadAttr_t print_server_task_attributes =
 */
 static void print_server_task (void* param)
 {
+    uint16_t length = 0;
+    uint8_t get_data[PRINT_SERVER_BUFFER_SIZE] = {0};
+    
     for (;;)
     {
 #if (PRINT_SERVER_USE_TYPE_BUFF == 1)
@@ -45,12 +50,10 @@ static void print_server_task (void* param)
         {   
             if (xStreamBufferBytesAvailable(print_server_stream_buffer_handle))
             {
-                uint16_t length = 0;
-                uint8_t get_data = 0;
-                length = xStreamBufferReceive(print_server_stream_buffer_handle, &get_data, 1, 0);
+                length = xStreamBufferReceive(print_server_stream_buffer_handle, get_data, PRINT_SERVER_BUFFER_SIZE, 0);
                 if (0 < length)
                 {
-                    HAL_UART_Transmit(&huart1, (uint8_t *) &get_data, 1, HAL_MAX_DELAY);
+                    HAL_UART_Transmit(&huart1, get_data, length, PRINT_SERVER_UART_HAL_TIMEOUT);
                 }
             }
         }
