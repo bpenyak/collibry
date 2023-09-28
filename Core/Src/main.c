@@ -80,6 +80,7 @@ __attribute__((section("sdram_block"))) unsigned char myMemoryTest_2[1048576];
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
+static void MPU_Config(void);
 void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN PFP */
 /* USER CODE END PFP */
@@ -99,12 +100,21 @@ volatile uint32_t *DEMCR = (uint32_t *) 0xE000EDFC;
 int main(void)
 {
   /* USER CODE BEGIN 1 */
-  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-  DWT->LAR = 0xC5ACCE55;
-  DWT->CYCCNT = 0;
-  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+//  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+//  DWT->LAR = 0xC5ACCE55;
+//  DWT->CYCCNT = 0;
+//  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 
   /* USER CODE END 1 */
+
+  /* MPU Configuration--------------------------------------------------------*/
+  MPU_Config();
+
+  /* Enable I-Cache---------------------------------------------------------*/
+  SCB_EnableICache();
+
+  /* Enable D-Cache---------------------------------------------------------*/
+  SCB_EnableDCache();
 
   /* MCU Configuration--------------------------------------------------------*/
 
@@ -147,41 +157,54 @@ int main(void)
   uint16_t dev_id = 0;
   get_device_id(&dev_id);
   DBG_LOG(MAIN_MODULE, "Device ID - %X", dev_id);
-
+  
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
-
- if (lte_gps_drv_init())
- {
-   DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
- }
-
+  
+  if (lte_gps_drv_init())
+  {
+    DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
+  }
+  
   otwc_init(cann_comm_otwc_cb);
-
+  
   memset(myMemoryTest_1, 0xAB, sizeof(myMemoryTest_1));
   memset(myMemoryTest_2, 0xAB, sizeof(myMemoryTest_2));
-
+  
   if(!memcmp(myMemoryTest_1, myMemoryTest_2, sizeof(myMemoryTest_2)))
   {
-	  DBG_LOG(MAIN_MODULE, "SDRAM compare OK!");
+    DBG_LOG(MAIN_MODULE, "SDRAM compare OK!");
   }
-
+  
   cli_mngr_init();
   sys_evt_mngr_init();
   gpio_mngr_init();
-
+  
+  // Erase flash if USER_BTN was pressed
+  if (GPIO_PIN_SET == HAL_GPIO_ReadPin(USER_BTN_GPIO_Port, USER_BTN_Pin))
+  {
+    if (RV_SUCCESS != qspi_mngr_erase_all())
+    {
+      DBG_ERR(MAIN_MODULE, "External Flash memory erase failure");
+    }
+    else
+    {
+      DBG_WRN(MAIN_MODULE, "External Flash memory was erased");
+    }
+  }
+  
   int lfs_mount_stat = lfs_init();
   if( lfs_mount_stat == LFS_ERR_OK )
   {
     /*
-     * FIXME: Need to debug  the cause of internal flash status register error here.
-     * Clearing the flash status register as a workaround.
-     */
+    * FIXME: Need to debug  the cause of internal flash status register error here.
+    * Clearing the flash status register as a workaround.
+    */
     FLASH_WaitForLastOperation( 1000 );
-
+    
     DBG_LOG(MAIN_MODULE, "File System mounted." );
-
+    
     otaPal_EarlyInit();
   }
   else
@@ -271,6 +294,35 @@ void SystemClock_Config(void)
 /* USER CODE BEGIN 4 */
 
 /* USER CODE END 4 */
+
+/* MPU Configuration */
+
+void MPU_Config(void)
+{
+  MPU_Region_InitTypeDef MPU_InitStruct = {0};
+
+  /* Disables the MPU */
+  HAL_MPU_Disable();
+
+  /** Initializes and configures the Region and the memory to be protected
+  */
+  MPU_InitStruct.Enable = MPU_REGION_ENABLE;
+  MPU_InitStruct.Number = MPU_REGION_NUMBER0;
+  MPU_InitStruct.BaseAddress = 0x0;
+  MPU_InitStruct.Size = MPU_REGION_SIZE_4GB;
+  MPU_InitStruct.SubRegionDisable = 0x87;
+  MPU_InitStruct.TypeExtField = MPU_TEX_LEVEL0;
+  MPU_InitStruct.AccessPermission = MPU_REGION_NO_ACCESS;
+  MPU_InitStruct.DisableExec = MPU_INSTRUCTION_ACCESS_DISABLE;
+  MPU_InitStruct.IsShareable = MPU_ACCESS_SHAREABLE;
+  MPU_InitStruct.IsCacheable = MPU_ACCESS_NOT_CACHEABLE;
+  MPU_InitStruct.IsBufferable = MPU_ACCESS_NOT_BUFFERABLE;
+
+  HAL_MPU_ConfigRegion(&MPU_InitStruct);
+  /* Enables the MPU */
+  HAL_MPU_Enable(MPU_PRIVILEGED_DEFAULT);
+
+}
 
 /**
   * @brief  Period elapsed callback in non blocking mode

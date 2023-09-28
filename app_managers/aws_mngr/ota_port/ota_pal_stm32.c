@@ -193,7 +193,7 @@ const char * otaImageStateToString( OtaImageState_t xState )
     return pcStateString;
 }
 
-const char * otaPalImageStateToString( xPalImageState )
+const char * otaPalImageStateToString( OtaPalImageState_t xPalImageState )
 {
     const char * pcPalImageState;
 
@@ -807,7 +807,7 @@ OtaPalStatus_t otaPal_CreateFileForRx( OtaFileContext_t * const pxFileContext )
            pxContext->ulBaseAddress = FLASH_START_INACTIVE_BANK;
            pxContext->ulImageSize = pxFileContext->fileSize;
            pxContext->xPalState = OTA_PAL_FILE_OPEN;
-           pxFileContext->pFile = pxContext;
+           pxFileContext->pFile = (otaconfigOTA_FILE_TYPE *)pxContext;
        }
 
        if( OTA_PAL_MAIN_ERR( uxOtaStatus ) == OtaPalSuccess )
