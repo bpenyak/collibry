@@ -255,55 +255,6 @@ static inline uint32_t ulGetOtherBank( uint32_t ulBankNumber )
 static BaseType_t prvInitializePalContext( OtaPalContext_t * pxContext )
 {
     BaseType_t xResult = pdTRUE;
-//    lfs_t * pxLfsCtx = NULL;
-
-//    configASSERT( pxContext != NULL );
-
-//    pxLfsCtx = pxGetDefaultFsCtx();
-
-//    if( pxLfsCtx == NULL )
-//    {
-//        DBG_LOG( PAL_MODULE, "File system is not ready" );
-//        xResult = pdFALSE;
-//    }
-//    else
-//    {
-//        lfs_file_t xFile = { 0 };
-//        lfs_ssize_t xLfsErr = LFS_ERR_CORRUPT;
-
-//        pxContext->xPalState = OTA_PAL_READY;
-//        pxContext->ulTargetBank = 0;
-//        pxContext->ulBaseAddress = 0;
-//        pxContext->ulImageSize = 0;
-
-//        /* Open the file */
-//        xLfsErr = lfs_file_open( pxLfsCtx, &xFile, IMAGE_CONTEXT_FILE_NAME, LFS_O_RDONLY );
-
-//        if( xLfsErr != LFS_ERR_OK )
-//        {
-//            DBG_ERR( PAL_MODULE,"OTA PAL NV context file not found. Using defaults." );
-//        }
-//        else
-//        {
-//            OtaPalNvContext_t xNvContext = { 0 };
-
-//            xLfsErr = lfs_file_read( pxLfsCtx, &xFile, &xNvContext, sizeof( OtaPalNvContext_t ) );
-
-//            if( xLfsErr != sizeof( OtaPalNvContext_t ) )
-//            {
-//                DBG_ERR( PAL_MODULE, " Failed to read OTA image context from file: %s, rc: %d", IMAGE_CONTEXT_FILE_NAME, xLfsErr );
-//            }
-//            else
-//            {
-//                pxContext->xPalState = xNvContext.xPalState;
-//                pxContext->ulTargetBank = xNvContext.ulFileTargetBank;
-//                pxContext->ulBaseAddress = 0;
-//                pxContext->ulImageSize = 0;
-//            }
-
-//            ( void ) lfs_file_close( pxLfsCtx, &xFile );
-//        }
-//    }
 
     pxContext->xPalState = OTA_PAL_READY;
     pxContext->ulTargetBank = 0;
@@ -331,41 +282,9 @@ static BaseType_t prvInitializePalContext( OtaPalContext_t * pxContext )
 
 static BaseType_t prvWritePalNvContext( OtaPalContext_t * pxContext )
 {
-   BaseType_t xResult = pdTRUE;
-   //lfs_t * pxLfsCtx = pxGetDefaultFsCtx();
+    BaseType_t xResult = pdTRUE;
 
-   configASSERT( pxContext != NULL );
-
-//    if( pxLfsCtx == NULL )
-//    {
-//        xResult = pdFALSE;
-//        DBG_LOG(PAL_MODULE, "File system not ready." );
-//    }
-//    else
-//    {
-//     //    lfs_ssize_t xLfsErr = LFS_ERR_CORRUPT;
-//     //    lfs_file_t xFile = { 0 };
-
-//        /* Open the file */
-//        xLfsErr = lfs_file_open( pxLfsCtx, &xFile, IMAGE_CONTEXT_FILE_NAME, ( LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC ) );
-
-//        if( xLfsErr == LFS_ERR_OK )
-//        {
-//            xLfsErr = lfs_file_write( pxLfsCtx, &xFile, &xNvContext, sizeof( OtaPalNvContext_t ) );
-
-//            if( xLfsErr != sizeof( OtaPalNvContext_t ) )
-//            {
-//                DBG_ERR( PAL_MODULE, "Failed to save OTA image context to file %s, error = %d.", IMAGE_CONTEXT_FILE_NAME, xLfsErr );
-//                xResult = pdFALSE;
-//            }
-
-//            ( void ) lfs_file_close( pxLfsCtx, &xFile );
-//        }
-//        else
-//        {
-//            DBG_ERR( PAL_MODULE, "Failed to open file %s to save OTA image context, error = %d. ", IMAGE_CONTEXT_FILE_NAME, xLfsErr );
-//        }
-//    }
+    configASSERT( pxContext != NULL );
 
     xNvContext.ulFileTargetBank = pxContext->ulTargetBank;
     xNvContext.xPalState = pxContext->xPalState;
@@ -392,33 +311,6 @@ static BaseType_t prvWritePalNvContext( OtaPalContext_t * pxContext )
 static BaseType_t prvDeletePalNvContext( void )
 {
     BaseType_t xResult = pdTRUE;
-//    lfs_t * pxLfsCtx = NULL;
-
-//    pxLfsCtx = pxGetDefaultFsCtx();
-
-//    if( pxLfsCtx == NULL )
-//    {
-//        xResult = pdFALSE;
-//        DBG_ERR(PAL_MODULE, "File system not ready." );
-//    }
-//    else
-//    {
-//        struct lfs_info xFileInfo = { 0 };
-
-//        lfs_ssize_t xLfsErr = LFS_ERR_CORRUPT;
-
-//        xLfsErr = lfs_stat( pxLfsCtx, IMAGE_CONTEXT_FILE_NAME, &xFileInfo );
-
-//        if( xLfsErr == LFS_ERR_OK )
-//        {
-//            xLfsErr = lfs_remove( pxLfsCtx, IMAGE_CONTEXT_FILE_NAME );
-
-//            if( xLfsErr != LFS_ERR_OK )
-//            {
-//                xResult = pdFALSE;
-//            }
-//        }
-//    }
 
     xNvContext.ulFileTargetBank = 0x0;
     xNvContext.xPalState = OTA_PAL_NOT_INITIALIZED;
@@ -466,34 +358,52 @@ static OtaPalContext_t * prvGetImageContext( void )
 static HAL_StatusTypeDef prvFlashSetDualBankMode( void )
 {
     HAL_StatusTypeDef status = HAL_ERROR;
-   FLASH_OBProgramInitTypeDef xObContext;
+    FLASH_OBProgramInitTypeDef xObContext;
+    bool need_to_program = false;
 
-   /* Allow Access to Flash control registers and user Flash */
-   status = HAL_FLASH_Unlock();
+    // Allow Access to Flash control registers and user Flash
+    status = HAL_FLASH_Unlock();
 
-   if( status == HAL_OK )
-   {
-       /* Allow Access to option bytes sector */
-       status = HAL_FLASH_OB_Unlock();
+    if( status == HAL_OK )
+    {
+        // Allow Access to option bytes sector
+        status = HAL_FLASH_OB_Unlock();
 
-       if( status == HAL_OK )
-       {
-           /* Get the Dual bank configuration status */
-           HAL_FLASHEx_OBGetConfig( &xObContext );
+        if( status == HAL_OK )
+        {
+            // Get the Dual bank configuration status
+            HAL_FLASHEx_OBGetConfig( &xObContext );
 
-          if( ( xObContext.USERConfig & OB_NDBANK_SINGLE_BANK ) == OB_NDBANK_SINGLE_BANK )
-           {
-               xObContext.OptionType = OPTIONBYTE_USER;
-               //xObContext.USERType = OB_USER_DUALBANK;
-               xObContext.USERConfig = OB_NDBANK_DUAL_BANK;
-               status = HAL_FLASHEx_OBProgram( &xObContext );
-           }
+            xObContext.OptionType = OPTIONBYTE_USER;
 
-           ( void ) HAL_FLASH_OB_Lock();
-       }
+            if( ( xObContext.USERConfig & OB_NDBANK_SINGLE_BANK ) == OB_NDBANK_SINGLE_BANK )
+            {
+                // Clear nDBANK bit 
+                xObContext.USERConfig &= ~(FLASH_OPTCR_nDBANK);
+                need_to_program = true;
+            }
+            if( ( xObContext.USERConfig & OB_DUAL_BOOT_DISABLE ) == OB_DUAL_BOOT_DISABLE)
+            {
+                // Clear nDBOOT bit 
+                xObContext.USERConfig &= ~(FLASH_OPTCR_nDBOOT);
+                need_to_program = true;
+            }
 
-       ( void ) HAL_FLASH_Lock();
-   }
+            if( need_to_program )
+            {
+                status = HAL_FLASHEx_OBProgram( &xObContext );
+            }
+            else
+            {
+                // No need to program
+                status = HAL_OK;
+            }
+
+            ( void ) HAL_FLASH_OB_Lock();
+        }
+
+        ( void ) HAL_FLASH_Lock();
+    }
 
     return status;
 }
@@ -874,12 +784,6 @@ OtaPalStatus_t otaPal_CreateFileForRx( OtaFileContext_t * const pxFileContext )
    {
        uint32_t ulTargetBank = 0UL;
 
-       /* Set dual bank mode if not already set. */
-       if( prvFlashSetDualBankMode() != HAL_OK )
-       {
-           uxOtaStatus = OTA_PAL_COMBINE_ERR( OtaPalRxFileCreateFailed, 0 );
-       }
-
        if( OTA_PAL_MAIN_ERR( uxOtaStatus ) == OtaPalSuccess )
        {
            ulTargetBank = prvGetInactiveBank();
@@ -1055,7 +959,10 @@ void otaPal_EarlyInit( void )
 {
     OtaPalContext_t * pxCtx = prvGetImageContext();
 
-    ( void ) prvGetActiveBank();
+    if (HAL_OK != prvFlashSetDualBankMode())
+    {
+        DBG_ERR(PAL_MODULE, "Failed to configure MCU in dual bank mode");
+    }
 
     /* Check that context is valid */
     if( pxCtx != NULL )
