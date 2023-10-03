@@ -83,6 +83,7 @@ void SystemClock_Config(void);
 static void MPU_Config(void);
 void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN PFP */
+void SystemClock_Clear(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -100,15 +101,17 @@ volatile uint32_t *DEMCR = (uint32_t *) 0xE000EDFC;
 int main(void)
 {
   /* USER CODE BEGIN 1 */
-//  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-//  DWT->LAR = 0xC5ACCE55;
-//  DWT->CYCCNT = 0;
-//  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+  SystemClock_Clear();
+
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  DWT->LAR = 0xC5ACCE55;
+  DWT->CYCCNT = 0;
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 
   /* USER CODE END 1 */
 
   /* MPU Configuration--------------------------------------------------------*/
-  MPU_Config();
+//  MPU_Config();
 
   /* Enable I-Cache---------------------------------------------------------*/
   SCB_EnableICache();
@@ -153,7 +156,7 @@ int main(void)
   print_server_init ();
 #endif
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
-  
+
   uint16_t dev_id = 0;
   get_device_id(&dev_id);
   DBG_LOG(MAIN_MODULE, "Device ID - %X", dev_id);
@@ -292,6 +295,30 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+void SystemClock_Clear(void)
+{
+	/* Reset the RCC clock configuration to the default reset state ------------*/
+	/* Set HSION bit */
+	RCC->CR |= (uint32_t)0x00000001;
+
+	/* Reset CFGR register */
+	RCC->CFGR = 0x00000000;
+
+	/* Reset HSEON, CSSON and PLLON bits */
+	RCC->CR &= (uint32_t)0xFEF6FFFF;
+
+	/* Reset PLLCFGR register */
+	RCC->PLLCFGR = 0x24003010;
+
+	/* Reset HSEBYP bit */
+	RCC->CR &= (uint32_t)0xFFFBFFFF;
+
+	/* Disable all interrupts */
+	RCC->CIR = 0x00000000;
+
+	SCB->VTOR = FLASH_BASE | 0x00; /* Vector Table Relocation in Internal FLASH */
+}
 
 /* USER CODE END 4 */
 
