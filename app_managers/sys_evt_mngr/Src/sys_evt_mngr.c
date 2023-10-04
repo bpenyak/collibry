@@ -2,14 +2,20 @@
 #include "sd_card_mngr.h"
 #include <string.h>
 
+
+//#include "stm32f7xx_hal_iwdg.h"
+
 #define SYS_EVT_MODULE      "SYSE"
 
 static void sys_evt_task(void *arg);
+static void hw_watchdog_init(void);
 
 static osMessageQueueId_t sys_evt_queue_handle;
 const osMessageQueueAttr_t sys_evt_queue_attributes = {
     .name = "sys_evt_queue"
 };
+
+IWDG_HandleTypeDef * pxHwndIwdg = NULL;
 
 // Definitions for sys event card task
 osThreadId_t sys_evt_task_handle;
@@ -36,6 +42,8 @@ RV_t sys_evt_mngr_init(void)
       break;
     }
     is_init = true;
+
+    hw_watchdog_init();
 
     sys_evt_queue_handle = osMessageQueueNew(SYS_EVT_QUEUE_LENGHT, sizeof(sys_evt_t), &sys_evt_queue_attributes);
     if (NULL == sys_evt_queue_handle)
@@ -90,12 +98,21 @@ RV_t sys_evt_mngr_send_to_queue(sys_evt_t sys_evt_data)
   return status;
 }
 
+void pet_watchdog(void)
+{
+  if( pxHwndIwdg != NULL )
+  {
+    HAL_IWDG_Refresh( pxHwndIwdg );
+  }
+}
+
 static void sys_evt_task(void *arg)
 {
   sys_evt_t event_data = {0};
 
   for (;;)
   {
+    pet_watchdog();
     RV_t status = get_msg_from_queue(get_sys_evt_queue_hndlr(), &event_data, NULL, SYS_EVT_QUEUE_MSG_TIMEOUT);
     if (status == RV_SUCCESS)
     {
@@ -112,4 +129,31 @@ static void sys_evt_task(void *arg)
     }
     osDelay(SD_CARD_TASK_DELAY);
   }
+}
+
+static void hw_watchdog_init(void)
+{
+    HAL_StatusTypeDef xResult = HAL_OK;
+    // PR: IWDG_PRESCALER_4 = 0...
+    //     IWDG_PRESCALER_256 = 6
+    // Reload = (Time(ms)*32000 / (4*2^PR*1000))-1 
+    /* Set timeout to 10 seconds */
+
+    static IWDG_HandleTypeDef xIwdgHandle =
+    {
+      .Instance       = IWDG,
+      .Init.Prescaler = IWDG_PRESCALER_256,
+      .Init.Window    = IWDG_WINDOW_DISABLE,
+      .Init.Reload    = 1249,
+    };
+
+    xResult = HAL_IWDG_Init( &xIwdgHandle );
+
+    configASSERT( xResult == HAL_OK );
+
+    if( xResult == HAL_OK )
+    {
+      pxHwndIwdg = &xIwdgHandle;
+    }
+
 }

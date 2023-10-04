@@ -26,6 +26,7 @@ static const cli_cmd_t cmd[] =
   CLI_CMD_SET("UCC", cli_upload_client_cert, "Upload Client certificate. UCC <command> <pin_code>"),
   CLI_CMD_SET("URC", cli_upload_root_cert, "Upload Root certificate. URC <command> <pin_code>"),
   CLI_CMD_SET("UPK", cli_upload_private_key, "Upload Private key. UPK <command> <pin_code>"),
+  CLI_CMD_SET("DAS", cli_delete_all_flash_settings, "Delete all flash settings. DAS"),
 };
 
 /******************************************************************************/ 

@@ -40,7 +40,7 @@ osMessageQueueId_t get_sys_evt_queue_hndlr(void);
 RV_t sys_evt_mngr_init(void);
 RV_t sys_evt_mngr_deinit(void);
 RV_t sys_evt_mngr_send_to_queue(sys_evt_t sys_evt_data);
-
+void pet_watchdog(void);
 
 #ifdef __cplusplus
 }

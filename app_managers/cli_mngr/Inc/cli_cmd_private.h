@@ -44,6 +44,7 @@ int cli_configure_adc_input(int argc, char **argv);
 int cli_upload_client_cert(int argc, char **argv);
 int cli_upload_root_cert(int argc, char **argv);
 int cli_upload_private_key(int argc, char **argv);
+int cli_delete_all_flash_settings(int argc, char **argv);
 
 
 
