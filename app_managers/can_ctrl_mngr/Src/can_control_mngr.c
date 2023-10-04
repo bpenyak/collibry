@@ -1,8 +1,8 @@
+#include <string.h>
 #include "can_control_mngr.h"
-#include "string.h"
-
 #include "can_comm_otwc.h"
 #include "flash_common.h"
+#include "mem_helper.h"
 
 #define CAN_CTRL_MODULE     "CCTR"
 
@@ -452,7 +452,7 @@ static RV_t set_hndl_data_to_datarecord(can_data_hndl_t hndl_data, uint16_t sett
   datarecord.timestamp = hndl_data.epoch_time;
   datarecord.payload.can.can_id = hndl_data.can_id;
   datarecord.payload.can.msg_id = hndl_data.msg_id;
-  memcpy(&datarecord.payload.can.data, &hndl_data.msg_data, sizeof(hndl_data.msg_data)); 
+  sdrammemcpy(&datarecord.payload.can.data, &hndl_data.msg_data, sizeof(hndl_data.msg_data)); 
   datarecord.payload.can.slot_id = setting_idx;
   status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
 
@@ -462,7 +462,7 @@ static RV_t set_hndl_data_to_datarecord(can_data_hndl_t hndl_data, uint16_t sett
 static RV_t set_can_hndl_data_to_slot(uint16_t slot_number, can_data_hndl_t hndl_data)
 {
   RV_t status = RV_FAILURE;
-  memcpy(&can_slot_handle[slot_number], &hndl_data, sizeof(can_data_hndl_t));
+  sdrammemcpy(&can_slot_handle[slot_number], &hndl_data, sizeof(can_data_hndl_t));
   status = RV_SUCCESS;
   return status;
 }
@@ -475,7 +475,7 @@ static RV_t get_can_hndl_data_from_slot(uint16_t slot_number, can_data_hndl_t *h
 
   if (CAN_CTRL_SLOT_INIT == can_slot_handle[slot_number].is_init)
   {
-    memcpy(hndl_data, &can_slot_handle[slot_number], sizeof(can_data_hndl_t));
+    sdrammemcpy(hndl_data, &can_slot_handle[slot_number], sizeof(can_data_hndl_t));
     status = RV_SUCCESS;
   }
   return status;
@@ -614,7 +614,7 @@ RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings)
     empty_slot = get_empty_setting_slot();
     if (0 <= empty_slot)
     {
-      memcpy(&can_slot_setting[(uint16_t)empty_slot], &datasettings, sizeof(can_slot_settings_t));
+      sdrammemcpy(&can_slot_setting[(uint16_t)empty_slot], &datasettings, sizeof(can_slot_settings_t));
       can_slot_setting[(uint16_t)empty_slot].is_init = CAN_CTRL_SLOT_INIT;
       status = flash_set_can_filter(can_slot_setting);
     }
@@ -632,7 +632,7 @@ RV_t can_ctrl_set_settings_to_slot_for_number(uint16_t slot_number, can_slot_set
   {  
     if (RV_SUCCESS == can_slot_setting_validator(datasettings))
     {
-        memcpy(&can_slot_setting[slot_number], &datasettings, sizeof(can_slot_settings_t));
+        sdrammemcpy(&can_slot_setting[slot_number], &datasettings, sizeof(can_slot_settings_t));
         can_slot_setting[slot_number].is_init = CAN_CTRL_SLOT_INIT;
         status = RV_SUCCESS;
         flash_set_can_filter(can_slot_setting);
@@ -657,10 +657,10 @@ RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
     {
       if(CAN_CTRL_SLOT_INIT == can_slot_setting[i+1].is_init)
       {
-        memcpy(&can_slot_setting[i], &can_slot_setting[i+1], sizeof(can_slot_settings_t));
+        sdrammemcpy(&can_slot_setting[i], &can_slot_setting[i+1], sizeof(can_slot_settings_t));
       }else
       {
-        memcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
+        sdrammemcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
         break;
       }
     }
@@ -672,10 +672,10 @@ RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
     {
       if(CAN_CTRL_SLOT_INIT == can_slot_handle[i+1].is_init)
       {
-        memcpy(&can_slot_handle[i], &can_slot_handle[i+1], sizeof(can_data_hndl_t));
+        sdrammemcpy(&can_slot_handle[i], &can_slot_handle[i+1], sizeof(can_data_hndl_t));
       }else
       {
-        memcpy(&can_slot_handle[i], &can_slot_handle_def, sizeof(can_data_hndl_t));
+        sdrammemcpy(&can_slot_handle[i], &can_slot_handle_def, sizeof(can_data_hndl_t));
         break;
       }
     }
@@ -691,7 +691,7 @@ RV_t can_ctrl_delete_all_settings_from_slots(void)
 
   for (size_t i = 0; i < CAN_CTRL_SLOT_LENGH; i++)
   {
-    memcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
+    sdrammemcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
   }
   status = RV_SUCCESS;
   flash_set_can_filter(can_slot_setting);
@@ -746,7 +746,7 @@ RV_t can_ctrl_deinit(void)
     
     for (size_t i = 0; i < CAN_CTRL_SLOT_LENGH; i++)
     {
-      memcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
+      sdrammemcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
     }
     
     vTaskDelete(CanTxTaskHandle);
@@ -762,7 +762,7 @@ RV_t can_ctrl_get_settings_from_slot(uint16_t slot_number, can_slot_settings_t *
 
   if (CAN_CTRL_SLOT_INIT == can_slot_setting[slot_number].is_init)
   {
-    memcpy(datasettings, &can_slot_setting[slot_number], sizeof(can_slot_settings_t));
+    sdrammemcpy(datasettings, &can_slot_setting[slot_number], sizeof(can_slot_settings_t));
     status = RV_SUCCESS;
   }
   return status;

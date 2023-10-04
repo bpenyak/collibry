@@ -51,6 +51,8 @@
     "stdint.h": "c",
     "aws_mqtt_mngr.h": "c",
     "platform.h": "c",
-    "pkiobject.h": "c"
-  },
+    "pkiobject.h": "c",
+    "mqtt_subscription_manager.h": "c",
+    "aws_data_mngr.h": "c"
+},
 }

@@ -114,7 +114,12 @@ static void network_task(void *param)
 {
     char ip_addr[SIZE_IP_ADDR] = {'\0'};
 #if (0 == NETWORK_TEST_MODE)
-    char *data_dump_buf;
+    drs_data_dump_state_t drs_dump_state; 
+    uint8_t *data_dump_buf;
+    uint32_t data_dump_str_len = 0;
+
+    bool telemetry_failed = false;
+    uint8_t telemetry_retry_count = 0;
 #endif // NETWORK_TEST_MODE
 
     DBG_LOG(NETWORK_MODULE, "Network task started!");
@@ -180,26 +185,48 @@ static void network_task(void *param)
 #endif
             if (network_work_permission_take())
             {
-                if (DRS_DATA_DUMP_READY == drs_get_data_dump_state())
+                drs_dump_state = drs_get_data_dump_state();
+                if ((DRS_DATA_DUMP_READY == drs_dump_state) || (DRS_DATA_DUMP_SENDING == drs_dump_state))
                 {
-                    drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
-
-                    if (get_ip_addr(ip_addr))
+                    if (DRS_DATA_DUMP_SENDING != drs_dump_state)
                     {
-                        data_dump_buf = drs_get_data_dump_str_buffer();
+                        drs_set_data_dump_state(DRS_DATA_DUMP_SENDING);
+                    }
 
-                        mqtt_send_data(MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC), data_dump_buf, strlen(data_dump_buf));
+                    if (g_server_found)
+                    {
+                        drs_get_data_dump_str_buffer(&data_dump_buf, &data_dump_str_len);
 
-                        DBG_LOG(NETWORK_MODULE, "SEND DATA FROM NETWORK MANAGER !!!");
+                        if (true == mqtt_send_data(MQTT_TELEMETRY_DATA_TX_TOPIC, strlen(MQTT_TELEMETRY_DATA_TX_TOPIC), (char *)data_dump_buf, data_dump_str_len))
+                        {
+                            DBG_LOG(NETWORK_MODULE, "Telemetry dump sending complete");
 
-                        DBG_LOG(NETWORK_MODULE, "Data dump sending complete");
+                            drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
+
+                            telemetry_failed = false;
+                            telemetry_retry_count = 0;
+                        }
+                        else
+                        {
+                            DBG_ERR(NETWORK_MODULE, "Failed when sending data dump over MQTT");
+                            telemetry_failed = true;
+                            telemetry_retry_count++;
+
+                            if (telemetry_retry_count >= TELEMETRY_RETRY_COUNT_MAX)
+                            {
+                                DBG_ERR(NETWORK_MODULE, "Failed to send dump buffer for %d times. Will try next time...", TELEMETRY_RETRY_COUNT_MAX);
+
+                                drs_set_data_dump_state(DRS_DATA_DUMP_FAILED);
+
+                                telemetry_failed = false;
+                                telemetry_retry_count = 0;
+                            }
+                        }
                     }
                     else
                     {
                         DBG_ERR(NETWORK_MODULE, "Can not get webserver IP address");
                     }
-
-                    drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
                 }
 
                 mqtt_loop();
@@ -248,9 +275,9 @@ static void network_task(void *param)
 
                     if (get_ip_addr(ip_addr))
                     {
-                        data_dump_buf = drs_get_data_dump_str_buffer();
+                        drs_get_data_dump_str_buffer(&data_dump_buf, &data_dump_str_len);
 
-                        http_post_send_data_dump(ip_addr, data_dump_buf);
+                        http_post_send_data_dump(ip_addr, data_dump_buf, data_dump_str_len);
                         DBG_LOG(NETWORK_MODULE, "TEST NETWORK MANAGER !!!");
 
                         osDelay(REQUEST_POST_DELAY);

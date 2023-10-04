@@ -45,10 +45,10 @@
 #include "sys_evt_mngr.h"
 #include "sdram_mngr.h"
 #include "print_server.h"
-#include "lfs_mngr.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
 #include "ota_pal.h"
+#include "aws_data_mngr.h"
 
 /* USER CODE END Includes */
 
@@ -183,6 +183,7 @@ int main(void)
   cli_mngr_init();
   sys_evt_mngr_init();
   gpio_mngr_init();
+  aws_data_mngr_init();
   
   // Erase flash if USER_BTN was pressed
   if (GPIO_PIN_SET == HAL_GPIO_ReadPin(USER_BTN_GPIO_Port, USER_BTN_Pin))
@@ -197,23 +198,7 @@ int main(void)
     }
   }
   
-  int lfs_mount_stat = lfs_init();
-  if( lfs_mount_stat == LFS_ERR_OK )
-  {
-    /*
-    * FIXME: Need to debug  the cause of internal flash status register error here.
-    * Clearing the flash status register as a workaround.
-    */
-    FLASH_WaitForLastOperation( 1000 );
-    
-    DBG_LOG(MAIN_MODULE, "File System mounted." );
-    
-    otaPal_EarlyInit();
-  }
-  else
-  {
-    DBG_LOG(MAIN_MODULE, "Failed to mount filesystem." );
-  }
+  otaPal_EarlyInit();
 
   /* USER CODE END 2 */
 
@@ -399,6 +384,7 @@ void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */
   DBG_ERR(MAIN_MODULE, "Wrong parameters value: file %s on line %u", (char *)file, (unsigned int)line);
+  print_server_dying_gasp();
   Error_Handler();
   /* USER CODE END 6 */
 }

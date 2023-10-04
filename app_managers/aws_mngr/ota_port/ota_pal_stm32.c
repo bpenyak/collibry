@@ -38,7 +38,6 @@
 #include "ota_pal.h"
 #include "stm32f7xx.h"
 #include "stm32f7xx_hal_flash.h"
-#include "lfs.h"
 
 #include "mbedtls/pk.h"
 #include "mbedtls/md.h"
@@ -403,6 +402,11 @@ static HAL_StatusTypeDef prvFlashSetDualBankMode( void )
         }
 
         ( void ) HAL_FLASH_Lock();
+    }
+
+    if ( need_to_program )
+    {
+    	status = HAL_FLASH_OB_Launch();
     }
 
     return status;

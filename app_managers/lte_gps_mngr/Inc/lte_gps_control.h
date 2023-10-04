@@ -51,6 +51,7 @@
 #define MODULE_GET_GPSINFO_DATA        "AT+CGPSINFO"
 #define MODULE_READ_REGISTERED_IN_NETWORK "AT+CGDCONT?"
 #define MODULE_CHECK_REGISTERED_IN_NETWORK "+CGDCONT=1,\"IP\",\"%s\""  // added APN after %s place: TM_LTE_APN_ADDRESS_DEF
+#define MODULE_READ_SERIAL_NUMBER      "AT+CGSN"
 
 /******** WRITE CMD ************/
 #define MODULE_WRITE_DISABLE_ECHO      "ATE0" // Disable echo mode
@@ -126,6 +127,8 @@
 #define LTE_MODULE_SIM_MIN        0
 #define LTE_MODULE_SIM_MAX        9999
 
+#define LTE_MODULE_IMEI_LEN       20
+
 #define LTE_INTERNET_NUMBER_CHECK_PART_1  '*'
 #define LTE_INTERNET_NUMBER_CHECK_PART_2  '#'
 
@@ -161,6 +164,8 @@ RV_t apn_address_validator(uint8_t len, char *apn_data);
 RV_t set_apn_address(uint8_t  *data);
 void get_apn_address(uint8_t  *data);
 RV_t init_apn_address(void);
+
+uint8_t *lte_gps_ctrl_get_imei(void);
 
 #endif /* __LTE_GPS_CONROL_H__ */
 

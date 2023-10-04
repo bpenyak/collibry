@@ -47,11 +47,14 @@
 #include "client_cert.h"
 #include "client_private_key.h"
 #include "mqtt_subscription_manager.h"
+#include "aws_data_mngr.h"
 
 #include "semaphore.h"
 #include "ota.h"
 #include "ota_os_freertos.h"
 #include "ota_pal.h"
+
+#include "mem_helper.h"
 
 #define AWS_CERT_LENGHT CLI_BUFF_SIZE
 
@@ -68,15 +71,6 @@ typedef enum
 	AWS_MQTT_STATE_PUBLISH,
 
 } mqtt_state_t;
-
-//typedef enum MqttStatus
-//{
-//    MqttSuccess = 0,          /*!< @brief OTA MQTT interface success. */
-//    MqttPublishFailed = 0xa0, /*!< @brief Attempt to publish a MQTT message failed. */
-//    MqttSubscribeFailed,      /*!< @brief Failed to subscribe to a topic. */
-//    MqttUnsubscribeFailed     /*!< @brief Failed to unsubscribe from a topic. */
-//} MqttStatus_t;
-
 
 /**
  * @brief Maximum number or retries to publish a message in case of failures.
@@ -366,6 +360,10 @@ static StaticSemaphore_t xTlsContextSemaphoreBuffer;
  */
 static OtaEventData_t eventBuffer[ otaconfigMAX_NUM_OTA_DATA_BUFFERS ];
 
+/**
+ * @brief App dat buffer.
+ */
+static aws_data_mngr_t rx_data = {0};
 /*-----------------------------------------------------------*/
 /* Callbacks used to handle different events. */
 
@@ -1017,10 +1015,18 @@ static void mqttDataRecvCallback( MQTTContext_t * pContext,
 
     ( void ) pContext;
 
-    DBG_WRN(AWS_MQTT_CLIENT, "Received message callback, size = %d.",pPublishInfo->payloadLength);
-    						 //"Received message callback, data = %s.",
-							 //pPublishInfo->payloadLength);//,
-							 //pPublishInfo->pPayload);
+    DBG_LOG(AWS_MQTT_CLIENT, "Received message callback, size = %d.",pPublishInfo->payloadLength);
+    
+    memset(&rx_data, 0, sizeof(aws_data_mngr_t));
+    
+    if (RV_SUCCESS == aws_data_mngr_check_topic_name(pPublishInfo->pTopicName))
+    {
+      sdrammemcpy(&rx_data.topic_name, pPublishInfo->pTopicName, pPublishInfo->topicNameLength);
+      rx_data.topic_name_length = pPublishInfo->topicNameLength;
+      sdrammemcpy(&rx_data.payload, pPublishInfo->pPayload, pPublishInfo->payloadLength);
+      rx_data.payload_length = pPublishInfo->payloadLength;
+      aws_data_set_to_queue(rx_data);
+    }
 }
 
 static void registerSubscriptionManagerCallback( const char * pTopicFilter,
@@ -1305,9 +1311,9 @@ void mqtt_loop(void)
 
         	DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection is Success !");
 
-        	//OtaMqttStatus_t mqtt_status = mqttSubscribe( MQTT_EXAMPLE_SUBSCRIBE_TOPIC, strlen(MQTT_EXAMPLE_SUBSCRIBE_TOPIC), 0);
+            OtaMqttStatus_t mqtt_status = mqttSubscribe( MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC, strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC), 0);
 
-        	//DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
+            DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
 
         }
         else
@@ -1334,18 +1340,6 @@ void mqtt_loop(void)
         	DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mutex to execute process loop");
         }
 
-//		if( ( mqttStatus == MQTTSuccess ) || ( mqttStatus == MQTTNeedMoreBytes ) )
-//		{
-//#if NETWORK_DEBUG_LOGS
-//            DBG_LOG(AWS_MQTT_CLIENT, "MQTT in progress");
-//#endif
-//		}
-//		else
-//		{
-//			DBG_ERR(AWS_MQTT_CLIENT, "MQTT ERROR get data");
-//			mqtt_disconnect();
-//		}
-
         if( ( mqttStatus == MQTTSuccess ) || ( mqttStatus == MQTTNeedMoreBytes ) )
 		{
 			/* Get OTA statistics for currently executing job. */
@@ -1356,9 +1350,6 @@ void mqtt_loop(void)
 					   otaStatistics.otaPacketsQueued,
 					   otaStatistics.otaPacketsProcessed,
 					   otaStatistics.otaPacketsDropped);
-
-			/* Delay to allow data to buffer for MQTT_ProcessLoop. */
-			//vTaskDelay( OTA_EXAMPLE_LOOP_SLEEP_PERIOD_MS );
 		}
 		else
 		{
@@ -1399,17 +1390,17 @@ void test_periodic_send_data(void)
   static int counter = '0';
 	if(mqttSessionEstablished == true)
 	{
-    memset(mqtt_test_send_data, counter, sizeof(mqtt_test_send_data));                         
-		
-    uint32_t size_data_send = strlen(mqtt_test_send_data);
+        memset(mqtt_test_send_data, counter, sizeof(mqtt_test_send_data));                         
 
-		DBG_LOG(AWS_MQTT_CLIENT, "Publish message with len %d", size_data_send);
+        uint32_t size_data_send = sizeof(mqtt_test_send_data);
 
-		OtaMqttStatus_t mqtt_status = mqttPublish( MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC), mqtt_test_send_data, size_data_send, 0 );
+        DBG_LOG(AWS_MQTT_CLIENT, "Publish message with len %d", size_data_send);
 
-		DBG_LOG(AWS_MQTT_CLIENT, "Get Publish status = %d", mqtt_status);
-    
-    counter++;
+        OtaMqttStatus_t mqtt_status = mqttPublish( MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC), mqtt_test_send_data, size_data_send, 0 );
+
+        DBG_LOG(AWS_MQTT_CLIENT, "Get Publish status = %d", mqtt_status);
+
+        counter++;
 	}
 }
 
@@ -1568,20 +1559,6 @@ static void aws_ota_init(void)
         /* Start OTA demo. */
         returnStatus = start_ota();
     }
-
-    /* Disconnect from broker and close connection. */
-//    disconnect();
-//
-//    /* Wait and log message before exiting demo. */
-//    while( waitTimeoutMs > 0 )
-//    {
-//        Clock_SleepMs( OTA_EXAMPLE_TASK_DELAY_MS );
-//        waitTimeoutMs -= OTA_EXAMPLE_TASK_DELAY_MS;
-//
-//        DBG_ERR( AWS_OTA_MNGR, "Exiting demo in %d sec", waitTimeoutMs / 1000 );
-//    }
-
-//    return returnStatus;
 }
 
 static OtaMqttStatus_t mqttUnsubscribe( const char * pTopicFilter,
@@ -1729,16 +1706,9 @@ static void otaAppCallback( OtaJobEvent_t event,
         	DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventStartTest callback from OTA Agent.");
             err = OTA_SetImageState( OtaImageStateAccepted );
 
-            if( err == OtaErrNone ) {
-                /* Erasing passive partition */
-//                ret = otaPal_EraseLastBootPartition();
-//                if (ret != ESP_OK) {
-//                	DBG_ERR( AWS_OTA_MNGR, "otaAppCallback", "Failed to erase last boot partition! (%d)", ret);
-//                }
-            } else {
-            	DBG_ERR( AWS_OTA_MNGR,  " Failed to set image state as accepted." );
+            if( err != OtaErrNone ) {
+                DBG_ERR( AWS_OTA_MNGR,  " Failed to set image state as accepted." );
             }
-
             break;
 
         case OtaJobEventProcessed:
@@ -1763,23 +1733,6 @@ static void otaAppCallback( OtaJobEvent_t event,
             OTA_Shutdown( 0, 1 );
 
             break;
-
- //       case OtaJobEventReceivedJob:
-
-//         	DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventReceivedJob callback from OTA Agent.");
-//             err = OTA_SetImageState( OtaImageStateAccepted );
-
-//             if( err == OtaErrNone ) {
-//                 /* Erasing passive partition */
-// //                ret = otaPal_EraseLastBootPartition();
-// //                if (ret != ESP_OK) {
-// //                	DBG_ERR( AWS_OTA_MNGR, "otaAppCallback", "Failed to erase last boot partition! (%d)", ret);
-// //                }
-//             } else {
-//             	DBG_ERR( AWS_OTA_MNGR,  " Failed to set image state as accepted." );
-//             }
-
- //           break;
 
         default:
         	DBG_WRN(AWS_OTA_MNGR, "Received invalid callback event from OTA Agent - %d", event);
@@ -1837,110 +1790,5 @@ static int start_ota(void)
 		}
     }
 
-    /****************************** OTA Demo loop. ******************************/
-
-//    if( returnStatus == EXIT_SUCCESS )
-//    {
-//    	/* Wait till OTA library is stopped, output statistics for currently running
-//    	 * OTA job */
-//    	while( ( ( state = OTA_GetState() ) != OtaAgentStateStopped ) )
-//    	{
-//    		if( mqttSessionEstablished != true )
-//    		{
-//    			/* Connect to MQTT broker and create MQTT connection. */
-//    			if( EXIT_SUCCESS == establishConnection() )
-//    			{
-//    				/* Check if OTA process was suspended and resume if required. */
-//    				if( state == OtaAgentStateSuspended )
-//    				{
-//    					/* Resume OTA operations. */
-//    					OTA_Resume();
-//    				}
-//    				else
-//    				{
-//    					/* Send start event to OTA Agent.*/
-//    					eventMsg.eventId = OtaAgentEventStart;
-//    					OTA_SignalEvent( &eventMsg );
-//    				}
-//    			}
-//    		}
-//
-//    		if( mqttSessionEstablished == true )
-//    		{
-//
-//    			if( mqtt_permission_take() == true )
-//    			{
-//    				/* Loop to receive packet from transport interface. */
-//    				mqttStatus = MQTT_ProcessLoop( &mqttContext );
-//    				mqtt_permission_release();
-//    			}
-//    			else
-//    			{
-//    				DBG_ERR( AWS_OTA_MNGR,"Failed to acquire mutex to execute process loop ,errno=%s", strerror( errno ));
-//    			}
-//
-//    			if( ( mqttStatus == MQTTSuccess ) || ( mqttStatus == MQTTNeedMoreBytes ) )
-//    			{
-//    				/* Get OTA statistics for currently executing job. */
-//    				OTA_GetStatistics( &otaStatistics );
-//
-//    				DBG_LOG( AWS_OTA_MNGR, " Received: %d, Queued: %d, Processed: %d, Dropped: %d",
-//    						   otaStatistics.otaPacketsReceived,
-//    						   otaStatistics.otaPacketsQueued,
-//    						   otaStatistics.otaPacketsProcessed,
-//    						   otaStatistics.otaPacketsDropped);
-//
-//    				/* Delay to allow data to buffer for MQTT_ProcessLoop. */
-//    				vTaskDelay( OTA_EXAMPLE_LOOP_SLEEP_PERIOD_MS );
-//    			}
-//    			else
-//    			{
-//    				DBG_ERR( AWS_OTA_MNGR, "MQTT_ProcessLoop returned with status = %s.",
-//    							MQTT_Status_strerror( mqttStatus ));
-//
-//    				/* Disconnect from broker and close connection. */
-//    				mqtt_disconnect();
-//
-//    				/* Suspend OTA operations. */
-//    				otaRet = OTA_Suspend();
-//
-//    				if( otaRet == OtaErrNone )
-//    				{
-//    					suspendTimeout = OTA_SUSPEND_TIMEOUT_MS;
-//
-//    					while( ( ( state = OTA_GetState() ) != OtaAgentStateSuspended ) && ( suspendTimeout > 0 ) )
-//    					{
-//    						/* Wait for OTA Library state to suspend */
-//    						vTaskDelay( OTA_EXAMPLE_TASK_DELAY_MS );
-//    						suspendTimeout -= OTA_EXAMPLE_TASK_DELAY_MS;
-//    					}
-//    				}
-//    				else
-//    				{
-//    					DBG_ERR( AWS_OTA_MNGR, "OTA failed to suspend.StatusCode=%d.", otaRet);
-//    				}
-//    			}
-//    		}
-//    	}
-//    }
-//
-//    /****************************** Wait for OTA Thread. ******************************/
-//
-//    if( returnStatus == EXIT_SUCCESS )
-//    {
-//        returnJoin = pthread_join( threadHandle, NULL );
-//
-//        if( returnJoin != 0 )
-//        {
-//            LogError( ( "Failed to join thread"
-//                        ",error code = %d",
-//                        returnJoin ) );
-//
-//            returnStatus = EXIT_FAILURE;
-//        }
-//    }
-
-//    return returnStatus;
 	return EXIT_SUCCESS;
 }
-

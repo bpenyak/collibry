@@ -8,6 +8,7 @@
 #include "drs.h"
 #include "rtc.h"
 #include "device_cfg.h"
+#include "mem_helper.h"
 
 #define GPIO_MODULE     "GPIO"
 
@@ -57,7 +58,7 @@ static RV_t flash_set_gpio_settings(gpio_handler_data_t *gpio_settings)
   qspi_data_t data = {0};
   gpio_handler_data_t temp_gpio_hndlr_data[GPIO_IO_MAX_VAL] = GPIO_HNDLR_DATA_INIT;
 
-  memcpy(temp_gpio_hndlr_data, gpio_settings, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
+  sdrammemcpy(temp_gpio_hndlr_data, gpio_settings, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
 
   for (size_t i = 0; i < GPIO_IO_MAX_VAL; i++)
   {
@@ -153,7 +154,7 @@ RV_t init_gpio_mngr_setting_from_flash(void)
       break;
     }
 
-    memcpy(gpio_hndlr_data, temp_gpio_hndlr_data, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
+    sdrammemcpy(gpio_hndlr_data, temp_gpio_hndlr_data, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
 
     for (size_t i = 0; i < GPIO_IO_MAX_VAL; i++)
     {
@@ -184,7 +185,7 @@ static RV_t get_msg_from_gpio_queue(gpio_handler_data_t *msg_ptr)
 
 static void gpio_mngr_update_data(gpio_handler_data_t data)
 {
-  memcpy(&gpio_hndlr_data[data.io_pin], &data, sizeof(gpio_handler_data_t));
+  sdrammemcpy(&gpio_hndlr_data[data.io_pin], &data, sizeof(gpio_handler_data_t));
   gpio_hndlr_data[data.io_pin].input_start_time = 0;
 }
 
@@ -687,4 +688,43 @@ static void gpio_mngr_task(void *arg)
 
     osDelay(GPIO_MNGR_TASK_DELAY);
   }
+}
+
+
+RV_t gpio_mngr_get_gpio_settings(gpio_handler_data_t *gpio_data)
+{
+  RV_t status = RV_FAILURE;
+
+  sdrammemcpy(gpio_data, &gpio_hndlr_data[gpio_data->io_pin], sizeof(gpio_handler_data_t));
+  status = RV_SUCCESS;
+
+  return status;
+}
+
+uint8_t gpio_mngr_get_io_idx(gpio_io_t io, gpio_work_t type)
+{
+    assert_param(io < GPIO_IO_MAX_VAL);
+    assert_param(type < GPIO_PIN_WORK_MAX_VAL);
+
+    uint8_t offset = 0;
+
+    switch (type)
+    {
+        case GPIO_PIN_WORK_AS_OUTPUT:
+        offset = 0;
+        break;
+
+        case GPIO_PIN_WORK_AS_INPUT:
+        offset = 4;
+        break;
+
+        case GPIO_PIN_WORK_AS_ADC:
+        offset = 8;
+        break;
+
+        default:
+        return 0;
+    }
+
+    return (io - offset);
 }

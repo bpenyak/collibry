@@ -1,11 +1,11 @@
 #include <stdint.h>
 
 #define TM_FW_VERSION_MAJOR             0
-#define TM_FW_VERSION_MINOR             2
-#define TM_FW_VERSION_BUILD             3
+#define TM_FW_VERSION_MINOR             3
+#define TM_FW_VERSION_BUILD             0
 
 #if 1
-#define TM_DEVICE_NAME					"device_ota_test"
+#define TM_DEVICE_NAME					"device_rd"
 #else
 #error "Device name should be set according to AWS configuration"
 #define TM_DEVICE_NAME         ""
@@ -14,6 +14,10 @@
 #define AWS_DEVICE_NAME					TM_DEVICE_NAME
 
 #define MQTT_TEST 					    1
+
+#define COM_PROTOCOL_VER_MAJOR          0
+#define COM_PROTOCOL_VER_MINOR          0
+#define COM_PROTOCOL_VER_PATCH          0
 
 #define TM_WEBSERVER_IP_LINK			"colibri1.uat.link"
 #define TM_WEBSERVER_IP                 "185.95.21.12" // not used for now, please enter correct link in TM_WEBSERVER_IP_LINK

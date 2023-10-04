@@ -3,25 +3,26 @@
 
 #if 1
 // For now the default certificate is for device_test_1
-const char client_cert[] = "-----BEGIN CERTIFICATE-----\r\n"\
-"MIIDWTCCAkGgAwIBAgIUY2aGOBe9jzUjlnT1VNX+G2vwb2owDQYJKoZIhvcNAQEL\r\n"\
-"BQAwTTFLMEkGA1UECwxCQW1hem9uIFdlYiBTZXJ2aWNlcyBPPUFtYXpvbi5jb20g\r\n"\
-"SW5jLiBMPVNlYXR0bGUgU1Q9V2FzaGluZ3RvbiBDPVVTMB4XDTIzMDkxODEwMzEy\r\n"\
-"MFoXDTQ5MTIzMTIzNTk1OVowHjEcMBoGA1UEAwwTQVdTIElvVCBDZXJ0aWZpY2F0\r\n"\
-"ZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAK9hqF67fJ5Czh6k6VxM\r\n"\
-"WeuDHXKUBmv5SFxySXM+RLMS8drvI+DbUnKIpUKwuXMrj9e0pT/dYVysQHSBDygG\r\n"\
-"ck9VvC/FG1f6JHnjkUtyVdLB04Fq42lJKoZVHgJBqCEICq5q7GToJUjiSnHrShPc\r\n"\
-"QBJNA/MyeSr3AbppEPEFeXv/s9Gnm4gpdIbu3joE4jkgGcUl9Bg8zFu3mf6WiVej\r\n"\
-"piugp0Os0MUIzJfIVclH3yAxAAJhxbfPPF8JVRRybRVmEVclLwulpDMYzuU3gZ92\r\n"\
-"Kd2DTh1JJPkGXFNq0mg8K4dINyTkVsOPte6jtyHxnQ1ILq5Y8oLvHsmvcAthtPFk\r\n"\
-"5Y0CAwEAAaNgMF4wHwYDVR0jBBgwFoAUZ8dahMF0nxv7/jsj4CzI05CArUMwHQYD\r\n"\
-"VR0OBBYEFGfwHftnOqZYjXYxz2+6WXRzC9s2MAwGA1UdEwEB/wQCMAAwDgYDVR0P\r\n"\
-"AQH/BAQDAgeAMA0GCSqGSIb3DQEBCwUAA4IBAQBNFPMAnCzo5RBUUsOrLZYSPFa9\r\n"\
-"aERHNGQIXYSGmm2TxxG8V8trmpbsSoz1h0OT5bK8KZ2pZ5BzLbUNnCLL92099zOB\r\n"\
-"Y1ET+Z3fX/jfDZu/zI9BGHMaXC4aEfv85SX8SUyhWKKbl6g6yTxi5WzlXYP4g1C5\r\n"\
-"XTKtnxxku/EYbynp3K3qQpcLAvH/KAhaNOT3ilBU5gsooSwtiHFyf77wAdUYHgNI\r\n"\
-"+77jjAoN0hpNbXgaPFSOLyCWI2QLJakHexdkc0VI/ojO0OzRfYzcDTjnC14fFlbi\r\n"\
-"Q2KaLUqhaXwT4M1JfHEX9TyyXR74mNsXjWNkY2J/2KabTUcKEijvYb6XE3l/\r\n"\
+const char client_cert[] =                                            \
+"-----BEGIN CERTIFICATE-----\r\n"                                     \
+"MIIDWjCCAkKgAwIBAgIVAIo5269X56hVZIat0pYQl4WvZz0LMA0GCSqGSIb3DQEB\r\n"\
+"CwUAME0xSzBJBgNVBAsMQkFtYXpvbiBXZWIgU2VydmljZXMgTz1BbWF6b24uY29t\r\n"\
+"IEluYy4gTD1TZWF0dGxlIFNUPVdhc2hpbmd0b24gQz1VUzAeFw0yMzA5MjYxMTU3\r\n"\
+"MDZaFw00OTEyMzEyMzU5NTlaMB4xHDAaBgNVBAMME0FXUyBJb1QgQ2VydGlmaWNh\r\n"\
+"dGUwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDOMzTj5QiFOTQYWSX5\r\n"\
+"F2bS0Bpt/kXqQaQbNitktRw9pIoaOpEEqG4D7+dMEnJD6Z2B4hntMaEaJtKd9Xuz\r\n"\
+"Zv+5zrlHUWyIWq+Ow045Fg6OewXpqFZ3e3DNDbDdZcQoILyLXyD6/fArm/3/U7eF\r\n"\
+"EJa73DXsJ4ktISB7cfGePcKwJO5QteXuypBUc41cbDEJokXXgnqajOyorCZz9c1x\r\n"\
+"Fo8OQAtSepZPJbrI4bov48HJEzevYeL7TlifHH5DnysT0rpW89QAZkDqUV6+SksV\r\n"\
+"fBmyA36NwJBM+e9UDxYLhFGajL1b0U/5M5jCVMBKBIWMOyf7UGuwKu8o0xHOwhgc\r\n"\
+"mW4DAgMBAAGjYDBeMB8GA1UdIwQYMBaAFG/4GCZ9nywjI4l18uJ4z95YkHO1MB0G\r\n"\
+"A1UdDgQWBBTfyluooBeHY4eWGqUYzSf0AnCc6zAMBgNVHRMBAf8EAjAAMA4GA1Ud\r\n"\
+"DwEB/wQEAwIHgDANBgkqhkiG9w0BAQsFAAOCAQEALw/hyaknWMfFRcdUhNofAa8K\r\n"\
+"+WeaVGdYk73h8D0CUwFb7+8DXljiDliPf5I5hibyMfrc20lUAe0ncn9pnSiRn2iQ\r\n"\
+"7zuQ2AWQq+86ZUtp14jBsMXyKobd+z627d8M9tKHKPgk2ehPZCj11e6iznfuTxt0\r\n"\
+"Ulngh9oK6LTe1s68CJiXspIZ/iYkg15GhWifkzSZKXfDQG0+eJIFlMl9DSVZBWLW\r\n"\
+"od14VBh7+QxVg7pFfZpXhjPo/W2UI0Rcjou5cqqK2JpqTiY/BevWiCCWgfrtZ7rr\r\n"\
+"khqaAfUYGV1unhRjf4cD9mJrLblXLlNcV7jTMSRTTsOz37VyqgIgRk/TH3Q1ig==\r\n"\
 "-----END CERTIFICATE-----\r\n";
 
                              			  

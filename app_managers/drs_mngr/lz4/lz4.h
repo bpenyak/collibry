@@ -188,7 +188,6 @@ LZ4LIB_API const char* LZ4_versionString (void);   /**< library version string; 
  */
 LZ4LIB_API int LZ4_compress_default(const char* src, char* dst, int srcSize, int dstCapacity);
 
-void sdrammemcpy(void* dest, const void* src, size_t size);
 /*! LZ4_decompress_safe() :
  * @compressedSize : is the exact complete size of the compressed block.
  * @dstCapacity : is the size of destination buffer (which must be already allocated),

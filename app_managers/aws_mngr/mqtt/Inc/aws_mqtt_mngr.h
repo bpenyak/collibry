@@ -77,11 +77,17 @@
  */
 // TODO: Ruslan please check and change topics for next steps !!!
 
+#define MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC     CLIENT_IDENTIFIER "/configuration_commands/command_set"
+
+#define MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC       CLIENT_IDENTIFIER "/command_responce"
+
 #define MQTT_EXAMPLE_SUBSCRIBE_TOPIC             CLIENT_IDENTIFIER "/example/topic_recv"
 
 #define MQTT_EXAMPLE_PUBLISH_TOPIC               CLIENT_IDENTIFIER "/example/topic_data"
 
-#define MQTT_EXAMPLE_FILTER_TOPIC                CLIENT_IDENTIFIER "/example"
+#define MQTT_EXAMPLE_FILTER_TOPIC                 CLIENT_IDENTIFIER 
+
+#define MQTT_TELEMETRY_DATA_TX_TOPIC              CLIENT_IDENTIFIER "/telemetry_data"
 
 /**
  * @brief The common prefix for all OTA topics.

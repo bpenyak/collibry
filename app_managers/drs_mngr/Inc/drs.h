@@ -46,6 +46,7 @@ typedef enum
     DRS_DATA_DUMP_READY,
     DRS_DATA_DUMP_SENDING,
     DRS_DATA_DUMP_SENT,
+    DRS_DATA_DUMP_FAILED,
 
     DRS_DATA_DUMP_COUNT
 } drs_data_dump_state_t;
@@ -62,7 +63,13 @@ typedef struct
     drs_data_dump_state_t dump_state;
     uint32_t              failed_attempt_count; //WARNING: functionality is not implemented yet
     uint32_t              last_failed_attempt_timestamp; //WARNING: functionality is not implemented yet
-    
+
+    // dump string fields
+    uint8_t               *dump_buf;
+    uint32_t              dump_buf_size;
+    uint8_t               *compr_buf;
+    uint32_t              compr_buf_size;
+    uint32_t              dump_str_len;
 } drs_status_t;
 
 
@@ -97,20 +104,45 @@ typedef struct
     uint32_t timestamp;
 } data_record_t;
 
+typedef struct
+{
+  bool rapid_mode_state;
+  uint32_t rapid_mode_freq;
+  uint32_t rapid_mode_timeout;
+}drs_rapid_mode_t;
+
+typedef enum
+{
+  DRS_TELEMETRY_COLLECTION_BY_TIME = 0,
+  DRS_TELEMETRY_COLLECTION_BY_NUMBER,
+}drs_telemetry_collection_t;
+
+typedef struct
+{
+  drs_telemetry_collection_t telemetry_collect_type;
+  uint32_t telemetry_conf_data;
+}drs_telemetry_conf_t;
+
 osMessageQueueId_t get_data_record_queue_hndlr(void);
 
 RV_t drs_init(void);
 void drs_deinit(void);
-void drs_dump_prepare(char *buf, uint32_t buf_size);
+uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump_buf_size, char *compr_buf, uint32_t compr_buf_size);
 drs_data_dump_state_t drs_get_data_dump_state(void);
 void drs_set_data_dump_state(drs_data_dump_state_t state);
 RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag);
-char *drs_get_data_dump_str_buffer(void);
+void drs_get_data_dump_str_buffer(uint8_t **dump_buf, uint32_t *dump_str_len);
 
 RV_t device_id_validator(uint8_t *dev_id);
 RV_t set_device_id(uint8_t  *data);
 void get_device_id(uint16_t  *dev_id);
 RV_t init_device_id(void);
+RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data);
+RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data);
+RV_t flash_set_drs_collection_data(drs_telemetry_conf_t *collect_data);
+RV_t flash_get_drs_collection_data(drs_telemetry_conf_t *collect_data);
+RV_t init_drs_collection_data(void);
+RV_t get_drs_collection_data(drs_telemetry_conf_t *collect_data);
 
 #ifdef __cplusplus
 }

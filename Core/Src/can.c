@@ -24,6 +24,7 @@
 
 #include "string.h"
 #include "flash_common.h"
+#include "mem_helper.h"
 /* define functions prototypes*/
 
 extern osMessageQueueId_t qspiQueueHandle;
@@ -118,9 +119,9 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
       can_rx_data.msg_id = RxHeader.StdId;
       can_rx_data.msg_len = RxHeader.DLC;
 
-      memcpy(can_rx_data.msg_data, RxData, can_rx_data.msg_len);
+      sdrammemcpy(can_rx_data.msg_data, RxData, can_rx_data.msg_len);
       get_datetime(&datetime);
-      memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
+      sdrammemcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
       can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
       xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
@@ -142,9 +143,9 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
       can_rx_data.msg_id = RxHeader.StdId;
       can_rx_data.msg_len = RxHeader.DLC;
 
-      memcpy(can_rx_data.msg_data, RxData, can_rx_data.msg_len);
+      sdrammemcpy(can_rx_data.msg_data, RxData, can_rx_data.msg_len);
       get_datetime(&datetime);
-      memcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
+      sdrammemcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
       can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
 
@@ -598,6 +599,8 @@ static void can_1_init_with_speed(can_speed_settings_t speed_setting)
 
   CAN_FilterTypeDef hcan1_filter;
 
+  hcan1_filter.FilterIdHigh = 4;
+  hcan1_filter.FilterIdLow = 2;
   hcan1_filter.FilterMaskIdHigh = 0x0000;
   hcan1_filter.FilterMaskIdLow = 0x0000;
   hcan1_filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
@@ -654,6 +657,8 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
   /* USER CODE BEGIN CAN2_Init 2 */
   CAN_FilterTypeDef hcan2_filter;
 
+  hcan2_filter.FilterIdHigh = 4;
+  hcan2_filter.FilterIdLow = 2;
   hcan2_filter.FilterMaskIdHigh = 0x0000;
   hcan2_filter.FilterMaskIdLow = 0x0000;
   hcan2_filter.FilterFIFOAssignment = CAN_FILTER_FIFO1;
@@ -661,6 +666,7 @@ static void can_2_init_with_speed(can_speed_settings_t speed_setting)
   hcan2_filter.FilterMode = CAN_FILTERMODE_IDMASK;
   hcan2_filter.FilterScale = CAN_FILTERSCALE_32BIT;
   hcan2_filter.FilterActivation = CAN_FILTER_ENABLE;
+  hcan2_filter.SlaveStartFilterBank = 14; // TODO: must be retested this config
   //hcan2_filter.SlaveStartFilterBank = 14;
   
   if (HAL_CAN_ConfigFilter(&hcan2, &hcan2_filter) != HAL_OK) {
@@ -695,11 +701,11 @@ static RV_t flash_set_can_speed(can_settings_t *can_setting)
     switch (can_setting->can_id)
     {
     case CAN_1:
-      memcpy(&can_set[0], can_setting, sizeof(can_settings_t));
+      sdrammemcpy(&can_set[0], can_setting, sizeof(can_settings_t));
       break;
 
     case CAN_2:
-      memcpy(&can_set[1], can_setting, sizeof(can_settings_t));
+      sdrammemcpy(&can_set[1], can_setting, sizeof(can_settings_t));
       break;
 
     default:
@@ -728,7 +734,7 @@ static RV_t flash_get_can_speed(can_number_t can_id, can_settings_t *can_setting
     switch (can_id)
     {
     case CAN_1:
-      memcpy(can_setting, &can_set[0], sizeof(can_settings_t));
+      sdrammemcpy(can_setting, &can_set[0], sizeof(can_settings_t));
       if(RV_SUCCESS != can_check_speed_setting(can_setting->can_speed))
       {
     	  can_setting->can_id = CAN_1;
@@ -737,7 +743,7 @@ static RV_t flash_get_can_speed(can_number_t can_id, can_settings_t *can_setting
       break;
 
     case CAN_2:
-      memcpy(can_setting, &can_set[1], sizeof(can_settings_t));
+      sdrammemcpy(can_setting, &can_set[1], sizeof(can_settings_t));
       if(RV_SUCCESS != can_check_speed_setting(can_setting->can_speed))
       {
         can_setting->can_id = CAN_2;
@@ -766,7 +772,7 @@ RV_t can_set_speed(can_settings_t can_setting)
       if (can_speed_settings[i].speed == can_setting.can_speed)
       {
         can_1_init_with_speed(can_speed_settings[i]);
-        memcpy(&can_1_setting, &can_setting, sizeof(can_settings_t));
+        sdrammemcpy(&can_1_setting, &can_setting, sizeof(can_settings_t));
         status = RV_SUCCESS;
         break;
       }
@@ -780,7 +786,7 @@ RV_t can_set_speed(can_settings_t can_setting)
       if (can_speed_settings[i].speed == can_setting.can_speed)
       {
         can_2_init_with_speed(can_speed_settings[i]);
-        memcpy(&can_2_setting, &can_setting, sizeof(can_settings_t));
+        sdrammemcpy(&can_2_setting, &can_setting, sizeof(can_settings_t));
         status = RV_SUCCESS;
         break;
       }

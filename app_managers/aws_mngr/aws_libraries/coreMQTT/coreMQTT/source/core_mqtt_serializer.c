@@ -30,6 +30,7 @@
 #include <assert.h>
 
 #include "core_mqtt_serializer.h"
+#include "mem_helper.h"
 
 /* Include config defaults header to get default values of configs. */
 #include "core_mqtt_config_defaults.h"

@@ -37,6 +37,7 @@
 static uint8_t internet_number[TM_INTERNET_NUMBER_LEN] = {'\0'};
 static uint8_t apn_address[TM_APN_ADDRESS_LEN] = {'\0'};
 static uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
+static uint8_t modem_imei[LTE_MODULE_IMEI_LEN] = {'\0'};
 
 uint32_t gps_freq = GPS_DEF_SEND_DATARECORD_DELAY_MS;
 
@@ -145,6 +146,7 @@ static bool lte_module_enable_dtr();
 static bool lte_module_enter_PIN_code(void);
 static bool lte_module_check_network_register(uint16_t* network, uint8_t* status);
 static bool lte_module_check_gprs_network_register(uint16_t* network, uint8_t* status);
+static bool lte_module_get_imei(uint8_t *imei, uint16_t max_len);
 
 static bool check_internet_handler(modem_status_t *modem_status_handle);
 static bool ppp_handler(modem_status_t *modem_status_handle);
@@ -402,9 +404,15 @@ static bool state_check_modem (modem_status_t * status_handle)
         continue;
       }
 
-      if(lte_module_change_boudrate(FAST_BOUDRATE)){
-    	  DBG_LOG(LTE_GPS_MODEM, "Change BaudRate to %d", FAST_BOUDRATE);
-    	  usart_change_boudrate(FAST_BOUDRATE);
+      if (lte_module_change_boudrate(FAST_BOUDRATE))
+      {
+        DBG_LOG(LTE_GPS_MODEM, "Change BaudRate to %d", FAST_BOUDRATE);
+        usart_change_boudrate(FAST_BOUDRATE);
+      }
+
+      if (false == lte_module_get_imei(modem_imei, LTE_MODULE_IMEI_LEN))
+      {
+        DBG_ERR(LTE_GPS_MODEM, "Can't get module IMEI - %s", modem_imei);
       }
 
       DBG_LOG(LTE_GPS_MODEM,"Modem responded is true");
@@ -1184,6 +1192,29 @@ static bool lte_module_enable_dtr(void)
     return ret_val;
 }
 
+static bool lte_module_get_imei(uint8_t *imei, uint16_t max_len)
+{
+    assert_param(imei != NULL);
+    assert_param(max_len > 0);
+
+    bool ret_val = false;
+    char result[MAX_MESSAGE_LENGTH] = {0};
+    uint16_t result_size = 0;
+
+    if (send_response_at_cmd(MODULE_READ_SERIAL_NUMBER TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+    {
+        // we know that first two symbols are separators, so make result + 2
+        char *imei_token = strtok(result + 2, "\r");
+        if (imei_token != NULL)
+        {
+            snprintf((char *)imei, max_len, "%s", imei_token);
+            ret_val = true;
+        }
+    }
+
+    return ret_val;
+}
+
 // Commented for future use
 #if 0
 static bool lte_module_check_signal(uint16_t* rssi, uint8_t* ber){
@@ -1692,7 +1723,7 @@ static RV_t update_rtc_from_gps(gps_parse_data_t data)
   }
   return status;
 }
-////////////////////////////////
+
 RV_t sim_code_validator(char *data)
 {
   RV_t status = RV_FAILURE;
@@ -1966,4 +1997,9 @@ RV_t init_apn_address(void)
   }
 
   return status;
+}
+
+uint8_t *lte_gps_ctrl_get_imei(void)
+{
+    return modem_imei;
 }

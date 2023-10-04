@@ -117,7 +117,7 @@
 #define LZ4_STATIC_LINKING_ONLY  /* LZ4_DISTANCE_MAX */
 #include "lz4.h"
 /* see also "memory routines" below */
-
+#include "mem_helper.h"
 
 /*-************************************
 *  Compiler Options
@@ -1416,35 +1416,6 @@ int LZ4_compress_fast(const char* src, char* dest, int srcSize, int dstCapacity,
     FREEMEM(ctxPtr);
 #endif
     return result;
-}
-
-void sdrammemcpy(void* dest, const void* src, size_t size)
-{
-  uint8_t *dest_ptr = dest;
-  uint8_t *src_ptr = src;
-  uint32_t dest_addr = (uint32_t)&dest_ptr;
-
-  if ((dest_addr % 4) == 0)
-  {
-    memcpy(dest_ptr, src_ptr, size);
-  }
-  else
-  {
-    while (size > 0)
-    {
-      *dest_ptr = *src_ptr;
-      dest_ptr ++;
-      src_ptr ++;
-      size --;
-      dest_addr = (uint32_t)&dest_ptr;
-
-      if ((dest_addr % 4) == 0)
-      {
-        memcpy(dest_ptr, src_ptr, size);
-        break;
-      }
-    }
-  }
 }
 
 int LZ4_compress_default(const char* src, char* dst, int srcSize, int dstCapacity)
