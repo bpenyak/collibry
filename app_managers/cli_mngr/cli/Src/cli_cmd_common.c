@@ -720,3 +720,15 @@ int cli_upload_private_key(int argc, char **argv)
   }
 	return 0;
 }
+
+int cli_delete_all_flash_settings(int argc, char **argv)
+{
+  int status = -1;
+
+  if (RV_SUCCESS == qspi_mngr_erase_all())
+  {
+    status = 0;
+  }
+    
+	return status;
+}

@@ -211,12 +211,12 @@
 						</tool>
 					</fileInfo>
 					<sourceEntries>
-						<entry excluding="Src/syscalls.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
-						<entry excluding="App/net_sockets.c|custom_app/mbedtls.c|custom_app/mbedtls.h|custom_app/hardware_rng.c|custom_app/mbedtls_config.h|custom_app/mbedtls_config_copy.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
 						<entry excluding="aws_mngr/aws_libraries/ota/source/portable/os/ota_os_posix.c|aws_mngr/aws_libraries/ota/source/portable/os/ota_os_posix.h|aws_mngr/aws_libraries/ota/source/dependency/3rdparty/tinycbor/src/open_memstream.c|aws_mngr/aws_libraries/coreMQTT/config/core_mqtt_config.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="app_managers"/>
+						<entry excluding="Src/syscalls.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
+						<entry excluding="App/net_sockets.c|custom_app/mbedtls.c|custom_app/mbedtls.h|custom_app/hardware_rng.c|custom_app/mbedtls_config.h|custom_app/mbedtls_config_copy.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>
