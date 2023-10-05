@@ -158,6 +158,9 @@ static void init_subcommand_data_storage(void)
   subcommand_data_storage[AWS_CONFIG_CAN_BITRATE].command_module = AWS_CONFIG_CAN_BITRATE;
   sdrammemcpy(subcommand_data_storage[AWS_CONFIG_CAN_BITRATE].subcommand_in_str, "SET.CAN", strlen("SET.CAN"));
 
+  subcommand_data_storage[AWS_CONFIG_GET_CAN_BITRATE].command_module = AWS_CONFIG_GET_CAN_BITRATE;
+  sdrammemcpy(subcommand_data_storage[AWS_CONFIG_GET_CAN_BITRATE].subcommand_in_str, "GET.CAN", strlen("GET.CAN"));
+
   subcommand_data_storage[AWS_CONFIG_GPS_FREQ].command_module = AWS_CONFIG_GPS_FREQ;
   sdrammemcpy(subcommand_data_storage[AWS_CONFIG_GPS_FREQ].subcommand_in_str, "GPS", strlen("GPS"));
 
@@ -326,6 +329,12 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
       cmd_storage->data_set_cb = cmd_set_can_speed_cb;
     	cmd_storage->data_get_cb = cmd_get_can_speed_cb;
     break;   
+
+  case AWS_CONFIG_GET_CAN_BITRATE:
+      status = cmd_parse_can_bitrate(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_can_speed_cb;
+    	cmd_storage->data_get_cb = cmd_get_can_speed_cb;
+    break; 
 
   case AWS_CONFIG_GPS_FREQ:
       status = cmd_parse_gps_freq(command_string, cmd_storage);

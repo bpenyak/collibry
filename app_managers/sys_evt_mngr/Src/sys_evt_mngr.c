@@ -43,7 +43,9 @@ RV_t sys_evt_mngr_init(void)
     }
     is_init = true;
 
+    #if USING_IWDT
     hw_watchdog_init();
+    #endif
 
     sys_evt_queue_handle = osMessageQueueNew(SYS_EVT_QUEUE_LENGHT, sizeof(sys_evt_t), &sys_evt_queue_attributes);
     if (NULL == sys_evt_queue_handle)
@@ -112,7 +114,10 @@ static void sys_evt_task(void *arg)
 
   for (;;)
   {
+    #if USING_IWDT
     pet_watchdog();
+    #endif
+
     RV_t status = get_msg_from_queue(get_sys_evt_queue_hndlr(), &event_data, NULL, SYS_EVT_QUEUE_MSG_TIMEOUT);
     if (status == RV_SUCCESS)
     {
