@@ -136,7 +136,6 @@ static uint32_t prvGetActiveBank( void );
 static uint32_t prvGetInactiveBank( void );
 
 /* STM32 HAL Wrappers */
-static HAL_StatusTypeDef prvFlashSetDualBankMode( void );
 static BaseType_t prvSelectBank( uint32_t ulNewBank );
 static uint32_t prvGetBankSettingFromOB( void );
 
@@ -351,65 +350,6 @@ static OtaPalContext_t * prvGetImageContext( void )
     }
 
     return pxCtx;
-}
-
-
-static HAL_StatusTypeDef prvFlashSetDualBankMode( void )
-{
-    HAL_StatusTypeDef status = HAL_ERROR;
-    FLASH_OBProgramInitTypeDef xObContext;
-    bool need_to_program = false;
-
-    // Allow Access to Flash control registers and user Flash
-    status = HAL_FLASH_Unlock();
-
-    if( status == HAL_OK )
-    {
-        // Allow Access to option bytes sector
-        status = HAL_FLASH_OB_Unlock();
-
-        if( status == HAL_OK )
-        {
-            // Get the Dual bank configuration status
-            HAL_FLASHEx_OBGetConfig( &xObContext );
-
-            xObContext.OptionType = OPTIONBYTE_USER;
-
-            if( ( xObContext.USERConfig & OB_NDBANK_SINGLE_BANK ) == OB_NDBANK_SINGLE_BANK )
-            {
-                // Clear nDBANK bit 
-                xObContext.USERConfig &= ~(FLASH_OPTCR_nDBANK);
-                need_to_program = true;
-            }
-            if( ( xObContext.USERConfig & OB_DUAL_BOOT_DISABLE ) == OB_DUAL_BOOT_DISABLE)
-            {
-                // Clear nDBOOT bit 
-                xObContext.USERConfig &= ~(FLASH_OPTCR_nDBOOT);
-                need_to_program = true;
-            }
-
-            if( need_to_program )
-            {
-                status = HAL_FLASHEx_OBProgram( &xObContext );
-            }
-            else
-            {
-                // No need to program
-                status = HAL_OK;
-            }
-
-            ( void ) HAL_FLASH_OB_Lock();
-        }
-
-        ( void ) HAL_FLASH_Lock();
-    }
-
-    if ( need_to_program )
-    {
-    	status = HAL_FLASH_OB_Launch();
-    }
-
-    return status;
 }
 
 static BaseType_t prvSelectBank( uint32_t ulNewBank )
@@ -962,11 +902,6 @@ OtaPalStatus_t otaPal_ActivateNewImage( OtaFileContext_t * const pxFileContext )
 void otaPal_EarlyInit( void )
 {
     OtaPalContext_t * pxCtx = prvGetImageContext();
-
-    if (HAL_OK != prvFlashSetDualBankMode())
-    {
-        DBG_ERR(PAL_MODULE, "Failed to configure MCU in dual bank mode");
-    }
 
     /* Check that context is valid */
     if( pxCtx != NULL )

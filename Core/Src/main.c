@@ -149,7 +149,7 @@ int main(void)
   flash_data_init();
   sd_card_mngr_init();
 #if USE_PRINT_SERVER
-  print_server_init ();
+  print_server_init();
 #endif
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
 
