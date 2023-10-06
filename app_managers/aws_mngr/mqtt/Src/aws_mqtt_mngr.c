@@ -846,12 +846,38 @@ static int connect_to_server_with_backoff_retries( NetworkContext_t * pNetworkCo
     uint16_t nextRetryBackOff;
 
     /* Initialize credentials for establishing TLS session. */
-    pNetworkContext->pcServerRootCA = root_cert;
-    pNetworkContext->pcServerRootCASize = size_root_cert;
-	pNetworkContext->pcClientCert = client_cert;
-	pNetworkContext->pcClientCertSize = size_client_cert;
-	pNetworkContext->pcClientKey = client_private_key;
-	pNetworkContext->pcClientKeySize = size_client_private_key;
+    if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_URC_MODE)))
+    {
+      pNetworkContext->pcServerRootCA = avs_get_sdram_sert_pntr(CLI_URC_MODE);
+      pNetworkContext->pcServerRootCASize = (strlen(avs_get_sdram_sert_pntr(CLI_URC_MODE))) + 1;
+      DBG_WRN(AWS_MQTT_CLIENT, "Root certificate upload");
+    }
+    else
+    {
+      DBG_ERR(AWS_MQTT_CLIENT, "Root certificate not valid");
+    }
+
+    if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_UCC_MODE)))
+    {
+      pNetworkContext->pcClientCert = avs_get_sdram_sert_pntr(CLI_UCC_MODE);
+	    pNetworkContext->pcClientCertSize = (strlen(avs_get_sdram_sert_pntr(CLI_UCC_MODE))) + 1;
+      DBG_WRN(AWS_MQTT_CLIENT, "Client certificate upload");
+    }
+    else
+    {
+      DBG_ERR(AWS_MQTT_CLIENT, "Client certificate not valid");
+    }
+
+    if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_UPK_MODE)))
+    {
+      pNetworkContext->pcClientKey = avs_get_sdram_sert_pntr(CLI_UPK_MODE);
+	    pNetworkContext->pcClientKeySize = (strlen(avs_get_sdram_sert_pntr(CLI_UPK_MODE))) + 1;
+      DBG_WRN(AWS_MQTT_CLIENT, "Client private key upload");
+    }
+    else
+    {
+      DBG_ERR(AWS_MQTT_CLIENT, "Client private key not valid");
+    }
 
     /* AWS IoT requires devices to send the Server Name Indication (SNI)
      * extension to the Transport Layer Security (TLS) protocol and provide
@@ -1435,6 +1461,7 @@ __attribute__((section("sdram_block"))) unsigned char sdram_client_key[AWS_CERT_
 
 unsigned char* avs_get_sdram_sert_pntr(cli_mngr_mode_t cert_type)
 {
+	uint16_t test;
   switch (cert_type)
   {
   case CLI_UCC_MODE:
@@ -1462,6 +1489,7 @@ RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
   switch (cert_type)
   {
   case CLI_UCC_MODE:
+    memset(sdram_client_cert, 0, AWS_CERT_LENGHT);
     status = qspi_mngr_get_data((uint8_t *)sdram_client_cert, FLASH_ADDR_CLIENT_CERT, AWS_CERT_LENGHT); 
 
     if (RV_SUCCESS == status)
@@ -1478,6 +1506,7 @@ RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
     break;
 
   case CLI_URC_MODE:
+    memset(sdram_root_cert_auth, 0, AWS_CERT_LENGHT);
     status = qspi_mngr_get_data((uint8_t *)sdram_root_cert_auth, FLASH_ADDR_ROOT_CERT, AWS_CERT_LENGHT); 
 
     if (RV_SUCCESS == status)
@@ -1494,6 +1523,7 @@ RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
     break;
 
   case CLI_UPK_MODE:
+    memset(sdram_client_key, 0, AWS_CERT_LENGHT);
     status = qspi_mngr_get_data((uint8_t *)sdram_client_key, FLASH_ADDR_PRIVATE_KEY, AWS_CERT_LENGHT); 
 
     if (RV_SUCCESS == status)
