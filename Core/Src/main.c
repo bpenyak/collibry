@@ -100,6 +100,8 @@ volatile uint32_t *DEMCR = (uint32_t *) 0xE000EDFC;
 int main(void)
 {
   /* USER CODE BEGIN 1 */
+	__HAL_DBGMCU_FREEZE_IWDG();
+
   SystemClock_Clear();
 
   CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;

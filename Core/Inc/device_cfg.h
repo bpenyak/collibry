@@ -12,7 +12,7 @@
 #endif
 
 #define AWS_DEVICE_NAME					TM_DEVICE_NAME
-#define USING_IWDT              0
+#define USING_IWDT              1
 #define MQTT_TEST 					    1
 
 #define COM_PROTOCOL_VER_MAJOR          0
