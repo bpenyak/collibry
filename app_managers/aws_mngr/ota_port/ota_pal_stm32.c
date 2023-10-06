@@ -41,6 +41,7 @@
 
 #include "mbedtls/pk.h"
 #include "mbedtls/md.h"
+#include "PkiObject.h"
 #include "logs.h"
 #include "print_server.h"
 #include "qspi_mngr.h"
@@ -159,6 +160,9 @@ static BaseType_t xCalculateImageHash( const unsigned char * pucImageAddress,
                                        unsigned char * pucHashBuffer,
                                        size_t uxHashBufferLength,
                                        size_t * puxHashLength );
+
+static char * codeSigningCertificatePEM = NULL;
+bool otaPal_SetCodeSigningCertificate(const char * pcCodeSigningCertificatePEM);
 
 
 const char * otaImageStateToString( OtaImageState_t xState )
@@ -689,7 +693,7 @@ static BaseType_t xCalculateImageHash( const unsigned char * pucImageAddress,
 
         lRslt = mbedtls_md( pxMdInfo, pucImageAddress, uxImageLength, pucHashBuffer );
 
-        //MBEDTLS_MSG_IF_ERROR( lRslt, "Failed to compute hash of the staged firmware image." );
+        DBG_ERR( PAL_MODULE, "Failed to compute hash of the staged firmware image." );
 
         if( lRslt != 0 )
         {
@@ -712,44 +716,44 @@ static OtaPalStatus_t prvValidateSignature( const char * pcPubKeyLabel,
 {
     OtaPalStatus_t uxStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
 
-  //  PkiObject_t xOtaSigningPubKey;
-  //  mbedtls_pk_context xPubKeyCtx;
+    PkiObject_t xOtaSigningPubKey;
+    mbedtls_pk_context xPubKeyCtx;
 
-  //  configASSERT( pcPubKeyLabel != NULL );
-  //  configASSERT( pucImageHash != NULL );
-  //  configASSERT( uxHashLength > 0 );
+    configASSERT( pcPubKeyLabel != NULL );
+    configASSERT( pucImageHash != NULL );
+    configASSERT( uxHashLength > 0 );
 
-  //  if( ( pucSignature == NULL ) || ( uxSignatureLength <= 0 ) )
-  //  {
-  //      uxStatus = OTA_PAL_COMBINE_ERR( OtaPalBadSignerCert, 0 );
-  //      return uxStatus;
-  //  }
+    if( ( pucSignature == NULL ) || ( uxSignatureLength <= 0 ) )
+    {
+        uxStatus = OTA_PAL_COMBINE_ERR( OtaPalBadSignerCert, 0 );
+        return uxStatus;
+    }
 
-  //  mbedtls_pk_init( &xPubKeyCtx );
+    mbedtls_pk_init( &xPubKeyCtx );
 
-  //  xOtaSigningPubKey = xPkiObjectFromLabel( pcPubKeyLabel );
+    xOtaSigningPubKey = xPkiObjectFromLabel( pcPubKeyLabel );
 
-  //  if( xPkiReadPublicKey( &xPubKeyCtx, &xOtaSigningPubKey ) != PKI_SUCCESS )
-  //  {
-  //      DBG_LOG( PAL_MODULE,"Failed to load OTA Signing public key." );
-  //      uxStatus = OTA_PAL_COMBINE_ERR( OtaPalBadSignerCert, 0 );
-  //  }
+    if( xPkiReadPublicKey( &xPubKeyCtx, &xOtaSigningPubKey ) != PKI_SUCCESS )
+    {
+        DBG_LOG( PAL_MODULE,"Failed to load OTA Signing public key." );
+        uxStatus = OTA_PAL_COMBINE_ERR( OtaPalBadSignerCert, 0 );
+    }
 
-  //  /* Verify the provided signature against the image hash */
-  //  if( OTA_PAL_MAIN_ERR( uxStatus ) == OtaPalSuccess )
-  //  {
-  //      int lRslt = mbedtls_pk_verify( &xPubKeyCtx, MBEDTLS_MD_SHA256,
-  //                                     pucImageHash, uxHashLength,
-  //                                     pucSignature, uxSignatureLength );
+    /* Verify the provided signature against the image hash */
+    if( OTA_PAL_MAIN_ERR( uxStatus ) == OtaPalSuccess )
+    {
+        int lRslt = mbedtls_pk_verify( &xPubKeyCtx, MBEDTLS_MD_SHA256,
+                                       pucImageHash, uxHashLength,
+                                       pucSignature, uxSignatureLength );
 
-  //      if( lRslt != 0 )
-  //      {
-  //          MBEDTLS_MSG_IF_ERROR( lRslt, "OTA Image signature verification failed." );
-  //          uxStatus = OTA_PAL_COMBINE_ERR( OtaPalSignatureCheckFailed, lRslt );
-  //      }
-  //  }
+        if( lRslt != 0 )
+        {
+//            MBEDTLS_MSG_IF_ERROR( lRslt, "OTA Image signature verification failed." );
+            uxStatus = OTA_PAL_COMBINE_ERR( OtaPalSignatureCheckFailed, lRslt );
+        }
+    }
 
-  //  mbedtls_pk_free( &xPubKeyCtx );
+    mbedtls_pk_free( &xPubKeyCtx );
 
     return uxStatus;
 }
@@ -1331,3 +1335,27 @@ OtaPalStatus_t otaPal_ResetDevice( OtaFileContext_t * const pxFileContext )
 
     return uxStatus;
 }
+
+bool otaPal_SetCodeSigningCertificate(const char * pcCodeSigningCertificatePEM)
+{
+    bool xRet = true;
+
+    if(codeSigningCertificatePEM != NULL)
+    {
+        vPortFree(codeSigningCertificatePEM);
+    }
+
+    codeSigningCertificatePEM = pvPortMalloc(strlen(pcCodeSigningCertificatePEM) + 1);
+
+    if(codeSigningCertificatePEM == NULL)
+    {
+        xRet = false;
+    }
+    else
+    {
+        strcpy(codeSigningCertificatePEM, pcCodeSigningCertificatePEM);
+    }
+
+    return xRet;
+}
+

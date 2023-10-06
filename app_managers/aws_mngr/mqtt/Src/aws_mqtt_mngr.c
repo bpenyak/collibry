@@ -56,6 +56,8 @@
 
 #include "mem_helper.h"
 
+#include "ecdsasigner_cert.h"
+
 #define AWS_CERT_LENGHT CLI_BUFF_SIZE
 
 #define AWS_MQTT_CLIENT "MQTT"
@@ -1749,14 +1751,14 @@ static int start_ota(void)
 
     /* Set OTA Library interfaces.*/
     setOtaInterfaces( &otaInterfaces );
-//
-//    /* Set OTA Code Signing Certificate */
-//    if( !otaPal_SetCodeSigningCertificate( pcAwsCodeSigningCertPem ) )
-//    {
-//         LogError( ( "Failed to allocate memory for Code Signing Certificate" ) );
-//         returnStatus = EXIT_FAILURE;
-//    }
-//
+
+    /* Set OTA Code Signing Certificate */
+    if( !otaPal_SetCodeSigningCertificate( ecdsasigner_cert ) )
+    {
+    	DBG_ERR(AWS_OTA_MNGR, "Failed to allocate memory for Code Signing Certificate" );
+         returnStatus = EXIT_FAILURE;
+    }
+
     DBG_LOG( AWS_OTA_MNGR, "OTA over MQTT demo, Application version %u.%u.%u",
                appFirmwareVersion.u.x.major,
                appFirmwareVersion.u.x.minor,

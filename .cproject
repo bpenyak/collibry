@@ -66,6 +66,11 @@
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/coreMQTT/coreMQTT/source/interface"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/tls/private_include"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/tls/esp-tls-crypto"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/corePKCS11/config"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/crypto/Inc"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/corePKCS11/corePKCS11/source/include"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/corePKCS11/corePKCS11/source/portable/os"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/corePKCS11/corePKCS11/port"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/tls"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/ota/source/portable/os"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/ota/source/include"/>
@@ -73,6 +78,7 @@
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/ota/source/dependency/coreJSON/source/include"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/ota/config"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/common/posix_compat"/>
+									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_libraries/crypto/Inc"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/ota_port"/>
 									<listOptionValue builtIn="false" value="../app_managers/network_mngr/Inc"/>
 									<listOptionValue builtIn="false" value="../app_managers/LwIP_PPP_mngr/Inc"/>
@@ -216,7 +222,7 @@
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
 						<entry excluding="App/net_sockets.c|custom_app/mbedtls.c|custom_app/mbedtls.h|custom_app/hardware_rng.c|custom_app/mbedtls_config.h|custom_app/mbedtls_config_copy.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
-						<entry excluding="aws_mngr/aws_libraries/ota/source/portable/os/ota_os_posix.c|aws_mngr/aws_libraries/ota/source/portable/os/ota_os_posix.h|aws_mngr/aws_libraries/ota/source/dependency/3rdparty/tinycbor/src/open_memstream.c|aws_mngr/aws_libraries/coreMQTT/config/core_mqtt_config.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="app_managers"/>
+						<entry excluding="aws_mngr/aws_libraries/corePKCS11/port/core_pkcs11_pal.c|aws_mngr/aws_libraries/corePKCS11/corePKCS11/source/portable/os/posix|aws_mngr/aws_libraries/ota/source/portable/os/ota_os_posix.c|aws_mngr/aws_libraries/ota/source/portable/os/ota_os_posix.h|aws_mngr/aws_libraries/ota/source/dependency/3rdparty/tinycbor/src/open_memstream.c|aws_mngr/aws_libraries/coreMQTT/config/core_mqtt_config.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="app_managers"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>
