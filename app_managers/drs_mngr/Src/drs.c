@@ -21,6 +21,7 @@
 static uint16_t device_id = TM_DEVICE_ID_DEF;
 static drs_rapid_mode_t rapid_mode_data = {0};
 static drs_telemetry_conf_t drs_collection_data = {0};
+static uint8_t device_name[DRS_DEVICE_NAME_MAX_LEN] = TM_DEVICE_NAME;
 
 // Definitions for Data Record input queue
 static osMessageQueueId_t data_record_queue_handle;
@@ -606,6 +607,16 @@ RV_t set_device_id(uint8_t  *data)
   return status;
 }
 
+void get_device_name(uint16_t  *dev_name)
+{
+  *dev_name = device_name;
+}
+
+uint8_t* get_device_name_ptr(void)
+{
+  return device_name;
+}
+
 void get_device_id(uint16_t  *dev_id)
 {
   *dev_id = device_id;
@@ -615,6 +626,7 @@ RV_t init_device_id(void)
 {
   RV_t status = RV_FAILURE;
   uint16_t temp_id = 0;
+  uint8_t id_buffer[DRS_DEVICE_NAME_MAX_LEN] = {0};
 
   status = flash_get_device_id(&temp_id);
   if (RV_SUCCESS == status)
@@ -627,6 +639,14 @@ RV_t init_device_id(void)
     {
       device_id = TM_DEVICE_ID_DEF;
     }
+
+    snprintf(id_buffer, sizeof(id_buffer), "%X", device_id);
+    uint8_t name_cnt = strlen(device_name);
+
+    for (size_t i = 0; i < strlen(id_buffer); i++)
+    {
+      device_name[name_cnt++] = id_buffer[i];
+    } 
   }
   return status;
 }

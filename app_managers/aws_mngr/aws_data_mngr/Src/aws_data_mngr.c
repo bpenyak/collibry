@@ -17,6 +17,11 @@ static void init_subcommand_data_storage(void);
 static RV_t aws_response_data_to_cloud(uint8_t *responce_data);
 static RV_t aws_exec_command_hndlr(aws_data_mngr_t *aws_dat);
 
+static uint8_t mqtt_comm_set_data_sub_topic[MQTT_TOPIC_MAX_LEN] = {0};
+static uint8_t mqtt_comm_get_data_pub_topic[MQTT_TOPIC_MAX_LEN] = {0};
+static uint8_t mqtt_comm_example_pub_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
+static uint8_t mqtt_telemetry_data_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
+
 /* Definitions for AwsDataTaskHandle */
 const osThreadAttr_t AwsDataTask_attributes = {
   .name = AWS_DATA_MNGR_TASK_NAME,
@@ -39,6 +44,98 @@ static __attribute__((section("sdram_block"))) uint8_t aws_get_command_data_buf[
 
 static uint8_t dbg_log_status = 0;
 /*****************************************/
+
+uint8_t* aws_get_mqtt_comm_set_data_sub_topic_ptr(void)
+{
+  return mqtt_comm_set_data_sub_topic;
+}
+
+static void init_comm_set_data_sub_topic_name(void)
+{
+  uint8_t temp_buff[MQTT_TOPIC_MAX_LEN] = {0};
+
+  memcpy(temp_buff, MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC, strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC));
+  memcpy(mqtt_comm_set_data_sub_topic, get_device_name_ptr(), strlen(get_device_name_ptr()));
+
+  uint16_t counter = strlen(mqtt_comm_set_data_sub_topic);
+
+  for (size_t i = 0; i < strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC); i++)
+  {
+    mqtt_comm_set_data_sub_topic[counter++] = temp_buff[i];
+  }
+  
+}
+
+
+uint8_t* aws_get_mqtt_comm_get_data_pub_topic_ptr(void)
+{
+  return mqtt_comm_get_data_pub_topic;
+}
+
+static void init_comm_get_data_pub_topic_name(void)
+{
+  uint8_t temp_buff[MQTT_TOPIC_MAX_LEN] = {0};
+
+  memcpy(temp_buff, MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC, strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC));
+  memcpy(mqtt_comm_get_data_pub_topic, get_device_name_ptr(), strlen(get_device_name_ptr()));
+
+  uint16_t counter = strlen(mqtt_comm_get_data_pub_topic);
+
+  for (size_t i = 0; i < strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC); i++)
+  {
+    mqtt_comm_get_data_pub_topic[counter++] = temp_buff[i];
+  }
+  
+}
+
+uint8_t* aws_get_mqtt_comm_example_pub_topic_ptr(void)
+{
+  return mqtt_comm_example_pub_topic_ptr;
+}
+
+static void init_comm_get_example_pub_topic_ptr(void)
+{
+  uint8_t temp_buff[MQTT_TOPIC_MAX_LEN] = {0};
+
+  memcpy(temp_buff, MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC));
+  memcpy(mqtt_comm_example_pub_topic_ptr, get_device_name_ptr(), strlen(get_device_name_ptr()));
+
+  uint16_t counter = strlen(mqtt_comm_example_pub_topic_ptr);
+
+  for (size_t i = 0; i < strlen(MQTT_EXAMPLE_PUBLISH_TOPIC); i++)
+  {
+    mqtt_comm_example_pub_topic_ptr[counter++] = temp_buff[i];
+  }
+}
+
+uint8_t* aws_get_mqtt_telemetry_data_topic_ptr(void)
+{
+  return mqtt_telemetry_data_topic_ptr;
+}
+
+static void init_comm_telemetry_data_topic_ptr(void)
+{
+  uint8_t temp_buff[MQTT_TOPIC_MAX_LEN] = {0};
+
+  memcpy(temp_buff, MQTT_TELEMETRY_DATA_TX_TOPIC, strlen(MQTT_TELEMETRY_DATA_TX_TOPIC));
+  memcpy(mqtt_telemetry_data_topic_ptr, get_device_name_ptr(), strlen(get_device_name_ptr()));
+
+  uint16_t counter = strlen(mqtt_telemetry_data_topic_ptr);
+
+  for (size_t i = 0; i < strlen(MQTT_TELEMETRY_DATA_TX_TOPIC); i++)
+  {
+    mqtt_telemetry_data_topic_ptr[counter++] = temp_buff[i];
+  }
+}
+
+void topic_data_init(void)
+{
+  init_comm_set_data_sub_topic_name();
+  init_comm_get_data_pub_topic_name();
+  init_comm_get_example_pub_topic_ptr();
+  init_comm_telemetry_data_topic_ptr();
+}
+
 void aws_data_mngr_dbg_lod_stat_set(uint8_t status)
 {
   dbg_log_status = status;
@@ -117,7 +214,8 @@ RV_t aws_data_mngr_check_topic_name(const uint8_t *data)
 {
   RV_t status = RV_FAILURE;
 
-  if (NULL != strstr(data, MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC))
+  //if (NULL != strstr(data, MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC))
+  if (NULL != strstr(data, aws_get_mqtt_comm_set_data_sub_topic_ptr()))
   {
     status = RV_SUCCESS;
   }
@@ -487,8 +585,10 @@ static RV_t aws_response_data_to_cloud(uint8_t *responce_data)
   RV_t status = RV_FAILURE;
   aws_data_mngr_t aws_data = {0};
 
-  sdrammemcpy(aws_data.topic_name, MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC, strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC));
-  aws_data.topic_name_length = strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC);
+  // sdrammemcpy(aws_data.topic_name, MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC, strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC));
+  sdrammemcpy(aws_data.topic_name, aws_get_mqtt_comm_get_data_pub_topic_ptr(), strlen(aws_get_mqtt_comm_get_data_pub_topic_ptr()));
+  // aws_data.topic_name_length = strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC);
+  aws_data.topic_name_length = strlen(aws_get_mqtt_comm_get_data_pub_topic_ptr());
   sdrammemcpy(aws_data.payload, responce_data, strlen(responce_data));
   aws_data.payload_length = strlen(responce_data);
 

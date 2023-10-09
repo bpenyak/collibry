@@ -158,6 +158,10 @@ int main(void)
   uint16_t dev_id = 0;
   get_device_id(&dev_id);
   DBG_LOG(MAIN_MODULE, "Device ID - %X", dev_id);
+
+  uint8_t dev_name[DRS_DEVICE_NAME_MAX_LEN] = {0};
+  get_device_name(dev_name);
+  DBG_LOG(MAIN_MODULE, "Device name - %s", dev_name);
   
   drs_init();
   can_data_xmtr_init();

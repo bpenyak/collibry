@@ -61,6 +61,7 @@
 #define AWS_MQTT_CLIENT "MQTT"
 #define AWS_OTA_MNGR    "MOTA"
 
+const char flt[MQTT_TOPIC_MAX_LEN] = {0};
 typedef enum
 {
 	AWS_MQTT_STATE_ERROR = 0,
@@ -766,8 +767,11 @@ static int establish_mqtt_session( MQTTContext_t * pMqttContext )
     /* The client identifier is used to uniquely identify this MQTT client to
      * the MQTT broker. In a production device the identifier can be something
      * unique, such as a device serial number. */
-    connectInfo.pClientIdentifier = CLIENT_IDENTIFIER;
-    connectInfo.clientIdentifierLength = CLIENT_IDENTIFIER_LENGTH;
+    // connectInfo.pClientIdentifier = CLIENT_IDENTIFIER;
+    // connectInfo.clientIdentifierLength = CLIENT_IDENTIFIER_LENGTH;
+
+    connectInfo.pClientIdentifier = get_device_name_ptr();
+    connectInfo.clientIdentifierLength = strlen(get_device_name_ptr());
 
     /* The maximum time interval in seconds which is allowed to elapse
      * between two Control Packets.
@@ -1067,21 +1071,32 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
     /* For suppressing compiler-warning: unused variable. */
     ( void ) mqttStatus;
 
-    /* Lookup table for message string. */
-    static const char * const pWildCardTopicFilters[] =
+    uint8_t filter_topic[MQTT_TOPIC_MAX_LEN] = {0};
+    memcpy(filter_topic, get_device_name_ptr(), strlen(get_device_name_ptr()));
+    uint8_t filter_sqv[] = "/#";
+
+    uint8_t cnt = strlen(filter_topic);
+
+    for (size_t i = 0; i < strlen(filter_sqv); i++)
     {
-	        OTA_TOPIC_PREFIX OTA_TOPIC_JOBS "/#",
-	        OTA_TOPIC_PREFIX OTA_TOPIC_STREAM "/#",
-    		MQTT_EXAMPLE_FILTER_TOPIC"/#"
-    };
+      filter_topic[cnt++] = filter_sqv[i];
+    }
+
+    static char pWildCardTopicFilters[3][50];
+    
+    snprintf(pWildCardTopicFilters[0],50,OTA_TOPIC_PREFIX OTA_TOPIC_JOBS "/#");
+    snprintf(pWildCardTopicFilters[1],50,OTA_TOPIC_PREFIX OTA_TOPIC_STREAM "/#");
+    strcpy(pWildCardTopicFilters[2], filter_topic);
+
+
 
     /* Match the input topic filter against the wild-card pattern of topics filters
     * relevant for the Update service to determine the type of topic filter. */
-    for( ; index < (sizeof(pWildCardTopicFilters)); index++ )
+    for( ; index < (3); index++ )
     {
         mqttStatus = MQTT_MatchTopic( pTopicFilter,
                                       topicFilterLength,
-                                      pWildCardTopicFilters[ index ],
+                                      (const char*)pWildCardTopicFilters[ index ],
                                       strlen( pWildCardTopicFilters[ index ] ),
                                       &isMatch );
     	mqttStatus = MQTTSuccess;
@@ -1093,7 +1108,7 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
             /* Register callback to subscription manager. */
             subscriptionStatus = SubscriptionManager_RegisterCallback( pWildCardTopicFilters[ index ],
                                                                        strlen( pWildCardTopicFilters[ index ] ),
-																	   otaMessageCallback[ index ] );
+																	                                     otaMessageCallback[ index ] );
 
             if( subscriptionStatus != SUBSCRIPTION_MANAGER_SUCCESS )
             {
@@ -1337,7 +1352,8 @@ void mqtt_loop(void)
 
         	DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection is Success !");
 
-            OtaMqttStatus_t mqtt_status = mqttSubscribe( MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC, strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC), 0);
+            //OtaMqttStatus_t mqtt_status = mqttSubscribe( MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC, strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC), 0);
+            OtaMqttStatus_t mqtt_status = mqttSubscribe( aws_get_mqtt_comm_set_data_sub_topic_ptr(), strlen(aws_get_mqtt_comm_set_data_sub_topic_ptr()), 0);
 
             DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
 
@@ -1422,7 +1438,8 @@ void test_periodic_send_data(void)
 
         DBG_LOG(AWS_MQTT_CLIENT, "Publish message with len %d", size_data_send);
 
-        OtaMqttStatus_t mqtt_status = mqttPublish( MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC), mqtt_test_send_data, size_data_send, 0 );
+        //OtaMqttStatus_t mqtt_status = mqttPublish( MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC), mqtt_test_send_data, size_data_send, 0 );
+        OtaMqttStatus_t mqtt_status = mqttPublish( aws_get_mqtt_comm_example_pub_topic_ptr(), strlen(aws_get_mqtt_comm_example_pub_topic_ptr()), mqtt_test_send_data, size_data_send, 0 );
 
         DBG_LOG(AWS_MQTT_CLIENT, "Get Publish status = %d", mqtt_status);
 
@@ -1798,8 +1815,12 @@ static int start_ota(void)
     {
         if( ( g_otaRet = OTA_Init( &otaBuffer,
                                  &otaInterfaces,
-                                 ( const uint8_t * ) ( CLIENT_IDENTIFIER ),
+                                 ( const uint8_t * ) ( get_device_name_ptr()),
                                  otaAppCallback ) ) != OtaErrNone )
+        // if( ( g_otaRet = OTA_Init( &otaBuffer,
+        //                          &otaInterfaces,
+        //                          ( const uint8_t * ) ( CLIENT_IDENTIFIER ),
+        //                          otaAppCallback ) ) != OtaErrNone )
         {
         	DBG_ERR( AWS_OTA_MNGR,"Failed to initialize OTA Agent, exiting = %u.",g_otaRet );
 

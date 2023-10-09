@@ -77,17 +77,27 @@
  */
 // TODO: Ruslan please check and change topics for next steps !!!
 
-#define MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC     CLIENT_IDENTIFIER "/configuration_commands/command_set"
+#define MQTT_TOPIC_MAX_LEN                       100
 
-#define MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC       CLIENT_IDENTIFIER "/command_responce"
+//#define MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC     CLIENT_IDENTIFIER "/configuration_commands/command_set"
+#define MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC     "/configuration_commands/command_set"
+uint8_t* aws_get_mqtt_comm_set_data_sub_topic_ptr(void);
 
-#define MQTT_EXAMPLE_SUBSCRIBE_TOPIC             CLIENT_IDENTIFIER "/example/topic_recv"
+// #define MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC       CLIENT_IDENTIFIER "/command_responce"
+#define MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC       "/command_responce"
+uint8_t* aws_get_mqtt_comm_get_data_pub_topic_ptr(void);
 
-#define MQTT_EXAMPLE_PUBLISH_TOPIC               CLIENT_IDENTIFIER "/example/topic_data"
+//#define MQTT_EXAMPLE_SUBSCRIBE_TOPIC             CLIENT_IDENTIFIER "/example/topic_recv"
 
-#define MQTT_EXAMPLE_FILTER_TOPIC                 CLIENT_IDENTIFIER 
+// #define MQTT_EXAMPLE_PUBLISH_TOPIC               CLIENT_IDENTIFIER "/example/topic_data"
+#define MQTT_EXAMPLE_PUBLISH_TOPIC                "/example/topic_data"
+uint8_t* aws_get_mqtt_comm_example_pub_topic_ptr(void);
 
-#define MQTT_TELEMETRY_DATA_TX_TOPIC              CLIENT_IDENTIFIER "/telemetry_data"
+//#define MQTT_EXAMPLE_FILTER_TOPIC                 CLIENT_IDENTIFIER 
+
+// #define MQTT_TELEMETRY_DATA_TX_TOPIC              CLIENT_IDENTIFIER "/telemetry_data"
+#define MQTT_TELEMETRY_DATA_TX_TOPIC              "/telemetry_data"
+uint8_t* aws_get_mqtt_telemetry_data_topic_ptr(void);
 
 /**
  * @brief The common prefix for all OTA topics.
@@ -146,5 +156,6 @@ void test_periodic_send_data(void);
 bool mqtt_send_data(const char * const pacTopic, uint16_t topicLen, const char * pMsg, uint32_t msgSize);
 RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type);
 unsigned char* avs_get_sdram_sert_pntr(cli_mngr_mode_t cert_type);
+void topic_data_init(void);
 
 #endif /* ifndef AWS_MQTT_MNGR_H_ */

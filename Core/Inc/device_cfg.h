@@ -5,7 +5,7 @@
 #define TM_FW_VERSION_BUILD             0
 
 #if 1
-#define TM_DEVICE_NAME					"device_qa"
+#define TM_DEVICE_NAME					"colibri_"
 #else
 #error "Device name should be set according to AWS configuration"
 #define TM_DEVICE_NAME         ""
