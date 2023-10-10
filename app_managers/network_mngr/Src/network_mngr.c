@@ -35,7 +35,11 @@
 #define SERVER_IP       TM_WEBSERVER_IP
 #define SERVER_PORT     TM_WEBSERVER_PORT
 
+static ip_addr_t g_ping_addr;
+static bool g_ping_state = false;
+
 static ip_addr_t g_dns_addr;
+
 SemaphoreHandle_t network_lte_sem;
 static bool g_server_found = false;
 
@@ -54,6 +58,12 @@ const osThreadAttr_t network_task_attributes = {
 };
 
 static void network_manager(void);
+static bool check_ping_ip(ip_addr_t *ip_addr);
+
+bool get_ping_state(void)
+{
+  return g_ping_state;
+}
 
 void network_suspend(void)
 {
@@ -69,6 +79,35 @@ void ip_found(const char *name, const ip_addr_t *ipaddr, void *callback_arg)
 {
   g_dns_addr = *ipaddr;
   g_server_found = true;
+}
+
+void ping_cb(const char *name, const ip_addr_t *ipaddr, void *callback_arg)
+{
+  g_ping_addr = *ipaddr;
+  g_ping_state = check_ping_ip(&g_ping_addr);
+}
+
+static bool check_ping_ip(ip_addr_t *ip_addr)
+{
+  bool status = false;
+  char ip_addr_str[SIZE_IP_ADDR] = {'\0'}; 
+  
+  if((ip_addr == NULL) || (ip_addr->addr == 0))
+  {
+  	status = false;
+  }
+  memcpy(ip_addr_str, ip4addr_ntoa((const ip_addr_t *)&ip_addr), strlen(ip4addr_ntoa(&ip_addr)));
+
+  if (strlen(ip_addr_str) > 0)
+  {
+    status = true;
+  }
+  else
+  {
+    status = false;
+  }
+  
+  return status;
 }
 
 bool get_ip_addr(char * ip_addr)
@@ -110,6 +149,30 @@ void get_ip_to_connect(const char *site)
   }
 }
 
+void ping_internet(const char *site)
+{
+  if(site == NULL)
+  {
+  	return;
+  }
+  
+  ip_addr_t resolved;
+  
+  switch(dns_gethostbyname(site, &resolved, ping_cb, NULL))
+  {
+    case ERR_OK:
+      DBG_LOG(NETWORK_MODULE,"Numeric or cached, returned in resolved \r\n");
+      g_ping_state = check_ping_ip(&resolved);
+      break;
+    case ERR_INPROGRESS:
+      DBG_WRN(NETWORK_MODULE,"Need to ask, will return data via callback \r\n");
+      break;
+    default:
+      DBG_ERR(NETWORK_MODULE,"Bad arguments in function call \r\n");
+      break;
+  }
+}
+
 static void network_task(void *param)
 {
     char ip_addr[SIZE_IP_ADDR] = {'\0'};
@@ -117,6 +180,7 @@ static void network_task(void *param)
     drs_data_dump_state_t drs_dump_state; 
     uint8_t *data_dump_buf;
     uint32_t data_dump_str_len = 0;
+    static uint64_t epoch_time = 0;
 
     bool telemetry_failed = false;
     uint8_t telemetry_retry_count = 0;
@@ -138,6 +202,13 @@ static void network_task(void *param)
 #endif
             if (network_work_permission_take())
             {
+                
+                if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
+                {
+                  epoch_time = RTC_GetEpochTime();
+                  ping_internet(PPP_PING_ENDPOINT);
+                }
+                  
                 if (get_ip_addr(ip_addr))
                 {
                     static TickType_t start_time = 0;
@@ -185,6 +256,12 @@ static void network_task(void *param)
 #endif
             if (network_work_permission_take())
             {
+                if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
+                {
+                  epoch_time = RTC_GetEpochTime();
+                  ping_internet(PPP_PING_ENDPOINT);
+                }
+                
                 drs_dump_state = drs_get_data_dump_state();
                 if ((DRS_DATA_DUMP_READY == drs_dump_state) || (DRS_DATA_DUMP_SENDING == drs_dump_state))
                 {

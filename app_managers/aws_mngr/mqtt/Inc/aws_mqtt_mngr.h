@@ -48,6 +48,8 @@
     #define AWS_IOT_ENDPOINT    "a2hueufpq2hwn9-ats.iot.eu-central-1.amazonaws.com"
 #endif
 
+#define PPP_PING_ENDPOINT    "google.com"
+
 /**
  * @brief AWS IoT MQTT broker port number.
  *
