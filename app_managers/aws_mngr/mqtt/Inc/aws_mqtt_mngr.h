@@ -150,6 +150,12 @@ uint8_t* aws_get_mqtt_telemetry_data_topic_ptr(void);
 #include "flash_common.h"
 
 #define MQTT_LIB    "core-mqtt@" MQTT_LIBRARY_VERSION
+#define MQTT_WILD_CARD_TOPIC_CNT  3
+#define MQTT_WILD_CARD_TOPIC_LEN  50
+#define MQTT_OTA_TOPIC_JOBS_POS   0
+#define MQTT_OTA_TOPIC_STREAM_POS 1
+#define MQTT_OTA_TOPIC_FILTER_POS 2
+
 
 void mqtt_loop(void);
 void test_periodic_send_data(void);

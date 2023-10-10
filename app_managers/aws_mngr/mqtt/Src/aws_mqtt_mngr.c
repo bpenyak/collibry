@@ -1073,8 +1073,8 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
 
     uint8_t filter_topic[MQTT_TOPIC_MAX_LEN] = {0};
     memcpy(filter_topic, get_device_name_ptr(), strlen(get_device_name_ptr()));
+    
     uint8_t filter_sqv[] = "/#";
-
     uint8_t cnt = strlen(filter_topic);
 
     for (size_t i = 0; i < strlen(filter_sqv); i++)
@@ -1082,17 +1082,17 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
       filter_topic[cnt++] = filter_sqv[i];
     }
 
-    static char pWildCardTopicFilters[3][50];
+    static char pWildCardTopicFilters[MQTT_WILD_CARD_TOPIC_CNT][MQTT_WILD_CARD_TOPIC_LEN];
     
-    snprintf(pWildCardTopicFilters[0],50,OTA_TOPIC_PREFIX OTA_TOPIC_JOBS "/#");
-    snprintf(pWildCardTopicFilters[1],50,OTA_TOPIC_PREFIX OTA_TOPIC_STREAM "/#");
-    strcpy(pWildCardTopicFilters[2], filter_topic);
+    snprintf(pWildCardTopicFilters[MQTT_OTA_TOPIC_JOBS_POS],MQTT_WILD_CARD_TOPIC_LEN,OTA_TOPIC_PREFIX OTA_TOPIC_JOBS "/#");
+    snprintf(pWildCardTopicFilters[MQTT_OTA_TOPIC_STREAM_POS],MQTT_WILD_CARD_TOPIC_LEN,OTA_TOPIC_PREFIX OTA_TOPIC_STREAM "/#");
+    strcpy(pWildCardTopicFilters[MQTT_OTA_TOPIC_FILTER_POS], filter_topic);
 
 
 
     /* Match the input topic filter against the wild-card pattern of topics filters
     * relevant for the Update service to determine the type of topic filter. */
-    for( ; index < (3); index++ )
+    for( ; index < (MQTT_WILD_CARD_TOPIC_CNT); index++ )
     {
         mqttStatus = MQTT_MatchTopic( pTopicFilter,
                                       topicFilterLength,
