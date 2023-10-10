@@ -31,6 +31,7 @@ extern "C" {
 
 #define DRS_QUEUE_LENGHT  250
 #define DRS_TEMP_DUMP_BUFFER_SIZE       100
+#define DRS_DEVICE_NAME_MAX_LEN         30
 
 typedef enum
 {
@@ -132,6 +133,9 @@ drs_data_dump_state_t drs_get_data_dump_state(void);
 void drs_set_data_dump_state(drs_data_dump_state_t state);
 RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag);
 void drs_get_data_dump_str_buffer(uint8_t **dump_buf, uint32_t *dump_str_len);
+
+void get_device_name(uint16_t  *dev_name);
+uint8_t* get_device_name_ptr(void);
 
 RV_t device_id_validator(uint8_t *dev_id);
 RV_t set_device_id(uint8_t  *data);
