@@ -136,12 +136,14 @@
 #define LTE_INTERNET_NUMBER_CHECK_PART_2  '#'
 
 #define LTE_MODULE_MAX_SMS_LENGTH 160
+#define LTE_MODULE_MAX_NUMBER_LENGTH 20
+
+#define MAX_NUMBER_SIMBOLS 13
+#define MIN_NUMBER_SIMBOLS 10
 
 typedef struct {
-  char* phone_number;
-  uint16_t phone_number_size;
-  char* data_message;
-  uint16_t data_message_size;
+  uint8_t phone_number[LTE_MODULE_MAX_NUMBER_LENGTH];
+  uint8_t data_message[LTE_MODULE_MAX_SMS_LENGTH];
 } lte_gps_sms_item;
 
 void modemTask(void *argument);
@@ -177,6 +179,8 @@ RV_t init_apn_address(void);
 
 uint8_t *lte_gps_ctrl_get_imei(void);
 bool get_sms_queue_handle(QueueHandle_t **sms_queue);
+bool send_sms_to_queue(lte_gps_sms_item *sms_item);
+bool is_valid_phone_number(const char* phone_number);
 
 #endif /* __LTE_GPS_CONROL_H__ */
 

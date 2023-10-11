@@ -1254,7 +1254,9 @@ bool send_sms_to_queue(lte_gps_sms_item *sms_item)
 
   if (xQueueSend(g_sms_queue, sms_item, portMAX_DELAY) != pdPASS) {
     DBG_ERR(LTE_GPS_MODEM, "xQueueSend() cannot send data !");
+    return false;
   }
+  return true;
 }
 
 bool read_sms_from_queue(lte_gps_sms_item *sms_item)
@@ -1283,15 +1285,29 @@ bool is_valid_phone_number(const char* phone_number) {
   assert_param(phone_number != NULL);
 
   int i = 0;
+  int c_phone_number = strlen(phone_number);
 
-  for (i = 0; phone_number[i] != '\0'; i++) {
-    if ((i == 0 && phone_number[i] != '+') || (phone_number[i] < '0' || phone_number[i] > '9')) {
+  if (c_phone_number < MIN_NUMBER_SIMBOLS ||
+      c_phone_number > MAX_NUMBER_SIMBOLS)
+  {
+    return false;
+  }
+
+  if (phone_number[0] == '\0')
+  {
+	  return false;
+  }
+
+  for (i = 0; phone_number[i] != '\0'; i++)
+  {
+    if ((i == 0 && phone_number[i] != '+') || (i != 0 && (phone_number[i] < '0' || phone_number[i] > '9')))
+    {
       return false;
     }
   }
+
   return true;
 }
-
 
 static bool lte_module_send_sms(char* phone_number, char* text_message )
 {
@@ -1326,23 +1342,10 @@ static bool lte_module_send_sms(char* phone_number, char* text_message )
           if (send_response_at_cmd(cmd, result, &result_size, MODULE_WAIT_FOR_WRITE_MSG, UART_AT_RX_DEFAULT_TIMEOUT)){
             memset(result,'\0', MAX_MESSAGE_LENGTH);
             memset(cmd,'\0', MAX_MESSAGE_LENGTH);
-            sprintf(cmd, "%s" TERMINATOR, MODULE_WRITE_END_TXT_MSG);
-            if (send_response_at_cmd(cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT)){
-              memset(result,'\0', MAX_MESSAGE_LENGTH);
-              memset(cmd,'\0', MAX_MESSAGE_LENGTH);
-              sprintf(cmd, MODULE_WRITE_AT_CMD_CMG TERMINATOR, 0);
-              if (send_response_at_cmd(cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT)){
-              	DBG_LOG(LTE_GPS_MODEM, "Message \" %s \"", text_message);
-            	DBG_LOG(LTE_GPS_MODEM, "Message is Success !!!");
-                ret_val	= true;
-              }
-              else
-              {
-                  DBG_ERR(LTE_GPS_MODEM, "Disable text mode is error !");
-              }
-            }
-            else
-            {
+            cmd[0] = MODULE_WRITE_END_TXT_MSG;
+            sprintf(cmd+1, TERMINATOR);
+            if (!send_response_at_cmd(cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT)){
+                ret_val = true;
                 DBG_ERR(LTE_GPS_MODEM, "Send message to \"%s\" is error !", phone_number);
             }
           }
@@ -1360,6 +1363,13 @@ static bool lte_module_send_sms(char* phone_number, char* text_message )
 	  {
         DBG_ERR(LTE_GPS_MODEM, "Enable text mode is error !");
 	  }
+	  memset(result,'\0', MAX_MESSAGE_LENGTH);
+      memset(cmd,'\0', MAX_MESSAGE_LENGTH);
+      sprintf(cmd, MODULE_WRITE_AT_CMD_CMG TERMINATOR, 0);
+      if (!send_response_at_cmd(cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT)){
+    	DBG_ERR(LTE_GPS_MODEM, "Disable text mode is error !");
+        ret_val = false;
+      }
     }
     else
     {
