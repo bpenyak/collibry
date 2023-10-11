@@ -607,9 +607,11 @@ RV_t set_device_id(uint8_t  *data)
   return status;
 }
 
-void get_device_name(uint16_t  *dev_name)
+void get_device_name(uint8_t *dev_name)
 {
-  *dev_name = device_name;
+  assert_param(dev_name != NULL);
+
+  memcpy(dev_name, device_name, strlen(device_name));
 }
 
 uint8_t* get_device_name_ptr(void)

@@ -27,6 +27,8 @@
 #define TM_CALL_INTERNET_NUMBER_DEF     "*99***1#"
 #define TM_INTERNET_NUMBER_LEN          20
 
+#define TM_INTERNET_STATE_LED_NUM       0
+
 #define TM_LTE_APN_ADDRESS_DEF          "internet"
 #define TM_APN_ADDRESS_LEN              100
 #define TM_APN_ADDRESS_MIN_LEN          5
@@ -42,7 +44,7 @@
 #define SYS_EVT_LOST_CONNECTION_TO_AWS        "LOST_CONNECTION_TO_AWS"
 #define SYS_EVT_LOST_CONNECTION_TO_INTERNET   "LOST_CONNECTION_TO_INTERNET"
 
-#define GPIO_MNGR_LOG_ENABLE            1
+#define GPIO_MNGR_LOG_ENABLE            0
 #define SD_CARD_LOG_ENABLE              0
 #define MEASURE_FREERTOS_HEAP			1
 #define NETWORK_DEBUG_LOGS				0

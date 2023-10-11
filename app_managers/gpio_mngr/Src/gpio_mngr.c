@@ -9,6 +9,7 @@
 #include "rtc.h"
 #include "device_cfg.h"
 #include "mem_helper.h"
+#include "network_mngr.h"
 
 #define GPIO_MODULE     "GPIO"
 
@@ -205,6 +206,7 @@ RV_t gpio_mngr_init(void)
     HAL_ADC_Start(&hadc1);
     HAL_ADC_Start_DMA(&hadc1, adc_results_dma, adc_channel_count);
     
+    gpio_mngr_led_init();
 
     gpio_data_queue_handle = osMessageQueueNew(GPIO_MNGR_QUEUE_LEN, sizeof(gpio_handler_data_t), &gpio_data_queue_handle_attributes);
     if (NULL == gpio_data_queue_handle)
@@ -616,7 +618,7 @@ static void adc_pins_hndlr(void)
           set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
           
 #if GPIO_MNGR_LOG_ENABLE
-            DBG_WRN(GPIO_MODULE, "Get ADC pin %d state %.2f by time", i - (GPIO_IN_3 + 1), adc_v);
+            DBG_VRB(GPIO_MODULE, "Get ADC pin %d state %.2f by time", i - (GPIO_IN_3 + 1), adc_v);
 #endif
         }
       break;
@@ -672,19 +674,38 @@ static RV_t set_gpio_data_to_datarecord(gpio_handler_data_t gpio_data)
   return status;
 }
 
+static void indicate_internet_state(void)
+{
+  bool internet_state = false;
+  internet_state = get_ping_state();
+
+  if (false == internet_state)
+  {
+    gpio_mngr_led_set_state(TM_INTERNET_STATE_LED_NUM, LED_STATE_ON);
+  }
+  else
+  {
+    gpio_mngr_led_set_state(TM_INTERNET_STATE_LED_NUM, LED_STATE_OFF);
+  }
+  
+}
+
 static void gpio_mngr_task(void *arg)
 {
+  // Test settings initialization
   //flash_set_gpio_settings(gpio_hndlr_data);
+
   init_gpio_state_after_start(gpio_hndlr_data);
+
   osDelay(1000);
 
   for (;;)
   {
-
     gpio_queue_data_hndlr();
     input_pins_hndlr();
     output_pins_hndlr();
     adc_pins_hndlr();
+    indicate_internet_state();
 
     osDelay(GPIO_MNGR_TASK_DELAY);
   }
@@ -727,4 +748,32 @@ uint8_t gpio_mngr_get_io_idx(gpio_io_t io, gpio_work_t type)
     }
 
     return (io - offset);
+}
+
+void gpio_mngr_led_init()
+{
+  HAL_GPIO_WritePin(LED0_GPIO_Port, LED0_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_SET);
+}
+
+void gpio_mngr_led_set_state(uint8_t led_num, led_state_t led_state)
+{
+  switch (led_num)
+  {
+  case 0:
+    HAL_GPIO_WritePin(LED0_GPIO_Port, LED0_Pin, led_state);
+    break;
+
+  case 1:
+    HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, led_state);
+    break;
+
+  case 2:
+    HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, led_state);
+    break;  
+
+  default:
+    break;
+  }
 }
