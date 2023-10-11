@@ -100,7 +100,7 @@ volatile uint32_t *DEMCR = (uint32_t *) 0xE000EDFC;
 int main(void)
 {
   /* USER CODE BEGIN 1 */
-	__HAL_DBGMCU_FREEZE_IWDG();
+  __HAL_DBGMCU_FREEZE_IWDG();
 
   SystemClock_Clear();
 
@@ -159,9 +159,9 @@ int main(void)
   get_device_id(&dev_id);
   DBG_LOG(MAIN_MODULE, "Device ID - %X", dev_id);
 
-  uint8_t dev_name[DRS_DEVICE_NAME_MAX_LEN] = {0};
-  get_device_name(dev_name);
-  DBG_LOG(MAIN_MODULE, "Device name - %s", dev_name);
+  uint8_t device_name[DRS_DEVICE_NAME_MAX_LEN] = {0};
+  get_device_name(device_name);
+  DBG_LOG(MAIN_MODULE, "Device name - %s", device_name);
   
   drs_init();
   can_data_xmtr_init();

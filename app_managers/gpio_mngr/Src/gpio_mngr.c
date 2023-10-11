@@ -618,7 +618,7 @@ static void adc_pins_hndlr(void)
           set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
           
 #if GPIO_MNGR_LOG_ENABLE
-            DBG_WRN(GPIO_MODULE, "Get ADC pin %d state %.2f by time", i - (GPIO_IN_3 + 1), adc_v);
+            DBG_VRB(GPIO_MODULE, "Get ADC pin %d state %.2f by time", i - (GPIO_IN_3 + 1), adc_v);
 #endif
         }
       break;
@@ -692,13 +692,15 @@ static void indicate_internet_state(void)
 
 static void gpio_mngr_task(void *arg)
 {
+  // Test settings initialization
   //flash_set_gpio_settings(gpio_hndlr_data);
+
   init_gpio_state_after_start(gpio_hndlr_data);
+
   osDelay(1000);
 
   for (;;)
   {
-
     gpio_queue_data_hndlr();
     input_pins_hndlr();
     output_pins_hndlr();
