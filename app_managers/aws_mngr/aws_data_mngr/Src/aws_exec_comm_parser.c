@@ -3,6 +3,7 @@
 #include <string.h>
 #include "aws_exec_comm_parser.h"
 #include "mem_helper.h"
+#include "lte_gps_control.h"
 
 RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
@@ -195,20 +196,34 @@ RV_t cmd_parse_set_otwc_msg(aws_config_command_string_t *command_string, aws_con
 
 RV_t cmd_set_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
-    RV_t status = RV_FAILURE;
+  RV_t status = RV_FAILURE;
+  //TODO: transmit sms func
 
-    status = RV_SUCCESS;
-    //TODO: transmit sms func
-    strcat(responce, cmd_storage->command_in_str);
-    if (RV_SUCCESS == status)
+  if((is_valid_phone_number(cmd_storage->command_data.sms_data.sms_number_str) &&
+		  (0 < strlen(cmd_storage->command_data.sms_data.sms_msg_str))) &&
+		  (LTE_MODULE_MAX_SMS_LENGTH > strlen(cmd_storage->command_data.sms_data.sms_msg_str)))
+  {
+    lte_gps_sms_item sms_data = {0};
+
+    sprintf (sms_data.phone_number, "%s", cmd_storage->command_data.sms_data.sms_number_str);
+    sprintf (sms_data.data_message, "%s", cmd_storage->command_data.sms_data.sms_msg_str);
+
+    if(send_sms_to_queue(&sms_data))
     {
-      strcat(responce, CMD_PARSER_EXEC_CMD_RESP_OK);
+      status = RV_SUCCESS;
     }
-    else
-    {
-      strcat(responce, CMD_PARSER_EXEC_CMD_RESP_ERR);
-    }
-    return status;
+  }
+
+  strcat(responce, cmd_storage->command_in_str);
+  if (RV_SUCCESS == status)
+  {
+    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_OK);
+  }
+  else
+  {
+    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_ERR);
+  }
+  return status;
 }
 
 RV_t cmd_get_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)

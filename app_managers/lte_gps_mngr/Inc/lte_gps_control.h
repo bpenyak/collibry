@@ -65,10 +65,13 @@
 #define MODULE_WRITE_AT_CMD_CGPSAUTO   "AT+CGPSAUTO="
 #define MODULE_WRITE_AT_CMD_IRP        "AT+IPR=%d"
 #define MODULE_WRITE_AT_CMD_CGTCONT        MODULE_TEST_AT MODULE_CHECK_REGISTERED_IN_NETWORK//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
+#define MODULE_WRITE_AT_CMD_CMG        "AT+CMGF=%d"     //text mode
+#define MODULE_WRITE_AT_CMD_CMGS       "AT+CMGS=\"%s\"" //send number of phone
+#define MODULE_WRITE_END_TXT_MSG       0x1A             //last simbol sms msg
+#define MODULE_WAIT_FOR_WRITE_MSG      "\r\n>"
 
 #define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD" 
 #define MODULE_WRITE_DISABLE_PPP_INTERNET  "ATH0"                   //Close PPP connect
-
 
 #define MODULE_WRITE_SWITCH_AT_MODE        "+++"
 #define MODULE_WRITE_SWITCH_DATA_MODE      "ATO"
@@ -132,7 +135,16 @@
 #define LTE_INTERNET_NUMBER_CHECK_PART_1  '*'
 #define LTE_INTERNET_NUMBER_CHECK_PART_2  '#'
 
+#define LTE_MODULE_MAX_SMS_LENGTH 160
+#define LTE_MODULE_MAX_NUMBER_LENGTH 20
 
+#define MAX_NUMBER_SIMBOLS 13
+#define MIN_NUMBER_SIMBOLS 10
+
+typedef struct {
+  uint8_t phone_number[LTE_MODULE_MAX_NUMBER_LENGTH];
+  uint8_t data_message[LTE_MODULE_MAX_SMS_LENGTH];
+} lte_gps_sms_item;
 
 void modemTask(void *argument);
 
@@ -166,6 +178,9 @@ void get_apn_address(uint8_t  *data);
 RV_t init_apn_address(void);
 
 uint8_t *lte_gps_ctrl_get_imei(void);
+bool get_sms_queue_handle(QueueHandle_t **sms_queue);
+bool send_sms_to_queue(lte_gps_sms_item *sms_item);
+bool is_valid_phone_number(const char* phone_number);
 
 #endif /* __LTE_GPS_CONROL_H__ */
 

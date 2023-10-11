@@ -652,6 +652,8 @@ static OtaPalStatus_t prvValidateSignature( const char * pcPubKeyLabel,
 {
     OtaPalStatus_t uxStatus = OTA_PAL_COMBINE_ERR( OtaPalSuccess, 0 );
 
+  //  TODO: need to implement image signing.
+
   //  PkiObject_t xOtaSigningPubKey;
   //  mbedtls_pk_context xPubKeyCtx;
 

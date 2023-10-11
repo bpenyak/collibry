@@ -229,10 +229,6 @@ static OtaInterfaces_t otaInterfaces;
 #include "ota_config.h"
 #include "device_cfg.h"
 
-#define APP_VERSION_MAJOR    0
-#define APP_VERSION_MINOR    9
-#define APP_VERSION_BUILD    1
-
 #define OTA_TASK_STACK_SIZE  (1024 * 3)
 #define OTA_TASK_PRIORITY    (osPriority_t) osPriorityNormal
 #define OTA_TASK_NAME        "ota_task"
@@ -250,9 +246,9 @@ const osThreadAttr_t ota_task_attributes = {
  */
 const AppVersion32_t appFirmwareVersion =
 {
-    .u.x.major = APP_VERSION_MAJOR,
-    .u.x.minor = APP_VERSION_MINOR,
-    .u.x.build = APP_VERSION_BUILD,
+    .u.x.major = TM_FW_VERSION_MAJOR,
+    .u.x.minor = TM_FW_VERSION_MINOR,
+    .u.x.build = TM_FW_VERSION_BUILD,
 };
 
 /*-----------------------------------------------------------*/
@@ -1796,6 +1792,7 @@ static int start_ota(void)
 
     /* Set OTA Library interfaces.*/
     setOtaInterfaces( &otaInterfaces );
+//TODO: need to implement image signing
 //
 //    /* Set OTA Code Signing Certificate */
 //    if( !otaPal_SetCodeSigningCertificate( pcAwsCodeSigningCertPem ) )
@@ -1803,7 +1800,7 @@ static int start_ota(void)
 //         LogError( ( "Failed to allocate memory for Code Signing Certificate" ) );
 //         returnStatus = EXIT_FAILURE;
 //    }
-//
+
     DBG_LOG( AWS_OTA_MNGR, "OTA over MQTT demo, Application version %u.%u.%u",
                appFirmwareVersion.u.x.major,
                appFirmwareVersion.u.x.minor,
