@@ -5,14 +5,14 @@
 #define TM_FW_VERSION_BUILD             0
 
 #if 1
-#define TM_DEVICE_NAME					"device_rd"
+#define TM_DEVICE_NAME					"colibri_"
 #else
 #error "Device name should be set according to AWS configuration"
 #define TM_DEVICE_NAME         ""
 #endif
 
 #define AWS_DEVICE_NAME					TM_DEVICE_NAME
-
+#define USING_IWDT              1
 #define MQTT_TEST 					    1
 
 #define COM_PROTOCOL_VER_MAJOR          0
@@ -42,7 +42,7 @@
 #define SYS_EVT_LOST_CONNECTION_TO_AWS        "LOST_CONNECTION_TO_AWS"
 #define SYS_EVT_LOST_CONNECTION_TO_INTERNET   "LOST_CONNECTION_TO_INTERNET"
 
-#define GPIO_MNGR_LOG_ENABLE            0
+#define GPIO_MNGR_LOG_ENABLE            1
 #define SD_CARD_LOG_ENABLE              0
 #define MEASURE_FREERTOS_HEAP			1
 #define NETWORK_DEBUG_LOGS				0

@@ -61,6 +61,7 @@
 #define AWS_MQTT_CLIENT "MQTT"
 #define AWS_OTA_MNGR    "MOTA"
 
+const char flt[MQTT_TOPIC_MAX_LEN] = {0};
 typedef enum
 {
 	AWS_MQTT_STATE_ERROR = 0,
@@ -762,8 +763,11 @@ static int establish_mqtt_session( MQTTContext_t * pMqttContext )
     /* The client identifier is used to uniquely identify this MQTT client to
      * the MQTT broker. In a production device the identifier can be something
      * unique, such as a device serial number. */
-    connectInfo.pClientIdentifier = CLIENT_IDENTIFIER;
-    connectInfo.clientIdentifierLength = CLIENT_IDENTIFIER_LENGTH;
+    // connectInfo.pClientIdentifier = CLIENT_IDENTIFIER;
+    // connectInfo.clientIdentifierLength = CLIENT_IDENTIFIER_LENGTH;
+
+    connectInfo.pClientIdentifier = get_device_name_ptr();
+    connectInfo.clientIdentifierLength = strlen(get_device_name_ptr());
 
     /* The maximum time interval in seconds which is allowed to elapse
      * between two Control Packets.
@@ -842,12 +846,38 @@ static int connect_to_server_with_backoff_retries( NetworkContext_t * pNetworkCo
     uint16_t nextRetryBackOff;
 
     /* Initialize credentials for establishing TLS session. */
-    pNetworkContext->pcServerRootCA = root_cert;
-    pNetworkContext->pcServerRootCASize = size_root_cert;
-	pNetworkContext->pcClientCert = client_cert;
-	pNetworkContext->pcClientCertSize = size_client_cert;
-	pNetworkContext->pcClientKey = client_private_key;
-	pNetworkContext->pcClientKeySize = size_client_private_key;
+    if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_URC_MODE)))
+    {
+      pNetworkContext->pcServerRootCA = avs_get_sdram_sert_pntr(CLI_URC_MODE);
+      pNetworkContext->pcServerRootCASize = (strlen(avs_get_sdram_sert_pntr(CLI_URC_MODE))) + 1;
+      DBG_WRN(AWS_MQTT_CLIENT, "Root certificate upload");
+    }
+    else
+    {
+      DBG_ERR(AWS_MQTT_CLIENT, "Root certificate not valid");
+    }
+
+    if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_UCC_MODE)))
+    {
+      pNetworkContext->pcClientCert = avs_get_sdram_sert_pntr(CLI_UCC_MODE);
+	    pNetworkContext->pcClientCertSize = (strlen(avs_get_sdram_sert_pntr(CLI_UCC_MODE))) + 1;
+      DBG_WRN(AWS_MQTT_CLIENT, "Client certificate upload");
+    }
+    else
+    {
+      DBG_ERR(AWS_MQTT_CLIENT, "Client certificate not valid");
+    }
+
+    if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_UPK_MODE)))
+    {
+      pNetworkContext->pcClientKey = avs_get_sdram_sert_pntr(CLI_UPK_MODE);
+	    pNetworkContext->pcClientKeySize = (strlen(avs_get_sdram_sert_pntr(CLI_UPK_MODE))) + 1;
+      DBG_WRN(AWS_MQTT_CLIENT, "Client private key upload");
+    }
+    else
+    {
+      DBG_ERR(AWS_MQTT_CLIENT, "Client private key not valid");
+    }
 
     /* AWS IoT requires devices to send the Server Name Indication (SNI)
      * extension to the Transport Layer Security (TLS) protocol and provide
@@ -1037,21 +1067,32 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
     /* For suppressing compiler-warning: unused variable. */
     ( void ) mqttStatus;
 
-    /* Lookup table for message string. */
-    static const char * const pWildCardTopicFilters[] =
+    uint8_t filter_topic[MQTT_TOPIC_MAX_LEN] = {0};
+    memcpy(filter_topic, get_device_name_ptr(), strlen(get_device_name_ptr()));
+    
+    uint8_t filter_sqv[] = "/#";
+    uint8_t cnt = strlen(filter_topic);
+
+    for (size_t i = 0; i < strlen(filter_sqv); i++)
     {
-	        OTA_TOPIC_PREFIX OTA_TOPIC_JOBS "/#",
-	        OTA_TOPIC_PREFIX OTA_TOPIC_STREAM "/#",
-    		MQTT_EXAMPLE_FILTER_TOPIC"/#"
-    };
+      filter_topic[cnt++] = filter_sqv[i];
+    }
+
+    static char pWildCardTopicFilters[MQTT_WILD_CARD_TOPIC_CNT][MQTT_WILD_CARD_TOPIC_LEN];
+    
+    snprintf(pWildCardTopicFilters[MQTT_OTA_TOPIC_JOBS_POS],MQTT_WILD_CARD_TOPIC_LEN,OTA_TOPIC_PREFIX OTA_TOPIC_JOBS "/#");
+    snprintf(pWildCardTopicFilters[MQTT_OTA_TOPIC_STREAM_POS],MQTT_WILD_CARD_TOPIC_LEN,OTA_TOPIC_PREFIX OTA_TOPIC_STREAM "/#");
+    strcpy(pWildCardTopicFilters[MQTT_OTA_TOPIC_FILTER_POS], filter_topic);
+
+
 
     /* Match the input topic filter against the wild-card pattern of topics filters
     * relevant for the Update service to determine the type of topic filter. */
-    for( ; index < (sizeof(pWildCardTopicFilters)); index++ )
+    for( ; index < (MQTT_WILD_CARD_TOPIC_CNT); index++ )
     {
         mqttStatus = MQTT_MatchTopic( pTopicFilter,
                                       topicFilterLength,
-                                      pWildCardTopicFilters[ index ],
+                                      (const char*)pWildCardTopicFilters[ index ],
                                       strlen( pWildCardTopicFilters[ index ] ),
                                       &isMatch );
     	mqttStatus = MQTTSuccess;
@@ -1063,7 +1104,7 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
             /* Register callback to subscription manager. */
             subscriptionStatus = SubscriptionManager_RegisterCallback( pWildCardTopicFilters[ index ],
                                                                        strlen( pWildCardTopicFilters[ index ] ),
-																	   otaMessageCallback[ index ] );
+																	                                     otaMessageCallback[ index ] );
 
             if( subscriptionStatus != SUBSCRIPTION_MANAGER_SUCCESS )
             {
@@ -1307,7 +1348,8 @@ void mqtt_loop(void)
 
         	DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection is Success !");
 
-            OtaMqttStatus_t mqtt_status = mqttSubscribe( MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC, strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC), 0);
+            //OtaMqttStatus_t mqtt_status = mqttSubscribe( MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC, strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC), 0);
+            OtaMqttStatus_t mqtt_status = mqttSubscribe( aws_get_mqtt_comm_set_data_sub_topic_ptr(), strlen(aws_get_mqtt_comm_set_data_sub_topic_ptr()), 0);
 
             DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
 
@@ -1392,7 +1434,8 @@ void test_periodic_send_data(void)
 
         DBG_LOG(AWS_MQTT_CLIENT, "Publish message with len %d", size_data_send);
 
-        OtaMqttStatus_t mqtt_status = mqttPublish( MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC), mqtt_test_send_data, size_data_send, 0 );
+        //OtaMqttStatus_t mqtt_status = mqttPublish( MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC), mqtt_test_send_data, size_data_send, 0 );
+        OtaMqttStatus_t mqtt_status = mqttPublish( aws_get_mqtt_comm_example_pub_topic_ptr(), strlen(aws_get_mqtt_comm_example_pub_topic_ptr()), mqtt_test_send_data, size_data_send, 0 );
 
         DBG_LOG(AWS_MQTT_CLIENT, "Get Publish status = %d", mqtt_status);
 
@@ -1431,6 +1474,7 @@ __attribute__((section("sdram_block"))) unsigned char sdram_client_key[AWS_CERT_
 
 unsigned char* avs_get_sdram_sert_pntr(cli_mngr_mode_t cert_type)
 {
+	uint16_t test;
   switch (cert_type)
   {
   case CLI_UCC_MODE:
@@ -1458,6 +1502,7 @@ RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
   switch (cert_type)
   {
   case CLI_UCC_MODE:
+    memset(sdram_client_cert, 0, AWS_CERT_LENGHT);
     status = qspi_mngr_get_data((uint8_t *)sdram_client_cert, FLASH_ADDR_CLIENT_CERT, AWS_CERT_LENGHT); 
 
     if (RV_SUCCESS == status)
@@ -1474,6 +1519,7 @@ RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
     break;
 
   case CLI_URC_MODE:
+    memset(sdram_root_cert_auth, 0, AWS_CERT_LENGHT);
     status = qspi_mngr_get_data((uint8_t *)sdram_root_cert_auth, FLASH_ADDR_ROOT_CERT, AWS_CERT_LENGHT); 
 
     if (RV_SUCCESS == status)
@@ -1490,6 +1536,7 @@ RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
     break;
 
   case CLI_UPK_MODE:
+    memset(sdram_client_key, 0, AWS_CERT_LENGHT);
     status = qspi_mngr_get_data((uint8_t *)sdram_client_key, FLASH_ADDR_PRIVATE_KEY, AWS_CERT_LENGHT); 
 
     if (RV_SUCCESS == status)
@@ -1765,8 +1812,12 @@ static int start_ota(void)
     {
         if( ( g_otaRet = OTA_Init( &otaBuffer,
                                  &otaInterfaces,
-                                 ( const uint8_t * ) ( CLIENT_IDENTIFIER ),
+                                 ( const uint8_t * ) ( get_device_name_ptr()),
                                  otaAppCallback ) ) != OtaErrNone )
+        // if( ( g_otaRet = OTA_Init( &otaBuffer,
+        //                          &otaInterfaces,
+        //                          ( const uint8_t * ) ( CLIENT_IDENTIFIER ),
+        //                          otaAppCallback ) ) != OtaErrNone )
         {
         	DBG_ERR( AWS_OTA_MNGR,"Failed to initialize OTA Agent, exiting = %u.",g_otaRet );
 

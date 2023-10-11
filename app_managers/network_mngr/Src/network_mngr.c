@@ -197,7 +197,7 @@ static void network_task(void *param)
                     {
                         drs_get_data_dump_str_buffer(&data_dump_buf, &data_dump_str_len);
 
-                        if (true == mqtt_send_data(MQTT_TELEMETRY_DATA_TX_TOPIC, strlen(MQTT_TELEMETRY_DATA_TX_TOPIC), (char *)data_dump_buf, data_dump_str_len))
+                        if (true == mqtt_send_data(aws_get_mqtt_telemetry_data_topic_ptr(), strlen(aws_get_mqtt_telemetry_data_topic_ptr()), (char *)data_dump_buf, data_dump_str_len))
                         {
                             DBG_LOG(NETWORK_MODULE, "Telemetry dump sending complete");
 
