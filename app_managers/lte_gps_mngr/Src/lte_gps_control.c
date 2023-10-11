@@ -15,6 +15,8 @@
 #include "qspi_mngr.h"
 #include "flash_common.h"
 #include "network_mngr.h"
+#include <stdio.h>
+#include <ctype.h>
 
 #define AT_RETRY_COUNT                          5
 #define AT_RETRY_DELAY                          2000
@@ -1770,13 +1772,20 @@ RV_t init_sim_code(void)
   RV_t status = RV_FAILURE;
   uint8_t temp_sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
   uint16_t sim_number = 0;
+  bool number_not_digit = false;
 
   status = flash_get_sim_code(temp_sim_code);
   if (RV_SUCCESS == status)
   {
-    sim_number = strtol(temp_sim_code, NULL, 10);
-
-    if ((sim_number >= LTE_MODULE_SIM_MIN) && (sim_number <= LTE_MODULE_SIM_MAX))
+    for (size_t i = 0; i < strlen(temp_sim_code); i++)
+    {
+      if (0 == isDigit(temp_sim_code[i]))
+      {
+        number_not_digit = true;
+        break;
+      }
+    }
+    if (!number_not_digit)
     {
       memcpy(sim_code, temp_sim_code, LTE_MODULE_SIM_LENGHT); 
     }
@@ -1928,21 +1937,18 @@ RV_t apn_address_validator(uint8_t len, char *apn_data)
 {
   RV_t status = RV_FAILURE;
   uint16_t apn_sumbols = 0;
+  bool is_not_symbol = false;
 
-  for (size_t i = 0; i < len; i++)
+  for (size_t i = 0; i < strlen(apn_data); i++)
   {
-    if ((*apn_data != '\n') && (*apn_data != '\0'))
+    if (0 == isalnum(apn_data[i]))
     {
-      apn_data ++;
-      apn_sumbols ++;
-    }
-    else
-    {
+      is_not_symbol = true;
       break;
     }
+    
   }
-  
-  if (apn_sumbols >= TM_APN_ADDRESS_MIN_LEN)
+  if (!is_not_symbol)
   {
     status = RV_SUCCESS;
   }
@@ -1989,11 +1995,11 @@ RV_t init_apn_address(void)
   status = flash_get_apn_address(temp_apn);
   if (RV_SUCCESS == apn_address_validator(TM_APN_ADDRESS_LEN, temp_apn))
   {
-    memcpy(apn_address, temp_apn, TM_APN_ADDRESS_LEN);
+    memcpy(apn_address, temp_apn, strlen(temp_apn));
   }
   else
   {
-    memcpy(apn_address, TM_LTE_APN_ADDRESS_DEF, TM_APN_ADDRESS_LEN);
+    memcpy(apn_address, TM_LTE_APN_ADDRESS_DEF, strlen(TM_LTE_APN_ADDRESS_DEF));
   }
 
   return status;
