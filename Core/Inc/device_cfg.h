@@ -27,6 +27,8 @@
 #define TM_CALL_INTERNET_NUMBER_DEF     "*99***1#"
 #define TM_INTERNET_NUMBER_LEN          20
 
+#define TM_INTERNET_STATE_LED_NUM       0
+
 #define TM_LTE_APN_ADDRESS_DEF          "internet"
 #define TM_APN_ADDRESS_LEN              100
 #define TM_APN_ADDRESS_MIN_LEN          5

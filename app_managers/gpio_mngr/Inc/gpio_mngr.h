@@ -40,6 +40,7 @@ extern "C" {
 #define GPIO_DATA_QUEUE_MSG_TIMEOUT     50
 #define GPIO_MNGR_MIN_ADC_TIMEOUT_MS    1000
 
+
 #define GPIO_DATA_INIT(io, port, pin, adc_ch) {	  \
   .io_pin = io,                                   \
   .GPIO_PORT = port,                              \
@@ -150,6 +151,12 @@ typedef struct
   uint32_t        timeout;
 }gpio_data_t;
 
+typedef enum
+{
+  LED_STATE_ON = 0,
+  LED_STATE_OFF
+}led_state_t;
+
 void gpio_mngr_pin_get_state(gpio_io_t gpio_pin, GPIO_PinState *pin_state);
 void gpio_mngr_adc_pin_get_val(gpio_io_t gpio_pin, float *adc_v);
 
@@ -169,6 +176,8 @@ RV_t gpio_mngr_init(void);
 RV_t gpio_mngr_deinit(void);
 
 uint8_t gpio_mngr_get_io_idx(gpio_io_t io, gpio_work_t type);
+void gpio_mngr_led_init();
+void gpio_mngr_led_set_state(uint8_t led_num, led_state_t led_state);
 
 #ifdef __cplusplus
 }
