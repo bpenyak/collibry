@@ -13,7 +13,7 @@
 #define DRS_TASK_DELAY                  1
 #define DRS_CIRC_BUFFER_SIZE            150000
 #define DRS_DUMP_BUFFER_SIZE            1048576
-#define DRS_MAX_DUMP_RECORDS_NUM		20000
+#define DRS_MAX_DUMP_RECORDS_NUM		50000
 
 #define DRS_TEST_RECORDS_TO_DUMP_COUNT  100
 
@@ -218,11 +218,9 @@ static void data_record_task(void *arg)
             {
                 if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_NUMBER)
                 {
-                    //if (drs_status.telemetry_conf.telemetry_conf_data <= circular_buf_size(cbuf))
-                	if (200 <= circular_buf_size(cbuf))
+                    if (drs_status.telemetry_conf.telemetry_conf_data <= circular_buf_size(cbuf))
                     {
-                    	//records_to_dump = drs_status.telemetry_conf.telemetry_conf_data;
-                        records_to_dump = 200;
+                    	records_to_dump = drs_status.telemetry_conf.telemetry_conf_data;
                 		need_to_dump = true;
                     }
                 }
@@ -250,7 +248,8 @@ static void data_record_task(void *arg)
 
                     drs_status.dump_str_len = drs_dump_prepare(records_to_dump, drs_status.dump_buf, drs_status.dump_buf_size, drs_status.compr_buf, drs_status.compr_buf_size);
                     drs_status.dump_state = DRS_DATA_DUMP_READY;
-                    DBG_LOG(DRS_MODULE, "Test dump buffer is ready");
+                    
+                    DBG_LOG(DRS_MODULE, "Dump is ready");
 
                     need_to_dump = false;
                 }
@@ -265,7 +264,7 @@ static void data_record_task(void *arg)
 
             case DRS_DATA_DUMP_SENDING:
             {
-                // Doint nothing. Waiting when network task will complete sending the dump buffer
+                // Doing nothing. Waiting when network task will complete sending the dump buffer
             }
             break;
 
@@ -366,7 +365,7 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
         {
             case DATA_REC_RD_TYPE_CAN:
             {
-                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "DR(%X).C(%X)[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,T=%X;\r\n",
+                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "DR(%X).C(%X)[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,T=%d;\r\n",
                                                                                                   data_record.payload.can.slot_id,
                                                                                                   data_record.payload.can.can_id,
                                                                                                   data_record.payload.can.msg_id,
@@ -384,7 +383,7 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
 
             case DATA_REC_RD_TYPE_GPS:
             {
-                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "GPS=%.7f,%.7f,%.1f,%.1f,%.1f,T=%X;\r\n",
+                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "GPS=%.7f,%.7f,%.1f,%.1f,%.1f,T=%d;\r\n",
                                                                                                   data_record.payload.gps.latitude,
                                                                                                   data_record.payload.gps.longtitude,
                                                                                                   data_record.payload.gps.altitude,
@@ -398,7 +397,7 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
             {
                 uint8_t gpi_idx = gpio_mngr_get_io_idx(data_record.payload.gpio.io_pin, GPIO_PIN_WORK_AS_INPUT);
 
-                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "GPI(%X)=%X,T=%X;\r\n",
+                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "GPI(%X)=%X,T=%d;\r\n",
                 	                                                                              data_record.payload.gpio.io_pin,
                                                                                                   data_record.payload.gpio.PinState,
                                                                                                   data_record.timestamp);
@@ -409,7 +408,7 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
             {
                 uint8_t adc_idx = gpio_mngr_get_io_idx(data_record.payload.gpio.io_pin, GPIO_PIN_WORK_AS_ADC);
 
-                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "ADC(%X)=%.2f,T=%X;\r\n",
+                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "ADC(%X)=%.2f,T=%d;\r\n",
                 																				  data_record.payload.gpio.io_pin,
                                                                                                   data_record.payload.gpio.adc_val,
                                                                                                   data_record.timestamp);

@@ -4,7 +4,7 @@
 #include "lz4.h"  
 #include "miniz.h"
 #include "logs.h"
-
+#include "mem_helper.h"
 
 
 typedef unsigned char uint8;
@@ -200,7 +200,8 @@ RV_t data_compresing(char *source_str, char *compressing_str, uint32_t *cmp_size
 #endif
 #else // DATA_COMPRESSING_FOR_SPEED
   // compression not used
-  sdrammemcpy(compressing_str, source_str, sizeof(source_str));
+  sdrammemcpy(compressing_str, source_str, strlen(source_str));
+  *cmp_size = strlen(source_str);
 #if DATA_COMPRESSOR_LOG_ENABLE
   DBG_LOG(CMPR_MODULE,"Compression was not used");
 #endif
