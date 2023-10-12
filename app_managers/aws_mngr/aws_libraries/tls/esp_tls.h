@@ -34,17 +34,17 @@ typedef int esp_err_t;
 /**
  *  @brief ESP-TLS Connection State
  */
-typedef enum esp_tls_conn_state {
-    ESP_TLS_INIT = 0,
-    ESP_TLS_CONNECTING,
-    ESP_TLS_HANDSHAKE,
-    ESP_TLS_FAIL,
-    ESP_TLS_DONE,
-} esp_tls_conn_state_t;
+typedef enum tls_conn_state {
+    TLS_INIT = 0,
+    TLS_CONNECTING,
+    TLS_HANDSHAKE,
+    TLS_CONN_FAIL,
+    TLS_CONN_DONE,
+} tls_conn_state_t;
 
-typedef enum esp_tls_role {
-    ESP_TLS_CLIENT = 0,
-    ESP_TLS_SERVER,
+typedef enum tls_role {
+    TLS_CLIENT = 0,
+    TLS_SERVER,
 } esp_tls_role_t;
 
 /**
