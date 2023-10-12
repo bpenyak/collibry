@@ -325,7 +325,9 @@
  * for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogError
-    #define LogError( message ) DBG_ERR( "OTA_", " "); printf message; printf( "\r\n" )
+    // uncomment DBG_WRN in case you want to debug OTA functionality
+    // #define LogError( message ) DBG_ERR( "OTA_", " "); printf message; printf( "\r\n" )
+    #define LogError( message )
 #endif
 
 /**
@@ -346,7 +348,9 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogWarn
-    #define LogWarn( message ) DBG_WRN( "OTA_", " "); printf message; printf( "\r\n" )
+    // uncomment DBG_WRN in case you want to debug OTA functionality
+    // #define LogWarn( message ) DBG_WRN( "OTA_", " "); printf message; printf( "\r\n" )
+    #define LogWarn( message )
 #endif
 
 /**
@@ -367,7 +371,9 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogInfo
-    #define LogInfo( message ) DBG_LOG( "OTA_", " "); printf message; printf( "\r\n" )
+    // uncomment DBG_LOG in case you want to debug OTA functionality
+    // #define LogInfo( message ) DBG_LOG( "OTA_", " "); printf message; printf( "\r\n" )
+    #define LogInfo( message )
 #endif
 
 /**
@@ -388,7 +394,9 @@
  * generated for calls to the macro in the OTA library on compilation.
  */
 #ifndef LogDebug
-    #define LogDebug( message ) DBG_VRB( "OTA_", " "); printf message; printf( "\r\n" )
+    // uncomment DBG_VRB in case you want to debug OTA functionality
+    // #define LogDebug( message ) DBG_VRB( "OTA_", " "); printf message; printf( "\r\n" )
+    #define LogDebug( message )
 #endif
 
 /* *INDENT-OFF* */

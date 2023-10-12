@@ -63,7 +63,8 @@
  * to the macro in the MQTT library on compilation.
  */
 #ifndef LogError
-    #define LogError( message ) DBG_ERR( "CMQT", " "); printf message; printf( "\r\n" )
+    //#define LogError( message ) DBG_ERR( "CMQT", " "); printf message; printf( "\r\n" )
+    #define LogError( message )
 #endif
 
 /**
@@ -83,7 +84,8 @@
  * to the macro in the MQTT library on compilation.
  */
 #ifndef LogWarn
-    #define LogWarn( message ) DBG_WRN( "CMQT", " "); printf message; printf( "\r\n" )
+    //#define LogWarn( message ) DBG_WRN( "CMQT", " "); printf message; printf( "\r\n" )
+    #define LogWarn( message )
 #endif
 
 /**
@@ -103,7 +105,8 @@
  * to the macro in the MQTT library on compilation.
  */
 #ifndef LogInfo
-    #define LogInfo( message ) DBG_LOG( "CMQT", " "); printf message; printf( "\r\n" )
+    //#define LogInfo( message ) DBG_LOG( "CMQT", " "); printf message; printf( "\r\n" )
+    #define LogInfo( message )
 #endif
 
 /**
@@ -123,7 +126,8 @@
  * to the macro in the MQTT library on compilation.
  */
 #ifndef LogDebug
-    #define LogDebug( message ) DBG_VRB( "CMQT", " "); printf message; printf( "\r\n" )
+    //#define LogDebug( message ) DBG_VRB( "CMQT", " "); printf message; printf( "\r\n" )
+    #define LogDebug( message )
 #endif
 
 /* *INDENT-OFF* */

@@ -49,6 +49,7 @@
 #include "mqtt_subscription_manager.h"
 #include "aws_data_mngr.h"
 
+#include "device_cfg.h"
 #include "semaphore.h"
 #include "ota.h"
 #include "ota_os_freertos.h"
@@ -850,7 +851,7 @@ static int connect_to_server_with_backoff_retries( NetworkContext_t * pNetworkCo
     {
       pNetworkContext->pcServerRootCA = avs_get_sdram_sert_pntr(CLI_URC_MODE);
       pNetworkContext->pcServerRootCASize = (strlen(avs_get_sdram_sert_pntr(CLI_URC_MODE))) + 1;
-      DBG_WRN(AWS_MQTT_CLIENT, "Root certificate upload");
+      DBG_LOG(AWS_MQTT_CLIENT, "Root certificate upload");
     }
     else
     {
@@ -860,8 +861,8 @@ static int connect_to_server_with_backoff_retries( NetworkContext_t * pNetworkCo
     if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_UCC_MODE)))
     {
       pNetworkContext->pcClientCert = avs_get_sdram_sert_pntr(CLI_UCC_MODE);
-	    pNetworkContext->pcClientCertSize = (strlen(avs_get_sdram_sert_pntr(CLI_UCC_MODE))) + 1;
-      DBG_WRN(AWS_MQTT_CLIENT, "Client certificate upload");
+	  pNetworkContext->pcClientCertSize = (strlen(avs_get_sdram_sert_pntr(CLI_UCC_MODE))) + 1;
+      DBG_LOG(AWS_MQTT_CLIENT, "Client certificate upload");
     }
     else
     {
@@ -871,8 +872,8 @@ static int connect_to_server_with_backoff_retries( NetworkContext_t * pNetworkCo
     if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_UPK_MODE)))
     {
       pNetworkContext->pcClientKey = avs_get_sdram_sert_pntr(CLI_UPK_MODE);
-	    pNetworkContext->pcClientKeySize = (strlen(avs_get_sdram_sert_pntr(CLI_UPK_MODE))) + 1;
-      DBG_WRN(AWS_MQTT_CLIENT, "Client private key upload");
+	  pNetworkContext->pcClientKeySize = (strlen(avs_get_sdram_sert_pntr(CLI_UPK_MODE))) + 1;
+      DBG_LOG(AWS_MQTT_CLIENT, "Client private key upload");
     }
     else
     {
@@ -1383,11 +1384,13 @@ void mqtt_loop(void)
 			/* Get OTA statistics for currently executing job. */
 			OTA_GetStatistics( &otaStatistics );
 
-			DBG_LOG(AWS_OTA_MNGR, "Received: %d, Queued: %d, Processed: %d, Dropped: %d",
+#if ENABLE_AWS_OTA_DBG_STAT
+			DBG_VRB(AWS_OTA_MNGR, "Received: %d, Queued: %d, Processed: %d, Dropped: %d",
 					   otaStatistics.otaPacketsReceived,
 					   otaStatistics.otaPacketsQueued,
 					   otaStatistics.otaPacketsProcessed,
 					   otaStatistics.otaPacketsDropped);
+#endif
 		}
 		else
 		{

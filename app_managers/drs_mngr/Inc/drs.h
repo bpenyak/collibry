@@ -32,14 +32,10 @@ extern "C" {
 #define DRS_QUEUE_LENGHT  250
 #define DRS_TEMP_DUMP_BUFFER_SIZE       100
 #define DRS_DEVICE_NAME_MAX_LEN         30
-
-typedef enum
-{
-    DRS_DATA_DUMP_TIME_BASED = 0,
-    DRS_DATA_DUMP_RECORD_NUM_BASED,
-
-    DRS_DATA_DUMP_TYPE_COUNT
-} drs_data_dump_type_t;
+#define DRS_MIN_TELEMETRY_CONF_SIZE     100
+#define DRS_MAX_TELEMETRY_CONF_SIZE     100000
+#define DRS_MIN_TELEMETRY_CONF_TIME     100
+#define DRS_MAX_TELEMETRY_CONF_TIME     100000
 
 typedef enum
 {
@@ -52,28 +48,6 @@ typedef enum
     DRS_DATA_DUMP_COUNT
 } drs_data_dump_state_t;
 
-typedef struct 
-{
-    drs_data_dump_type_t  dump_type;
-
-    // Fields for tracking how often we should dump data records
-    uint32_t              max_records;
-    uint32_t              dump_time_period; //WARNING: functionality is not implemented yet
-
-    // Status fields
-    drs_data_dump_state_t dump_state;
-    uint32_t              failed_attempt_count; //WARNING: functionality is not implemented yet
-    uint32_t              last_failed_attempt_timestamp; //WARNING: functionality is not implemented yet
-
-    // dump string fields
-    uint8_t               *dump_buf;
-    uint32_t              dump_buf_size;
-    uint8_t               *compr_buf;
-    uint32_t              compr_buf_size;
-    uint32_t              dump_str_len;
-} drs_status_t;
-
-
 typedef enum
 {
     DATA_REC_RD_TYPE_CAN = 0,
@@ -85,7 +59,7 @@ typedef enum
 
 typedef struct
 {
-    can_number_t   can_id; // can_id
+    can_number_t   can_id;
     uint32_t       msg_id;
     uint32_t       slot_id;
     uint8_t        data[CAN_MAX_DATA_LEN];  
@@ -114,8 +88,10 @@ typedef struct
 
 typedef enum
 {
-  DRS_TELEMETRY_COLLECTION_BY_TIME = 0,
-  DRS_TELEMETRY_COLLECTION_BY_NUMBER,
+  DRS_TELEMETRY_COLLECTION_BY_NUMBER = 0,
+  DRS_TELEMETRY_COLLECTION_BY_TIME,
+
+  DRS_TELEMETRY_COLLECTION_COUNT
 }drs_telemetry_collection_t;
 
 typedef struct
@@ -123,6 +99,21 @@ typedef struct
   drs_telemetry_collection_t telemetry_collect_type;
   uint32_t telemetry_conf_data;
 }drs_telemetry_conf_t;
+
+typedef struct
+{
+    drs_telemetry_conf_t  telemetry_conf;
+
+    // Status fields
+    drs_data_dump_state_t dump_state;
+
+    // dump string fields
+    uint8_t               *dump_buf;
+    uint32_t              dump_buf_size;
+    uint8_t               *compr_buf;
+    uint32_t              compr_buf_size;
+    uint32_t              dump_str_len;
+} drs_status_t;
 
 osMessageQueueId_t get_data_record_queue_hndlr(void);
 
