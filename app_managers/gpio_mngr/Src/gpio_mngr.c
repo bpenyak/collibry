@@ -259,7 +259,9 @@ RV_t gpio_hndlr_data_input_validator(gpio_handler_data_t gpio_data)
 
   do
   {
-    if ((gpio_data.gpio_bhwr != GPIO_BHWR_BY_TIME) && (gpio_data.gpio_bhwr != GPIO_BHWR_BY_CHANGE))
+    if ((gpio_data.gpio_bhwr != GPIO_BHWR_BY_TIME) &&
+        (gpio_data.gpio_bhwr != GPIO_BHWR_BY_CHANGE) &&
+        (gpio_data.gpio_bhwr != GPIO_BHWR_DISABLED))
     {
       break;
     }
@@ -318,7 +320,8 @@ RV_t gpio_hndlr_data_adc_validator(gpio_handler_data_t gpio_data)
 
   do
   {
-    if ((gpio_data.gpio_bhwr != GPIO_BHWR_BY_TIME))
+    if ((gpio_data.gpio_bhwr != GPIO_BHWR_BY_TIME) &&
+        (gpio_data.gpio_bhwr != GPIO_BHWR_DISABLED))
     {
       break;
     }
@@ -460,6 +463,10 @@ static void input_pins_hndlr(void)
 #endif
         }
         
+      break;
+
+    case GPIO_BHWR_DISABLED:
+      //TODO: add functionality if necessary
       break;
 
     default:
@@ -624,7 +631,11 @@ static void adc_pins_hndlr(void)
       break;
 
     case GPIO_BHWR_BY_CHANGE:
-      // TODO:
+      // TODO: add functionality if necessary
+      break;
+
+    case GPIO_BHWR_DISABLED:
+      // TODO: add functionality if necessary
       break;
 
     default:

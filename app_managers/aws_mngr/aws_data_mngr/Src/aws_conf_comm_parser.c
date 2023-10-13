@@ -389,7 +389,7 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
         data_str[i++] = command_string->command_data[data_idx];
       }
       //find index of start data
-      //set GPI number data
+      //set ADC number data
       cmd_storage->command_data.gpio.io_pin = atoi(data_str) + (GPIO_IN_3 + 1);
       data_idx++;
       //set ADC collection type pin state

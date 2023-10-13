@@ -219,9 +219,9 @@ static void data_record_task(void *arg)
                 if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_NUMBER)
                 {
                     if (drs_status.telemetry_conf.telemetry_conf_data <= circular_buf_size(cbuf))
-                    {
+                	{
                     	records_to_dump = drs_status.telemetry_conf.telemetry_conf_data;
-                		need_to_dump = true;
+                    	need_to_dump = true;
                     }
                 }
                 else if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)

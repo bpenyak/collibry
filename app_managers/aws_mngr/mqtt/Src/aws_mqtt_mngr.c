@@ -1424,7 +1424,7 @@ void mqtt_loop(void)
 
 // This is test data. will be removed later
 // In case of huge buffers it should be declared in global memory to avoid stackoverflow
-__attribute__((section("sdram_block")))  static char mqtt_test_send_data[40 * 1024];
+__attribute__((section("sdram_block")))  static char mqtt_test_send_data[200 * 1024];
 
 void test_periodic_send_data(void)
 {

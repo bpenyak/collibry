@@ -222,11 +222,11 @@ static void network_task(void *param)
                     }
                     in_progres_time = xTaskGetTickCount();
 
-                    if(in_progres_time > (start_time + 10000))
+                    if(in_progres_time > (start_time + 20000))
                     {
                       start_time = 0;
 
-                      //test_periodic_send_data();
+                      test_periodic_send_data();
                     }
 
                     osDelay(REQUEST_POST_DELAY);
@@ -258,11 +258,11 @@ static void network_task(void *param)
 #endif
             if (network_work_permission_take())
             {
-                if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
-                {
-                  epoch_time = RTC_GetEpochTime();
-                  ping_internet(PPP_PING_ENDPOINT);
-                }
+                // if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
+                // {
+                //   epoch_time = RTC_GetEpochTime();
+                //   ping_internet(PPP_PING_ENDPOINT);
+                // }
                 
                 drs_dump_state = drs_get_data_dump_state();
                 if ((DRS_DATA_DUMP_READY == drs_dump_state) || (DRS_DATA_DUMP_SENDING == drs_dump_state))

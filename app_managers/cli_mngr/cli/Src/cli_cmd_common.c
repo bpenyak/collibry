@@ -486,6 +486,10 @@ int cli_configure_dig_input(int argc, char **argv)
       {
         gpio_data.gpio_bhwr = GPIO_BHWR_BY_CHANGE;
       }
+      else if (!strcmp(argv[2], "D"))
+      {
+        gpio_data.gpio_bhwr = GPIO_BHWR_DISABLED;
+      }
       else
       {
         gpio_data.gpio_bhwr = GPIO_BHWR_MAX_VAL;
@@ -549,9 +553,14 @@ int cli_configure_adc_input(int argc, char **argv)
         gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
         gpio_data.timeout = strtol(argv[3], NULL, 10);
       }
+      else if (!strcmp(argv[2], "D"))
+      {
+        gpio_data.gpio_bhwr = GPIO_BHWR_DISABLED;
+      }
       else
       {
-        gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
+        // TODO: refactor
+        return -1;
       }
       
       if (RV_SUCCESS == gpio_hndlr_data_adc_validator(gpio_data))
