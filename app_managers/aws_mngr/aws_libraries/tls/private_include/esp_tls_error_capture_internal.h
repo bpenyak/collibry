@@ -13,7 +13,7 @@ extern "C" {
  * Error tracker logging macro to enable mapping tracking errors internally
  * or using an external/global implementation
  */
-#define INT_EVENT_TRACKER_CAPTURE(h, type, code)    tls_internal_event_tracker_capture(h, type, code)
+#define TLS_INT_EVENT_TRACKER_CAPTURE(h, type, code)    tls_internal_event_tracker_capture(h, type, code)
 
 /**
  * @brief Internal tracker capture error

@@ -76,7 +76,7 @@ tls_err_t create_mbedtls_handle(const char *hostname, size_t hostlen, const void
                                      mbedtls_entropy_func, &tls->entropy, NULL, 0)) != 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ctr_drbg_seed returned -0x%04X", -ret);
         mbedtls_print_error_msg(ret);
-        INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
+        TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
         tls_ret = TLS_ERR_MBEDTLS_CTR_DRBG_SEED_FAILED;
         goto exit;
     }
@@ -90,7 +90,7 @@ tls_err_t create_mbedtls_handle(const char *hostname, size_t hostlen, const void
     if ((ret = mbedtls_ssl_setup(&tls->ssl, &tls->conf)) != 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_setup returned -0x%04X", -ret);
         mbedtls_print_error_msg(ret);
-        INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
+        TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
         tls_ret = TLS_ERR_MBEDTLS_SSL_SETUP_FAILED;
         goto exit;
     }
@@ -150,8 +150,8 @@ int tls_mbedtls_handshake(tls_t *tls, const tls_cfg_t *cfg)
         if (ret != TLS_ERR_SSL_WANT_READ && ret != TLS_ERR_SSL_WANT_WRITE) {
             DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_handshake returned -0x%04X", -ret);
             mbedtls_print_error_msg(ret);
-            INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
-            INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE, TLS_ERR_MBEDTLS_SSL_HANDSHAKE_FAILED);
+            TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
+            TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE, TLS_ERR_MBEDTLS_SSL_HANDSHAKE_FAILED);
             if (cfg->cacert_buf != NULL || cfg->use_global_ca_store == true) {
                 /* This is to check whether handshake failed due to invalid certificate*/
                 mbedtls_verify_certificate(tls);
