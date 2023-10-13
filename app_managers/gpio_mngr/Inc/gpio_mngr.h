@@ -119,7 +119,6 @@ typedef enum
   GPIO_BHWR_BY_TIME,
   GPIO_BHWR_BY_CHANGE,
   GPIO_BHWR_PERMANENT,
-
   GPIO_BHWR_MAX_VAL,
 }gpio_behavior_t;
 

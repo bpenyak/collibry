@@ -435,22 +435,44 @@ int cli_configure_dig_output(int argc, char **argv)
       }
     }
   } 
+  // else if(!strcmp(argv[0], "GET"))
+  // {
+  //   if(2 == argc) 
+  //   { //should be 2 parameters in cmd
+  //     GPIO_PinState pin_state = GPIO_PIN_RESET;
+  //     gpio_io_t pin_number = 0;
+  //     pin_number = (gpio_io_t)atoi(argv[1]);
+
+  //     if ((pin_number >= GPIO_OUT_0) && (pin_number <= GPIO_OUT_3))
+  //     {
+  //       gpio_mngr_pin_get_state(pin_number, &pin_state);
+  //       cli_printf("State of output pin %d is %d: \n", pin_number, pin_state);
+  //     }
+  //     else
+  //     {
+  //       cli_printf("Pin number %d is wrong \n", pin_number);
+  //       return -1;
+  //     }
+  //   }
+  // }
   else if(!strcmp(argv[0], "GET"))
   {
     if(2 == argc) 
     { //should be 2 parameters in cmd
-      GPIO_PinState pin_state = GPIO_PIN_RESET;
-      gpio_io_t pin_number = 0;
-      pin_number = (gpio_io_t)atoi(argv[1]);
+      gpio_handler_data_t gpo_conf = {0};
+      gpo_conf.io_pin = (gpio_io_t)atoi(argv[1]);
 
-      if ((pin_number >= GPIO_OUT_0) && (pin_number <= GPIO_OUT_3))
+      if ((gpo_conf.io_pin >= GPIO_OUT_0) && (gpo_conf.io_pin <= GPIO_OUT_3))
       {
-        gpio_mngr_pin_get_state(pin_number, &pin_state);
-        cli_printf("State of output pin %d is %d: \n", pin_number, pin_state);
+        gpio_mngr_get_gpio_settings(&gpo_conf);
+        cli_printf("GPO pin: %d\n", gpo_conf.io_pin);
+        cli_printf("GPO state: %d\n", gpo_conf.PinState);
+        cli_printf("GPO behaviour: %d\n", gpo_conf.gpio_bhwr);
+        cli_printf("GPO timeout: %d\n", gpo_conf.timeout);
       }
       else
       {
-        cli_printf("Pin number %d is wrong \n", pin_number);
+        cli_printf("Pin number %d is wrong \n", gpo_conf.io_pin);
         return -1;
       }
     }
@@ -506,22 +528,43 @@ int cli_configure_dig_input(int argc, char **argv)
       }
     }
   } 
+  // else if(!strcmp(argv[0], "GET"))
+  // {
+  //   if(2 == argc) 
+  //   { //should be 2 parameters in cmd
+  //     GPIO_PinState pin_state = GPIO_PIN_RESET;
+  //     gpio_io_t pin_number = 0;
+  //     pin_number = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
+
+  //     if ((pin_number >= GPIO_IN_0) && (pin_number <= GPIO_IN_3))
+  //     {
+  //       gpio_mngr_pin_get_state(pin_number, &pin_state);
+  //       cli_printf("State of input pin %d is %d: \n", (gpio_io_t)atoi(argv[1]), pin_state);
+  //     }
+  //     else
+  //     {
+  //       cli_printf("Pin number %d is wrong \n", pin_number - (GPIO_OUT_3 + 1));
+  //       return -1;
+  //     }
+  //   }
+  // }
   else if(!strcmp(argv[0], "GET"))
   {
     if(2 == argc) 
     { //should be 2 parameters in cmd
-      GPIO_PinState pin_state = GPIO_PIN_RESET;
-      gpio_io_t pin_number = 0;
-      pin_number = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
-
-      if ((pin_number >= GPIO_IN_0) && (pin_number <= GPIO_IN_3))
+      gpio_handler_data_t gpo_conf = {0};
+      gpo_conf.io_pin  = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
+      
+      if ((gpo_conf.io_pin >= GPIO_IN_0) && (gpo_conf.io_pin <= GPIO_IN_3))
       {
-        gpio_mngr_pin_get_state(pin_number, &pin_state);
-        cli_printf("State of input pin %d is %d: \n", (gpio_io_t)atoi(argv[1]), pin_state);
+        gpio_mngr_get_gpio_settings(&gpo_conf);
+        cli_printf("GPI pin: %d\n", gpo_conf.io_pin - (GPIO_OUT_3 + 1));
+        cli_printf("GPI behaviour: %d\n", gpo_conf.gpio_bhwr);
+        cli_printf("GPI timeout: %d\n", gpo_conf.timeout);
       }
       else
       {
-        cli_printf("Pin number %d is wrong \n", pin_number - (GPIO_OUT_3 + 1));
+        cli_printf("Pin number %d is wrong \n", gpo_conf.io_pin - (GPIO_OUT_3 + 1));
         return -1;
       }
     }
@@ -574,22 +617,43 @@ int cli_configure_adc_input(int argc, char **argv)
       }
     }
   } 
+  // else if(!strcmp(argv[0], "GET"))
+  // {
+  //   if(2 == argc) 
+  //   { //should be 2 parameters in cmd
+  //     float adc_val = 0.0;
+  //     gpio_io_t pin_number = 0;
+  //     pin_number = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+
+  //     if ((pin_number >= GPIO_ADC_0) && (pin_number <= GPIO_ADC_3))
+  //     {
+  //       gpio_mngr_adc_pin_get_val(pin_number, &adc_val);
+  //       cli_printf("State of ADC input pin %d is %.2f V: \n", (gpio_io_t)atoi(argv[1]), adc_val);
+  //     }
+  //     else
+  //     {
+  //       cli_printf("Pin ADC number %d is wrong \n", pin_number - (GPIO_IN_3 + 1));
+  //       return -1;
+  //     }
+  //   }
+  // }
   else if(!strcmp(argv[0], "GET"))
   {
     if(2 == argc) 
     { //should be 2 parameters in cmd
-      float adc_val = 0.0;
-      gpio_io_t pin_number = 0;
-      pin_number = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+      gpio_handler_data_t gpo_conf = {0};
+      gpo_conf.io_pin  = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
 
-      if ((pin_number >= GPIO_ADC_0) && (pin_number <= GPIO_ADC_3))
+      if ((gpo_conf.io_pin >= GPIO_ADC_0) && (gpo_conf.io_pin <= GPIO_ADC_3))
       {
-        gpio_mngr_adc_pin_get_val(pin_number, &adc_val);
-        cli_printf("State of ADC input pin %d is %.2f V: \n", (gpio_io_t)atoi(argv[1]), adc_val);
+        gpio_mngr_get_gpio_settings(&gpo_conf);
+        cli_printf("ADC pin: %d\n", gpo_conf.io_pin - (GPIO_IN_3 + 1));
+        cli_printf("ADC behaviour: %d\n", gpo_conf.gpio_bhwr);
+        cli_printf("ADC timeout: %d\n", gpo_conf.timeout);
       }
       else
       {
-        cli_printf("Pin ADC number %d is wrong \n", pin_number - (GPIO_IN_3 + 1));
+        cli_printf("Pin ADC number %d is wrong \n", gpo_conf.io_pin - (GPIO_IN_3 + 1));
         return -1;
       }
     }
