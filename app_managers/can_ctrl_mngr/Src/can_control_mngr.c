@@ -554,15 +554,27 @@ static bool can_slot_setting_validator(can_slot_settings_t settings)
     break;
   }
 
+  if (settings.start_bit > CAN_CTRL_MAX_DATA_BIT - 1)
+  {
+    status |= RV_FAILURE;
+  }
+  
   if (settings.stop_bit > CAN_CTRL_MAX_DATA_BIT - 1)
   {
     status |= RV_FAILURE;
   }
   
+  if (settings.start_bit > settings.stop_bit)
+  {
+    status |= RV_FAILURE;
+  }
+
   if (settings.collection_type >= CAN_CTRL_COLLECT_TYPE_COUNT)
   {
     status |= RV_FAILURE;
   }
+
+  
 
 if (CAN_CTRL_COLLECT_BY_TIME == settings.collection_type)
 {
