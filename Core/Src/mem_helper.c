@@ -39,7 +39,7 @@ void *pvPortRealloc(void *mem, size_t newsize)
 void *sdrammemcpy(void *dest, const void *src, size_t size)
 {
   uint8_t *dest_ptr = dest;
-  uint8_t *src_ptr = src;
+  uint8_t *src_ptr = (uint8_t *)src;
   uint32_t dest_addr = (uint32_t)&dest_ptr;
 
   if ((dest_addr % 4) == 0)

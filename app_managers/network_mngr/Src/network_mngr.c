@@ -98,7 +98,7 @@ static bool check_ping_ip(ip_addr_t *ip_addr)
   {
   	status = false;
   }
-  memcpy(ip_addr_str, ip4addr_ntoa((const ip_addr_t *)&ip_addr), strlen(ip4addr_ntoa(&ip_addr)));
+  memcpy(ip_addr_str, ip4addr_ntoa((const ip_addr_t *)ip_addr), strlen(ip4addr_ntoa(ip_addr)));
 
   if (strlen(ip_addr_str) > 0)
   {

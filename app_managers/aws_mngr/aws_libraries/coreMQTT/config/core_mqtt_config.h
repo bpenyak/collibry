@@ -1,7 +1,6 @@
 #ifndef COREMQTT_CONFIG_H
 #define COREMQTT_CONFIG_H
 
-//#include "sdkconfig.h"
 #define EXTRACT_ARGS( ... ) __VA_ARGS__
 #define STRIP_PARENS( X ) X
 #define REMOVE_PARENS( X ) STRIP_PARENS( EXTRACT_ARGS X )
@@ -14,8 +13,6 @@
     #ifdef LOG_LOCAL_LEVEL
         #undef LOG_LOCAL_LEVEL
     #endif
-    #define LOG_LOCAL_LEVEL ESP_LOG_VERBOSE
-    #include "esp_log.h"
 
     /* Change LIBRARY_LOG_NAME to "coreMQTT" if defined somewhere else. */
     #ifdef LIBRARY_LOG_NAME
@@ -44,25 +41,25 @@
 
 /* Define logging macros based on configurations in sdkconfig.h. */
 #if CONFIG_CORE_MQTT_LOG_ERROR
-    #define LogError( message, ... ) DBG_ERR( AWS_OTA, " "); printf message; printf( "\r\n" )
+    #define LogError( message, ... ) 
 #else
     #define LogError( message) 
 #endif
 
 #if CONFIG_CORE_MQTT_LOG_WARN
-    #define LogWarn( message, ... ) DBG_WRN( AWS_OTA, " "); printf message; printf( "\r\n" )
+    #define LogWarn( message, ... ) 
 #else
     #define LogWarn( message) 
 #endif
 
 #if CONFIG_CORE_MQTT_LOG_INFO
-    #define LogInfo( message, ... ) DBG_LOG( AWS_OTA, " "); printf message; printf( "\r\n" )
+    #define LogInfo( message, ... ) 
 #else
     #define LogInfo( message) 
 #endif
 
 #if CONFIG_CORE_MQTT_LOG_DEBUG
-    #define LogDebug( message, ... ) DBG_VRB( AWS_OTA, " "); printf message; printf( "\r\n" )
+    #define LogDebug( message, ... ) 
 #else
     #define LogDebug( message ) 
 #endif
