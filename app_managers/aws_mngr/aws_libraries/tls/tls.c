@@ -19,7 +19,7 @@
 #define TLS_MODULE  "_TLS"
 
 #ifdef CONFIG_TLS_USING_MBEDTLS
-#define _create_ssl_handle                  tls_create_mbedtls_handle
+#define _tls_create_ssl_handle              tls_create_mbedtls_handle
 #define _tls_handshake                      tls_mbedtls_handshake
 #define _tls_read                           tls_mbedtls_read
 #define _tls_write                          tls_mbedtls_write
@@ -37,6 +37,7 @@
 #define _tls_set_global_ca_store            tls_mbedtls_set_global_ca_store                 /*!< Callback function for setting global CA store data for TLS/SSL */
 #define _tls_get_global_ca_store            tls_mbedtls_get_global_ca_store
 #define _tls_free_global_ca_store           tls_mbedtls_free_global_ca_store                /*!< Callback function for freeing global ca store for TLS/SSL */
+#else
 #error "No TLS stack configured"
 #endif
 
@@ -45,12 +46,12 @@ ssize_t tls_conn_write(tls_t *tls, const void *data, size_t datalen)
     return _tls_write (tls, (char *)data, datalen);
 }
 
-ssize_t _tls_conn_read(tls_t *tls, void  *data, size_t datalen)
+ssize_t tls_conn_read(tls_t *tls, void  *data, size_t datalen)
 {
 	return _tls_read (tls, (char *)data, datalen);
 }
 
-static tls_err_t create_ssl_handle(const char *hostname, size_t hostlen, const void *cfg, tls_t *tls)
+static tls_err_t tls_create_ssl_handle(const char *hostname, size_t hostlen, const void *cfg, tls_t *tls)
 {
     return _tls_create_ssl_handle(hostname, hostlen, cfg, tls);
 }
@@ -399,7 +400,7 @@ static int tls_low_level_conn(const char *hostname, int hostlen, int port, const
             }
         }
         /* By now, the connection has been established */
-        tls_ret = create_ssl_handle(hostname, hostlen, cfg, tls);
+        tls_ret = tls_create_ssl_handle(hostname, hostlen, cfg, tls);
         if (tls_ret != TLS_OK) {
             DBG_ERR(TLS_MODULE, "create_ssl_handle failed");
             TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE, tls_ret);
@@ -414,7 +415,7 @@ static int tls_low_level_conn(const char *hostname, int hostlen, int port, const
         DBG_LOG(TLS_MODULE, "handshake in progress...");
         return tls_handshake(tls, cfg);
         break;
-    case TLS_FAIL:
+    case TLS_CONN_FAIL:
         DBG_ERR(TLS_MODULE, "failed to open a new connection");;
         break;
     default:

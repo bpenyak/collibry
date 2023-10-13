@@ -21,7 +21,7 @@
 static mbedtls_x509_crt *global_cacert = NULL;
 
 /* This function shall return the error message when appropriate log level has been set, otherwise this function shall do nothing */
-static void mbedtls_print_error_msg(int error)
+static void tls_mbedtls_print_error_msg(int error)
 {
 #if (CONFIG_LOG_DEFAULT_LEVEL_DEBUG || CONFIG_LOG_DEFAULT_LEVEL_VERBOSE)
     static char error_buf[100];
@@ -41,7 +41,7 @@ typedef struct tls_pki_t {
     unsigned int privkey_password_len;
 } tls_pki_t;
 
-tls_err_t create_mbedtls_handle(const char *hostname, size_t hostlen, const void *cfg, tls_t *tls)
+tls_err_t tls_create_mbedtls_handle(const char *hostname, size_t hostlen, const void *cfg, tls_t *tls)
 {
     assert(cfg != NULL);
     assert(tls != NULL);
@@ -75,7 +75,7 @@ tls_err_t create_mbedtls_handle(const char *hostname, size_t hostlen, const void
     if ((ret = mbedtls_ctr_drbg_seed(&tls->ctr_drbg,
                                      mbedtls_entropy_func, &tls->entropy, NULL, 0)) != 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ctr_drbg_seed returned -0x%04X", -ret);
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
         TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
         tls_ret = TLS_ERR_MBEDTLS_CTR_DRBG_SEED_FAILED;
         goto exit;
@@ -89,7 +89,7 @@ tls_err_t create_mbedtls_handle(const char *hostname, size_t hostlen, const void
 
     if ((ret = mbedtls_ssl_setup(&tls->ssl, &tls->conf)) != 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_setup returned -0x%04X", -ret);
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
         TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
         tls_ret = TLS_ERR_MBEDTLS_SSL_SETUP_FAILED;
         goto exit;
@@ -99,13 +99,13 @@ tls_err_t create_mbedtls_handle(const char *hostname, size_t hostlen, const void
     return TLS_OK;
 
 exit:
-    mbedtls_cleanup(tls);
+    tls_mbedtls_cleanup(tls);
     return tls_ret;
 
 }
 
 #ifdef CONFIG_TLS_CLIENT_SESSION_TICKETS
-tls_client_session_t *mbedtls_get_client_session(tls_t *tls)
+tls_client_session_t *tls_mbedtls_get_client_session(tls_t *tls)
 {
     if (tls == NULL) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "tls session context cannot be NULL");
@@ -121,7 +121,7 @@ tls_client_session_t *mbedtls_get_client_session(tls_t *tls)
     int ret = mbedtls_ssl_get_session(&tls->ssl, &(client_session->saved_session));
     if (ret != 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "Error in obtaining the client ssl session");
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
         free(client_session);
         return NULL;
     }
@@ -149,12 +149,12 @@ int tls_mbedtls_handshake(tls_t *tls, const tls_cfg_t *cfg)
     } else {
         if (ret != TLS_ERR_SSL_WANT_READ && ret != TLS_ERR_SSL_WANT_WRITE) {
             DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_handshake returned -0x%04X", -ret);
-            mbedtls_print_error_msg(ret);
+            tls_mbedtls_print_error_msg(ret);
             TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
             TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE, TLS_ERR_MBEDTLS_SSL_HANDSHAKE_FAILED);
             if (cfg->cacert_buf != NULL || cfg->use_global_ca_store == true) {
                 /* This is to check whether handshake failed due to invalid certificate*/
-                mbedtls_verify_certificate(tls);
+            	tls_mbedtls_verify_certificate(tls);
             }
             tls->conn_state = TLS_FAIL;
             return -1;
@@ -176,7 +176,7 @@ ssize_t tls_mbedtls_read(tls_t *tls, char *data, size_t datalen)
         if (ret != TLS_ERR_SSL_WANT_READ  && ret != TLS_ERR_SSL_WANT_WRITE) {
             TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
             DBG_ERR(MBEDTLS_TLS_MODULE, "read error :-0x%04X:", -ret);
-            mbedtls_print_error_msg(ret);
+            tls_mbedtls_print_error_msg(ret);
         }
     }
     return ret;
@@ -197,14 +197,14 @@ ssize_t tls_mbedtls_write(tls_t *tls, const char *data, size_t datalen)
         if (ret <= 0) {
             if (ret != TLS_ERR_SSL_WANT_READ  && ret != TLS_ERR_SSL_WANT_WRITE && ret != 0) {
                 TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle,TLS_ERR_TYPE_MBEDTLS, -ret);
-                TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE, ERR_MBEDTLS_SSL_WRITE_FAILED);
+                TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE, TLS_ERR_MBEDTLS_SSL_WRITE_FAILED);
                 DBG_ERR(MBEDTLS_TLS_MODULE, "write error :-0x%04X:", -ret);
-                mbedtls_print_error_msg(ret);
+                tls_mbedtls_print_error_msg(ret);
                 return ret;
             } else {
                 // Exiting the tls-write process as less than desired datalen are writable
                 DBG_LOG(MBEDTLS_TLS_MODULE, "mbedtls_ssl_write() returned -0x%04X, already written %d, exitting...", -ret, written);
-                mbedtls_print_error_msg(ret);
+                tls_mbedtls_print_error_msg(ret);
                 return (written > 0) ? written : ret;
             }
         }
@@ -285,7 +285,7 @@ static tls_err_t set_ca_cert(tls_t *tls, const unsigned char *cacert, size_t cac
     int ret = mbedtls_x509_crt_parse(tls->cacert_ptr, cacert, cacert_len);
     if (ret < 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_x509_crt_parse returned -0x%04X", -ret);
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
         TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
         return TLS_ERR_MBEDTLS_X509_CRT_PARSE_FAILED;
     }
@@ -315,7 +315,7 @@ static tls_err_t set_pki_context(tls_t *tls, const tls_pki_t *pki)
         ret = mbedtls_x509_crt_parse(pki->public_cert, pki->publiccert_pem_buf, pki->publiccert_pem_bytes);
         if (ret < 0) {
             DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_x509_crt_parse returned -0x%04X", -ret);
-            mbedtls_print_error_msg(ret);
+            tls_mbedtls_print_error_msg(ret);
             TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
             return TLS_ERR_MBEDTLS_X509_CRT_PARSE_FAILED;
         }
@@ -329,7 +329,7 @@ static tls_err_t set_pki_context(tls_t *tls, const tls_pki_t *pki)
 
         if (ret < 0) {
             DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_pk_parse_keyfile returned -0x%04X", -ret);
-            mbedtls_print_error_msg(ret);
+            tls_mbedtls_print_error_msg(ret);
             TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
             return TLS_ERR_MBEDTLS_PK_PARSE_KEY_FAILED;
         }
@@ -337,7 +337,7 @@ static tls_err_t set_pki_context(tls_t *tls, const tls_pki_t *pki)
         ret = mbedtls_ssl_conf_own_cert(&tls->conf, pki->public_cert, pki->pk_key);
         if (ret < 0) {
             DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_conf_own_cert returned -0x%04X", -ret);
-            mbedtls_print_error_msg(ret);
+            tls_mbedtls_print_error_msg(ret);
             TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
             return TLS_ERR_MBEDTLS_SSL_CONF_OWN_CERT_FAILED;
         }
@@ -368,7 +368,7 @@ int tls_mbedtls_server_session_ticket_write(void *p_ticket, const mbedtls_ssl_se
 #ifndef NDEBUG
     if (ret != 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "Writing session ticket resulted in error code -0x%04X", -ret);
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
     }
 #endif
     return ret;
@@ -380,7 +380,7 @@ int tls_mbedtls_server_session_ticket_parse(void *p_ticket, mbedtls_ssl_session 
 #ifndef NDEBUG
     if (ret != 0) {
         DBG_LOG(MBEDTLS_TLS_MODULE, "Parsing session ticket resulted in error code -0x%04X", -ret);
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
     }
 #endif
     return ret;
@@ -399,7 +399,7 @@ tls_err_t tls_mbedtls_server_session_ticket_ctx_init(tls_server_session_ticket_c
     if ((ret = mbedtls_ctr_drbg_seed(&ctx->ctr_drbg,
                     mbedtls_entropy_func, &ctx->entropy, NULL, 0)) != 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ctr_drbg_seed returned -0x%04X", -ret);
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
         tls_ret = TLS_ERR_MBEDTLS_CTR_DRBG_SEED_FAILED;
         goto exit;
     }
@@ -409,7 +409,7 @@ tls_err_t tls_mbedtls_server_session_ticket_ctx_init(tls_server_session_ticket_c
                     MBEDTLS_CIPHER_AES_256_GCM,
                     CONFIG_TLS_SERVER_SESSION_TICKET_TIMEOUT)) != 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_ticket_setup returned -0x%04X", -ret);
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
         tls_ret = TLS_ERR_MBEDTLS_SSL_TICKET_SETUP_FAILED;
         goto exit;
     }
@@ -440,7 +440,7 @@ tls_err_t set_server_config(tls_cfg_server_t *cfg, tls_t *tls)
                     MBEDTLS_SSL_TRANSPORT_STREAM,
                     MBEDTLS_SSL_PRESET_DEFAULT)) != 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_config_defaults returned -0x%04X", -ret);
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
         TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
         return TLS_ERR_MBEDTLS_SSL_CONFIG_DEFAULTS_FAILED;
     }
@@ -515,7 +515,7 @@ tls_err_t set_client_config(const char *hostname, size_t hostlen, tls_cfg_t *cfg
         /* Hostname set here should match CN in server certificate */
         if ((ret = mbedtls_ssl_set_hostname(&tls->ssl, use_host)) != 0) {
             DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_set_hostname returned -0x%04X", -ret);
-            mbedtls_print_error_msg(ret);
+            tls_mbedtls_print_error_msg(ret);
             TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
             free(use_host);
             return TLS_ERR_MBEDTLS_SSL_SET_HOSTNAME_FAILED;
@@ -528,7 +528,7 @@ tls_err_t set_client_config(const char *hostname, size_t hostlen, tls_cfg_t *cfg
                                            MBEDTLS_SSL_TRANSPORT_STREAM,
                                            MBEDTLS_SSL_PRESET_DEFAULT)) != 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_config_defaults returned -0x%04X", -ret);
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
         TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
         return TLS_ERR_MBEDTLS_SSL_CONFIG_DEFAULTS_FAILED;
     }
@@ -542,7 +542,7 @@ tls_err_t set_client_config(const char *hostname, size_t hostlen, tls_cfg_t *cfg
         if ((ret = mbedtls_ssl_conf_alpn_protocols(&tls->conf, cfg->alpn_protos)) != 0) {
             DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_conf_alpn_protocols returned -0x%04X", -ret);
             TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
-            mbedtls_print_error_msg(ret);
+            tls_mbedtls_print_error_msg(ret);
             return TLS_ERR_MBEDTLS_SSL_CONF_ALPN_PROTOCOLS_FAILED;
         }
 #else
@@ -587,7 +587,7 @@ tls_err_t set_client_config(const char *hostname, size_t hostlen, tls_cfg_t *cfg
                                    (const unsigned char *)cfg->psk_hint_key->hint, strlen(cfg->psk_hint_key->hint));
         if (ret != 0) {
             DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_conf_psk returned -0x%04X", -ret);
-            mbedtls_print_error_msg(ret);
+            tls_mbedtls_print_error_msg(ret);
             TLS_INT_EVENT_TRACKER_CAPTURE(tls->error_handle, TLS_ERR_TYPE_MBEDTLS, -ret);
             return TLS_ERR_MBEDTLS_SSL_CONF_PSK_FAILED;
         }
@@ -665,7 +665,7 @@ int tls_mbedtls_server_session_create(tls_cfg_server_t *cfg, int sockfd, tls_t *
     while ((ret = mbedtls_ssl_handshake(&tls->ssl)) != 0) {
         if (ret != TLS_ERR_SSL_WANT_READ && ret != TLS_ERR_SSL_WANT_WRITE) {
             DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_ssl_handshake returned -0x%04X", -ret);
-            mbedtls_print_error_msg(ret);
+            tls_mbedtls_print_error_msg(ret);
             tls->conn_state = TLS_FAIL;
             return ret;
         }
@@ -718,7 +718,7 @@ tls_err_t tls_mbedtls_set_global_ca_store(const unsigned char *cacert_pem_buf, c
     ret = mbedtls_x509_crt_parse(global_cacert, cacert_pem_buf, cacert_pem_bytes);
     if (ret < 0) {
         DBG_ERR(MBEDTLS_TLS_MODULE, "mbedtls_x509_crt_parse returned -0x%04X", -ret);
-        mbedtls_print_error_msg(ret);
+        tls_mbedtls_print_error_msg(ret);
         mbedtls_x509_crt_free(global_cacert);
         free(global_cacert);
         global_cacert = NULL;

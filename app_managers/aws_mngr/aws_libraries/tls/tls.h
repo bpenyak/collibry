@@ -654,7 +654,7 @@ void tls_server_session_delete(tls_t *tls);
  *             TLS_ERR_INVALID_ARG if invalid output parameters
  *             TLS-TLS based error codes on failure
  */
-tls_err_t tls_plain_tcp_connect(const char *host, int hostlen, int port, const tls_tls_cfg_t *cfg, tls_error_handle_t error_handle, int *sockfd);
+tls_err_t tls_plain_tcp_connect(const char *host, int hostlen, int port, const tls_cfg_t *cfg, tls_error_handle_t error_handle, int *sockfd);
 
 #ifdef CONFIG_TLS_CLIENT_SESSION_TICKETS
 /**

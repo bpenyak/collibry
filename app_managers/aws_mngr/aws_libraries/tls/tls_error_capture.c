@@ -55,7 +55,7 @@ tls_err_t tls_get_and_clear_error_type(tls_error_handle_t h, tls_error_type_t ty
             *code = storage->sock_errno;
             storage->sock_errno = 0;
         } else {
-            return ERR_INVALID_ARG;
+            return TLS_ERR_INVALID_ARG;
         }
         return TLS_OK;
     }

@@ -4,47 +4,47 @@
 /**
  * Internal Callback API for mbedtls_ssl_read
  */
-ssize_t mbedtls_read(tls_t *tls, char *data, size_t datalen);
+ssize_t tls_mbedtls_read(tls_t *tls, char *data, size_t datalen);
 
 /**
  * Internal callback API for mbedtls_ssl_write
  */
-ssize_t mbedtls_write(tls_t *tls, const char *data, size_t datalen);
+ssize_t tls_mbedtls_write(tls_t *tls, const char *data, size_t datalen);
 
 /**
  * Internal Callback for mbedtls_handshake
  */
-int mbedtls_handshake(tls_t *tls, const tls_cfg_t *cfg);
+int tls_mbedtls_handshake(tls_t *tls, const tls_cfg_t *cfg);
 
 /**
  * Internal Callback for mbedtls_cleanup , frees up all the memory used by mbedtls
  */
-void mbedtls_cleanup(tls_t *tls);
+void tls_mbedtls_cleanup(tls_t *tls);
 
 /**
  * Internal Callback for Certificate verification for mbedtls
  */
-void mbedtls_verify_certificate(tls_t *tls);
+void tls_mbedtls_verify_certificate(tls_t *tls);
 
 /**
  * Internal Callback for deleting the mbedtls connection
  */
-void mbedtls_conn_delete(tls_t *tls);
+void tls_mbedtls_conn_delete(tls_t *tls);
 
 /**
  * Internal Callback for mbedtls_get_bytes_avail
  */
-ssize_t mbedtls_get_bytes_avail(tls_t *tls);
+ssize_t tls_mbedtls_get_bytes_avail(tls_t *tls);
 
 /**
  * Internal Callback for creating ssl handle for mbedtls
  */
-tls_err_t create_mbedtls_handle(const char *hostname, size_t hostlen, const void *cfg, tls_t *tls);
+tls_err_t tls_create_mbedtls_handle(const char *hostname, size_t hostlen, const void *cfg, tls_t *tls);
 
 /**
  * mbedTLS function for Initializing socket wrappers
  */
-static inline void mbedtls_net_init(tls_t *tls)
+static inline void tls_mbedtls_net_init(tls_t *tls)
 {
     mbedtls_net_init(&tls->server_fd);
 }
@@ -62,14 +62,14 @@ tls_err_t set_server_config(tls_cfg_server_t *cfg, tls_t *tls);
  *
  * /note :- The function can only be used with mbedtls ssl library
  */
-int mbedtls_server_session_create(tls_cfg_server_t *cfg, int sockfd, tls_t *tls);
+int tls_mbedtls_server_session_create(tls_cfg_server_t *cfg, int sockfd, tls_t *tls);
 
 /**
  * Internal Callback for mbedtls_server_session_delete
  *
  * /note :- The function can only be used with mbedtls ssl library
  */
-void mbedtls_server_session_delete(tls_t *tls);
+void tls_mbedtls_server_session_delete(tls_t *tls);
 
 #ifdef CONFIG_TLS_SERVER_SESSION_TICKETS
 /**
@@ -77,14 +77,14 @@ void mbedtls_server_session_delete(tls_t *tls);
  *
  * /note :- The function can only be used with mbedtls ssl library
  */
-err_t mbedtls_server_session_ticket_ctx_init(tls_server_session_ticket_ctx_t *cfg);
+err_t tls_mbedtls_server_session_ticket_ctx_init(tls_server_session_ticket_ctx_t *cfg);
 
 /**
  * Internal function to free server side session ticket context
  *
  * /note :- The function can only be used with mbedtls ssl library
  */
-void mbedtls_server_session_ticket_ctx_free(tls_server_session_ticket_ctx_t *cfg);
+void tls_mbedtls_server_session_ticket_ctx_free(tls_server_session_ticket_ctx_t *cfg);
 #endif
 #endif
 
@@ -103,19 +103,19 @@ tls_client_session_t *mbedtls_get_client_session(tls_t *tls);
 /**
  * Internal Callback for mbedtls_init_global_ca_store
  */
-tls_err_t mbedtls_init_global_ca_store(void);
+tls_err_t tls_mbedtls_init_global_ca_store(void);
 
 /**
  * Callback function for setting global CA store data for TLS/SSL using mbedtls
  */
-tls_err_t mbedtls_set_global_ca_store(const unsigned char *cacert_pem_buf, const unsigned int cacert_pem_bytes);
+tls_err_t tls_mbedtls_set_global_ca_store(const unsigned char *cacert_pem_buf, const unsigned int cacert_pem_bytes);
 
 /**
  * Internal Callback for tls_global_ca_store
  */
-mbedtls_x509_crt *mbedtls_get_global_ca_store(void);
+mbedtls_x509_crt *tls_mbedtls_get_global_ca_store(void);
 
 /**
  * Callback function for freeing global ca store for TLS/SSL using mbedtls
  */
-void mbedtls_free_global_ca_store(void);
+void tls_mbedtls_free_global_ca_store(void);
