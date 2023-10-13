@@ -14,8 +14,6 @@
     #ifdef LOG_LOCAL_LEVEL
         #undef LOG_LOCAL_LEVEL
     #endif
-    #define LOG_LOCAL_LEVEL ESP_LOG_VERBOSE
-    #include "esp_log.h"
 
     /* Change LIBRARY_LOG_NAME to "coreMQTT" if defined somewhere else. */
     #ifdef LIBRARY_LOG_NAME
@@ -44,25 +42,25 @@
 
 /* Define logging macros based on configurations in sdkconfig.h. */
 #if CONFIG_CORE_MQTT_LOG_ERROR
-    #define LogError( message, ... ) ESP_LOGE( LIBRARY_LOG_NAME, REMOVE_PARENS( message ), ##__VA_ARGS__ )
+    #define LogError( message, ... ) 
 #else
     #define LogError( message) DBG_ERR( AWS_OTA, " "); printf message; printf( "\r\n" )
 #endif
 
 #if CONFIG_CORE_MQTT_LOG_WARN
-    #define LogWarn( message, ... ) ESP_LOGW( LIBRARY_LOG_NAME, REMOVE_PARENS( message ), ##__VA_ARGS__ )
+    #define LogWarn( message, ... ) 
 #else
     #define LogWarn( message) DBG_WRN( AWS_OTA, " "); printf message; printf( "\r\n" )
 #endif
 
 #if CONFIG_CORE_MQTT_LOG_INFO
-    #define LogInfo( message, ... ) ESP_LOGI( LIBRARY_LOG_NAME, REMOVE_PARENS( message ), ##__VA_ARGS__ )
+    #define LogInfo( message, ... ) 
 #else
     #define LogInfo( message) DBG_LOG( AWS_OTA, " "); printf message; printf( "\r\n" )
 #endif
 
 #if CONFIG_CORE_MQTT_LOG_DEBUG
-    #define LogDebug( message, ... ) ESP_LOGD( LIBRARY_LOG_NAME, REMOVE_PARENS( message ), ##__VA_ARGS__ )
+    #define LogDebug( message, ... ) 
 #else
     #define LogDebug( message ) DBG_VRB( AWS_OTA, " "); printf message; printf( "\r\n" )
 #endif

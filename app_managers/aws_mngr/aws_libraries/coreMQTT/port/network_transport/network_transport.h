@@ -1,5 +1,5 @@
-#ifndef ESP_TLS_TRANSPORT_H
-#define ESP_TLS_TRANSPORT_H
+#ifndef TLS_TRANSPORT_H
+#define TLS_TRANSPORT_H
 
 /* *INDENT-OFF* */
 #ifdef __cplusplus
@@ -10,12 +10,12 @@
 #include "FreeRTOS.h"
 #include "semphr.h"
 #include "transport_interface.h"
-#include "esp_tls.h"
+#include "tls.h"
 
 typedef enum TlsTransportStatus
 {
     TLS_TRANSPORT_SUCCESS = 0,              /**< Function successfully completed. */
-                                            /**< -1 is reserved for ESP_FAIL */
+                                            /**< -1 is reserved for TLS_FAIL */
     TLS_TRANSPORT_INVALID_PARAMETER = -2,   /**< At least one parameter was invalid. */
     TLS_TRANSPORT_INSUFFICIENT_MEMORY = -3, /**< Insufficient memory required to establish connection. */
     TLS_TRANSPORT_INVALID_CREDENTIALS = -4, /**< Provided credentials were invalid. */
@@ -28,7 +28,7 @@ typedef enum TlsTransportStatus
 struct NetworkContext
 {
     SemaphoreHandle_t xTlsContextSemaphore;
-    esp_tls_t* pxTls;
+    tls_t* pxTls;
     const char *pcHostname;          /**< @brief Server host name. */
     int xPort;                       /**< @brief Server port in host-order. */
     const char *pcServerRootCA;      /**< @brief Trusted server root certificate bytes. */
@@ -61,10 +61,10 @@ TlsTransportStatus_t xTlsConnect(NetworkContext_t* pxNetworkContext );
 
 TlsTransportStatus_t xTlsDisconnect( NetworkContext_t* pxNetworkContext );
 
-int32_t espTlsTransportSend( NetworkContext_t* pxNetworkContext,
+int32_t tlsTransportSend( NetworkContext_t* pxNetworkContext,
     const void* pvData, size_t uxDataLen );
 
-int32_t espTlsTransportRecv( NetworkContext_t* pxNetworkContext,
+int32_t tlsTransportRecv( NetworkContext_t* pxNetworkContext,
     void* pvData, size_t uxDataLen );
 
 /* *INDENT-OFF* */
@@ -73,4 +73,4 @@ int32_t espTlsTransportRecv( NetworkContext_t* pxNetworkContext,
 #endif
 /* *INDENT-ON* */
 
-#endif /* ESP_TLS_TRANSPORT_H */
+#endif /* TLS_TRANSPORT_H */

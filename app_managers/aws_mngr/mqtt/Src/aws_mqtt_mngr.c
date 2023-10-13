@@ -663,8 +663,8 @@ static int initializeMqtt( MQTTContext_t * pMqttContext,
      * For this demo, TCP sockets are used to send and receive data
      * from network. Network context is SSL context for OpenSSL.*/
     transport.pNetworkContext = pNetworkContext;
-    transport.send = espTlsTransportSend;
-    transport.recv = espTlsTransportRecv;
+    transport.send = tlsTransportSend;
+    transport.recv = tlsTransportRecv;
     transport.writev = NULL;
 
     /* Fill the values for network buffer. */
