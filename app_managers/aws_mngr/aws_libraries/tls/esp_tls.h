@@ -1,15 +1,10 @@
-/*
- * SPDX-FileCopyrightText: 2017-2021 Espressif Systems (Shanghai) CO LTD
- *
- * SPDX-License-Identifier: Apache-2.0
- */
-#ifndef _ESP_TLS_H_
-#define _ESP_TLS_H_
+#ifndef _TLS_H_
+#define _TLS_H_
 
 #include <stdbool.h>
 #include <sys/socket.h>
-#include "esp_tls_errors.h"
-#ifdef CONFIG_ESP_TLS_USING_MBEDTLS
+#include "tls_errors.h"
+#ifdef CONFIG_TLS_USING_MBEDTLS
 #include "mbedtls/platform.h"
 #include "mbedtls/net_sockets.h"
 #include "mbedtls/ssl.h"
@@ -17,22 +12,19 @@
 #include "mbedtls/ctr_drbg.h"
 #include "mbedtls/error.h"
 #include "mbedtls/certs.h"
-#ifdef CONFIG_ESP_TLS_SERVER_SESSION_TICKETS
+#ifdef CONFIG_TLS_SERVER_SESSION_TICKETS
 #include "mbedtls/ssl_ticket.h"
 #endif
-#elif CONFIG_ESP_TLS_USING_WOLFSSL
-#include "wolfssl/wolfcrypt/settings.h"
-#include "wolfssl/ssl.h"
 #endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef int esp_err_t;
+typedef int tls_err_t;
 
 /**
- *  @brief ESP-TLS Connection State
+ *  @brief TLS Connection State
  */
 typedef enum tls_conn_state {
     TLS_INIT = 0,
@@ -45,10 +37,10 @@ typedef enum tls_conn_state {
 typedef enum tls_role {
     TLS_CLIENT = 0,
     TLS_SERVER,
-} esp_tls_role_t;
+} tls_role_t;
 
 /**
- *  @brief ESP-TLS preshared key and hint structure
+ *  @brief TLS preshared key and hint structure
  */
 typedef struct psk_key_hint {
     const uint8_t* key;                     /*!< key in PSK authentication mode in binary format */
@@ -57,13 +49,13 @@ typedef struct psk_key_hint {
 } psk_hint_key_t;
 
 /**
- * @brief esp-tls client session ticket ctx
+ * @brief tls client session ticket ctx
  */
-#ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
-typedef struct esp_tls_client_session {
+#ifdef CONFIG_TLS_CLIENT_SESSION_TICKETS
+typedef struct tls_client_session {
     mbedtls_ssl_session saved_session;
-} esp_tls_client_session_t;
-#endif /* CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS */
+} tls_client_session_t;
+#endif /* CONFIG_TLS_CLIENT_SESSION_TICKETS */
 
 /**
 *  @brief Keep alive parameters structure
@@ -76,7 +68,7 @@ typedef struct tls_keep_alive_cfg {
 } tls_keep_alive_cfg_t;
 
 /**
- * @brief      ESP-TLS configuration parameters
+ * @brief      TLS configuration parameters
  *
  * @note       Note about format of certificates:
  *             - This structure includes certificates of a Certificate Authority, of client or server as well
@@ -88,7 +80,7 @@ typedef struct tls_keep_alive_cfg {
  *             backward compatibility for legacy *_pem_buf and *_pem_bytes names which suggested only PEM format
  *             was supported. It is encouraged to use generic names such as cacert_buf and cacert_bytes.
  */
-typedef struct esp_tls_cfg {
+typedef struct tls_cfg {
     const char **alpn_protos;               /*!< Application protocols required for HTTP2.
                                                  If HTTP2/ALPN support is required, a list
                                                  of protocols that should be negotiated.
@@ -149,8 +141,7 @@ typedef struct esp_tls_cfg {
                                                  underneath socket will be configured in non
                                                  blocking mode after tls session is established */
 
-    bool use_secure_element;                /*!< Enable this option to use secure element or
-                                                 atecc608a chip ( Integrated with ESP32-WROOM-32SE ) */
+    bool use_secure_element;                /*!< Enable this option to use secure element */
 
     int timeout_ms;                         /*!< Network timeout in milliseconds */
 
@@ -168,39 +159,39 @@ typedef struct esp_tls_cfg {
                                                  then PSK authentication is enabled with configured setup.
                                                  Important note: the pointer must be valid for connection */
 
-    esp_err_t (*crt_bundle_attach)(void *conf);
-                                            /*!< Function pointer to esp_crt_bundle_attach. Enables the use of certification
+    tls_err_t (*crt_bundle_attach)(void *conf);
+                                            /*!< Function pointer to crt_bundle_attach. Enables the use of certification
                                                  bundle for server verification, must be enabled in menuconfig */
 
     void *ds_data;                          /*!< Pointer for digital signature peripheral context */
-    bool is_plain_tcp;                      /*!< Use non-TLS connection: When set to true, the esp-tls uses
+    bool is_plain_tcp;                      /*!< Use non-TLS connection: When set to true, the tls uses
                                                  plain TCP transport rather then TLS/SSL connection.
                                                  Note, that it is possible to connect using a plain tcp transport
-                                                 directly with esp_tls_plain_tcp_connect() API */
+                                                 directly with tls_plain_tcp_connect() API */
 
     struct ifreq *if_name;                  /*!< The name of interface for data to go through. Use the default interface without setting */
 
-#ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
-    esp_tls_client_session_t *client_session; /*! Pointer for the client session ticket context. */
-#endif /* CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS */
-} esp_tls_cfg_t;
+#ifdef CONFIG_TLS_CLIENT_SESSION_TICKETS
+    tls_client_session_t *client_session; /*! Pointer for the client session ticket context. */
+#endif /* CONFIG_TLS_CLIENT_SESSION_TICKETS */
+} tls_cfg_t;
 
-#ifdef CONFIG_ESP_TLS_SERVER
-#if defined(CONFIG_ESP_TLS_SERVER_SESSION_TICKETS)
+#ifdef CONFIG_TLS_SERVER
+#if defined(CONFIG_TLS_SERVER_SESSION_TICKETS)
 /**
  * @brief Data structures necessary to support TLS session tickets according to RFC5077
  */
-typedef struct esp_tls_server_session_ticket_ctx {
+typedef struct tls_server_session_ticket_ctx {
     mbedtls_entropy_context entropy;                                            /*!< mbedTLS entropy context structure */
 
     mbedtls_ctr_drbg_context ctr_drbg;                                          /*!< mbedTLS ctr drbg context structure.
                                                                                      CTR_DRBG is deterministic random
                                                                                      bit generation based on AES-256 */
     mbedtls_ssl_ticket_context ticket_ctx;                                     /*!< Session ticket generation context */
-} esp_tls_server_session_ticket_ctx_t;
+} tls_server_session_ticket_ctx_t;
 #endif
 
-typedef struct esp_tls_cfg_server {
+typedef struct tls_cfg_server {
     const char **alpn_protos;                   /*!< Application protocols required for HTTP2.
                                                      If HTTP2/ALPN support is required, a list
                                                      of protocols that should be negotiated.
@@ -251,14 +242,14 @@ typedef struct esp_tls_cfg_server {
     unsigned int serverkey_password_len;        /*!< String length of the password pointed to by
                                                      serverkey_password */
 
-#if defined(CONFIG_ESP_TLS_SERVER_SESSION_TICKETS)
-    esp_tls_server_session_ticket_ctx_t * ticket_ctx; /*!< Session ticket generation context.
-                                                    You have to call esp_tls_cfg_server_session_tickets_init
+#if defined(CONFIG_TLS_SERVER_SESSION_TICKETS)
+    tls_server_session_ticket_ctx_t * ticket_ctx; /*!< Session ticket generation context.
+                                                    You have to call tls_cfg_server_session_tickets_init
                                                     to use it.
-                                                    Call esp_tls_cfg_server_session_tickets_free
+                                                    Call tls_cfg_server_session_tickets_free
                                                     to free the data associated with this context. */
 #endif
-} esp_tls_cfg_server_t;
+} tls_cfg_server_t;
 
 /**
  * @brief Initialize the server side TLS session ticket context
@@ -266,31 +257,31 @@ typedef struct esp_tls_cfg_server {
  * This function initializes the server side tls session ticket context
  * which holds all necessary data structures to enable tls session tickets
  * according to RFC5077.
- * Use esp_tls_cfg_server_session_tickets_free to free the data.
+ * Use tls_cfg_server_session_tickets_free to free the data.
  *
- * @param[in]  cfg server configuration as esp_tls_cfg_server_t
+ * @param[in]  cfg server configuration as tls_cfg_server_t
  * @return
- *             ESP_OK if setup succeeded
- *             ESP_ERR_INVALID_ARG if context is already initialized
- *             ESP_ERR_NO_MEM if memory allocation failed
- *             ESP_ERR_NOT_SUPPORTED if session tickets are not available due to build configuration
- *             ESP_FAIL if setup failed
+ *             TLS_OK if setup succeeded
+ *             TLS_ERR_INVALID_ARG if context is already initialized
+ *             TLS_ERR_NO_MEM if memory allocation failed
+ *             TLS_ERR_NOT_SUPPORTED if session tickets are not available due to build configuration
+ *             TLS_FAIL if setup failed
  */
-esp_err_t esp_tls_cfg_server_session_tickets_init(esp_tls_cfg_server_t *cfg);
+tls_err_t tls_cfg_server_session_tickets_init(tls_cfg_server_t *cfg);
 
 /**
  * @brief Free the server side TLS session ticket context
  *
- * @param cfg server configuration as esp_tls_cfg_server_t
+ * @param cfg server configuration as tls_cfg_server_t
  */
-void esp_tls_cfg_server_session_tickets_free(esp_tls_cfg_server_t *cfg);
-#endif /* ! CONFIG_ESP_TLS_SERVER */
+void tls_cfg_server_session_tickets_free(tls_cfg_server_t *cfg);
+#endif /* ! CONFIG_TLS_SERVER */
 
 /**
- * @brief      ESP-TLS Connection Handle
+ * @brief      TLS Connection Handle
  */
-typedef struct esp_tls {
-#ifdef CONFIG_ESP_TLS_USING_MBEDTLS
+typedef struct tls {
+#ifdef CONFIG_TLS_USING_MBEDTLS
     mbedtls_ssl_context ssl;                                                    /*!< TLS/SSL context */
 
     mbedtls_entropy_context entropy;                                            /*!< mbedTLS entropy context structure */
@@ -313,25 +304,22 @@ typedef struct esp_tls {
 
     mbedtls_pk_context clientkey;                                               /*!< Container for the private key of the client
                                                                                      certificate */
-#ifdef CONFIG_ESP_TLS_SERVER
+#ifdef CONFIG_TLS_SERVER
     mbedtls_x509_crt servercert;                                                /*!< Container for the X.509 server certificate */
 
     mbedtls_pk_context serverkey;                                               /*!< Container for the private key of the server
                                                                                    certificate */
 #endif
-#elif CONFIG_ESP_TLS_USING_WOLFSSL
-    void *priv_ctx;
-    void *priv_ssl;
 #endif
     int sockfd;                                                                 /*!< Underlying socket file descriptor. */
 
-    ssize_t (*read)(struct esp_tls  *tls, char *data, size_t datalen);          /*!< Callback function for reading data from TLS/SSL
+    ssize_t (*read)(struct tls  *tls, char *data, size_t datalen);          /*!< Callback function for reading data from TLS/SSL
                                                                                      connection. */
 
-    ssize_t (*write)(struct esp_tls *tls, const char *data, size_t datalen);    /*!< Callback function for writing data to TLS/SSL
+    ssize_t (*write)(struct tls *tls, const char *data, size_t datalen);    /*!< Callback function for writing data to TLS/SSL
                                                                                      connection. */
 
-    esp_tls_conn_state_t  conn_state;                                           /*!< ESP-TLS Connection state */
+    tls_conn_state_t  conn_state;                                           /*!< TLS Connection state */
 
     fd_set rset;                                                                /*!< read file descriptors */
 
@@ -339,24 +327,24 @@ typedef struct esp_tls {
 
     bool is_tls;                                                                /*!< indicates connection type (TLS or NON-TLS) */
 
-    esp_tls_role_t role;                                                        /*!< esp-tls role
-                                                                                     - ESP_TLS_CLIENT
-                                                                                     - ESP_TLS_SERVER */
+    tls_role_t role;                                                        /*!< tls role
+                                                                                     - TLS_CLIENT
+                                                                                     - TLS_SERVER */
 
-    esp_tls_error_handle_t error_handle;                                        /*!< handle to error descriptor */
+    tls_error_handle_t error_handle;                                        /*!< handle to error descriptor */
 
-} esp_tls_t;
+} tls_t;
 
 
 /**
  * @brief      Create TLS connection
  *
- * This function allocates and initializes esp-tls structure handle.
+ * This function allocates and initializes tls structure handle.
  *
- * @return      tls     Pointer to esp-tls as esp-tls handle if successfully initialized,
+ * @return      tls     Pointer to tls as tls handle if successfully initialized,
  *                      NULL if allocation error
  */
-esp_tls_t *esp_tls_init(void);
+tls_t *tls_init(void);
 
 
 
@@ -367,20 +355,20 @@ esp_tls_t *esp_tls_init(void);
  * This function establishes a TLS/SSL connection with the specified host in blocking manner.
  *
  * Note: This API is present for backward compatibility reasons. Alternative function
- * with the same functionality is `esp_tls_conn_new_sync` (and its asynchronous version
- * `esp_tls_conn_new_async`)
+ * with the same functionality is `tls_conn_new_sync` (and its asynchronous version
+ * `tls_conn_new_async`)
  *
  * @param[in]  hostname  Hostname of the host.
  * @param[in]  hostlen   Length of hostname.
  * @param[in]  port      Port number of the host.
- * @param[in]  cfg       TLS configuration as esp_tls_cfg_t. If you wish to open
+ * @param[in]  cfg       TLS configuration as tls_cfg_t. If you wish to open
  *                       non-TLS connection, keep this NULL. For TLS connection,
- *                       a pass pointer to esp_tls_cfg_t. At a minimum, this
+ *                       a pass pointer to tls_cfg_t. At a minimum, this
  *                       structure should be zero-initialized.
  *
- * @return pointer to esp_tls_t, or NULL if connection couldn't be opened.
+ * @return pointer to tls_t, or NULL if connection couldn't be opened.
  */
-esp_tls_t *esp_tls_conn_new(const char *hostname, int hostlen, int port, const esp_tls_cfg_t *cfg)  __attribute__ ((deprecated));
+tls_t *tls_conn_new(const char *hostname, int hostlen, int port, const tls_cfg_t *cfg)  __attribute__ ((deprecated));
 
 /**
  * @brief      Create a new blocking TLS/SSL connection
@@ -390,32 +378,32 @@ esp_tls_t *esp_tls_conn_new(const char *hostname, int hostlen, int port, const e
  * @param[in]  hostname  Hostname of the host.
  * @param[in]  hostlen   Length of hostname.
  * @param[in]  port      Port number of the host.
- * @param[in]  cfg       TLS configuration as esp_tls_cfg_t. If you wish to open
+ * @param[in]  cfg       TLS configuration as tls_cfg_t. If you wish to open
  *                       non-TLS connection, keep this NULL. For TLS connection,
- *                       a pass pointer to esp_tls_cfg_t. At a minimum, this
+ *                       a pass pointer to tls_cfg_t. At a minimum, this
  *                       structure should be zero-initialized.
- * @param[in]  tls       Pointer to esp-tls as esp-tls handle.
+ * @param[in]  tls       Pointer to tls as tls handle.
  *
  * @return
  *             - -1      If connection establishment fails.
  *             -  1      If connection establishment is successful.
  *             -  0      If connection state is in progress.
  */
-int esp_tls_conn_new_sync(const char *hostname, int hostlen, int port, const esp_tls_cfg_t *cfg, esp_tls_t *tls);
+int tls_conn_new_sync(const char *hostname, int hostlen, int port, const tls_cfg_t *cfg, tls_t *tls);
 
 /**
  * @brief      Create a new blocking TLS/SSL connection with a given "HTTP" url
  *
- * The behaviour is same as esp_tls_conn_new() API. However this API accepts host's url.
+ * The behaviour is same as tls_conn_new() API. However this API accepts host's url.
  *
  * @param[in]  url  url of host.
- * @param[in]  cfg  TLS configuration as esp_tls_cfg_t. If you wish to open
+ * @param[in]  cfg  TLS configuration as tls_cfg_t. If you wish to open
  *                  non-TLS connection, keep this NULL. For TLS connection,
- *                  a pass pointer to 'esp_tls_cfg_t'. At a minimum, this
+ *                  a pass pointer to 'tls_cfg_t'. At a minimum, this
  *                  structure should be zero-initialized.
- * @return pointer to esp_tls_t, or NULL if connection couldn't be opened.
+ * @return pointer to tls_t, or NULL if connection couldn't be opened.
  */
-esp_tls_t *esp_tls_conn_http_new(const char *url, const esp_tls_cfg_t *cfg);
+tls_t *tls_conn_http_new(const char *url, const tls_cfg_t *cfg);
 
 /**
  * @brief      Create a new non-blocking TLS/SSL connection
@@ -426,37 +414,37 @@ esp_tls_t *esp_tls_conn_http_new(const char *url, const esp_tls_cfg_t *cfg);
  * @param[in]  hostname  Hostname of the host.
  * @param[in]  hostlen   Length of hostname.
  * @param[in]  port      Port number of the host.
- * @param[in]  cfg       TLS configuration as esp_tls_cfg_t. `non_block` member of
+ * @param[in]  cfg       TLS configuration as tls_cfg_t. `non_block` member of
  *                       this structure should be set to be true.
- * @param[in]  tls       pointer to esp-tls as esp-tls handle.
+ * @param[in]  tls       pointer to tls as tls handle.
  *
  * @return
  *             - -1      If connection establishment fails.
  *             -  0      If connection establishment is in progress.
  *             -  1      If connection establishment is successful.
  */
-int esp_tls_conn_new_async(const char *hostname, int hostlen, int port, const esp_tls_cfg_t *cfg, esp_tls_t *tls);
+int tls_conn_new_async(const char *hostname, int hostlen, int port, const tls_cfg_t *cfg, tls_t *tls);
 
 /**
  * @brief      Create a new non-blocking TLS/SSL connection with a given "HTTP" url
  *
- * The behaviour is same as esp_tls_conn_new() API. However this API accepts host's url.
+ * The behaviour is same as tls_conn_new() API. However this API accepts host's url.
  *
  * @param[in]  url     url of host.
- * @param[in]  cfg     TLS configuration as esp_tls_cfg_t.
- * @param[in]  tls     pointer to esp-tls as esp-tls handle.
+ * @param[in]  cfg     TLS configuration as tls_cfg_t.
+ * @param[in]  tls     pointer to tls as tls handle.
  *
  * @return
  *             - -1     If connection establishment fails.
  *             -  0     If connection establishment is in progress.
  *             -  1     If connection establishment is successful.
  */
-int esp_tls_conn_http_new_async(const char *url, const esp_tls_cfg_t *cfg, esp_tls_t *tls);
+int tls_conn_http_new_async(const char *url, const tls_cfg_t *cfg, tls_t *tls);
 
 /**
  * @brief      Write from buffer 'data' into specified tls connection.
  *
- * @param[in]  tls      pointer to esp-tls as esp-tls handle.
+ * @param[in]  tls      pointer to tls as tls handle.
  * @param[in]  data     Buffer from which data will be written.
  * @param[in]  datalen  Length of data buffer.
  *
@@ -465,23 +453,17 @@ int esp_tls_conn_http_new_async(const char *url, const esp_tls_cfg_t *cfg, esp_t
  *                   of bytes actually written to the TLS/SSL connection.
  *             - <0  if write operation was not successful, because either an
  *                   error occured or an action must be taken by the calling process.
- *             - ESP_TLS_ERR_SSL_WANT_READ/
- *               ESP_TLS_ERR_SSL_WANT_WRITE.
+ *             - TLS_ERR_SSL_WANT_READ/
+ *               TLS_ERR_SSL_WANT_WRITE.
  *                  if the handshake is incomplete and waiting for data to be available for reading.
  *                  In this case this functions needs to be called again when the underlying transport is ready for operation.
  */
-ssize_t esp_tls_conn_write(esp_tls_t *tls, const void *data, size_t datalen);
-//static inline ssize_t esp_tls_conn_write(esp_tls_t *tls, const void *data, size_t datalen)
-//{
-//	//return write(tls->sockfd, (char *)data, datalen);
-//    //return tls->write(tls, (char *)data, datalen);
-//    return esp_mbedtls_write (tls, (char *)data, datalen);
-//}
+ssize_t tls_conn_write(tls_t *tls, const void *data, size_t datalen);
 
 /**
  * @brief      Read from specified tls connection into the buffer 'data'.
  *
- * @param[in]  tls      pointer to esp-tls as esp-tls handle.
+ * @param[in]  tls      pointer to tls as tls handle.
  * @param[in]  data     Buffer to hold read data.
  * @param[in]  datalen  Length of data buffer.
  *
@@ -493,35 +475,29 @@ ssize_t esp_tls_conn_write(esp_tls_t *tls, const void *data, size_t datalen);
  *             - <0  if read operation was not successful, because either an
  *                   error occured or an action must be taken by the calling process.
  */
-ssize_t esp_tls_conn_read(esp_tls_t *tls, void  *data, size_t datalen);
-//static inline ssize_t esp_tls_conn_read(esp_tls_t *tls, void  *data, size_t datalen)
-//{
-//    //return tls->read(tls, (char *)data, datalen);
-//    //return read(tls->sockfd, (char *)data, datalen);
-//	return esp_mbedtls_read (tls->sockfd, (char *)data, datalen);
-//}
+ssize_t tls_conn_read(tls_t *tls, void  *data, size_t datalen);
 
 /**
- * @brief      Compatible version of esp_tls_conn_destroy() to close the TLS/SSL connection
+ * @brief      Compatible version of tls_conn_destroy() to close the TLS/SSL connection
  *
  * @note This API will be removed in IDFv5.0
  *
- * @param[in]  tls  pointer to esp-tls as esp-tls handle.
+ * @param[in]  tls  pointer to tls as tls handle.
  */
-void esp_tls_conn_delete(esp_tls_t *tls);
+void tls_conn_delete(tls_t *tls);
 
 /**
  * @brief      Close the TLS/SSL connection and free any allocated resources.
  *
- * This function should be called to close each tls connection opened with esp_tls_conn_new() or
- * esp_tls_conn_http_new() APIs.
+ * This function should be called to close each tls connection opened with tls_conn_new() or
+ * tls_conn_http_new() APIs.
  *
- * @param[in]  tls  pointer to esp-tls as esp-tls handle.
+ * @param[in]  tls  pointer to tls as tls handle.
  *
  * @return    - 0 on success
  *            - -1 if socket error or an invalid argument
  */
-int esp_tls_conn_destroy(esp_tls_t *tls);
+int tls_conn_destroy(tls_t *tls);
 
 /**
  * @brief      Return the number of application data bytes remaining to be
@@ -529,47 +505,47 @@ int esp_tls_conn_destroy(esp_tls_t *tls);
  *
  * This API is a wrapper over mbedtls's mbedtls_ssl_get_bytes_avail() API.
  *
- * @param[in]  tls  pointer to esp-tls as esp-tls handle.
+ * @param[in]  tls  pointer to tls as tls handle.
  *
  * @return
  *            - -1  in case of invalid arg
  *            - bytes available in the application data
  *              record read buffer
  */
-ssize_t esp_tls_get_bytes_avail(esp_tls_t *tls);
+ssize_t tls_get_bytes_avail(tls_t *tls);
 
 /**
- * @brief       Returns the connection socket file descriptor from esp_tls session
+ * @brief       Returns the connection socket file descriptor from tls session
  *
- * @param[in]   tls          handle to esp_tls context
+ * @param[in]   tls          handle to tls context
  *
  * @param[out]  sockfd       int pointer to sockfd value.
  *
- * @return     - ESP_OK on success and value of sockfd will be updated with socket file descriptor for connection
- *             - ESP_ERR_INVALID_ARG if (tls == NULL || sockfd == NULL)
+ * @return     - TLS_OK on success and value of sockfd will be updated with socket file descriptor for connection
+ *             - TLS_ERR_INVALID_ARG if (tls == NULL || sockfd == NULL)
  */
-esp_err_t esp_tls_get_conn_sockfd(esp_tls_t *tls, int *sockfd);
+tls_err_t tls_get_conn_sockfd(tls_t *tls, int *sockfd);
 
 /**
  * @brief      Create a global CA store, initially empty.
  *
  * This function should be called if the application wants to use the same CA store for multiple connections.
- * This function initialises the global CA store which can be then set by calling esp_tls_set_global_ca_store().
- * To be effective, this function must be called before any call to esp_tls_set_global_ca_store().
+ * This function initialises the global CA store which can be then set by calling tls_set_global_ca_store().
+ * To be effective, this function must be called before any call to tls_set_global_ca_store().
  *
  * @return
- *             - ESP_OK             if creating global CA store was successful.
- *             - ESP_ERR_NO_MEM     if an error occured when allocating the mbedTLS resources.
+ *             - TLS_OK             if creating global CA store was successful.
+ *             - TLS_ERR_NO_MEM     if an error occured when allocating the mbedTLS resources.
  */
-esp_err_t esp_tls_init_global_ca_store(void);
+tls_err_t tls_init_global_ca_store(void);
 
 /**
  * @brief      Set the global CA store with the buffer provided in pem format.
  *
  * This function should be called if the application wants to set the global CA store for
  * multiple connections i.e. to add the certificates in the provided buffer to the certificate chain.
- * This function implicitly calls esp_tls_init_global_ca_store() if it has not already been called.
- * The application must call this function before calling esp_tls_conn_new().
+ * This function implicitly calls tls_init_global_ca_store() if it has not already been called.
+ * The application must call this function before calling tls_conn_new().
  *
  * @param[in]  cacert_pem_buf    Buffer which has certificates in pem format. This buffer
  *                               is used for creating a global CA store, which can be used
@@ -577,10 +553,10 @@ esp_err_t esp_tls_init_global_ca_store(void);
  * @param[in]  cacert_pem_bytes  Length of the buffer.
  *
  * @return
- *             - ESP_OK  if adding certificates was successful.
+ *             - TLS_OK  if adding certificates was successful.
  *             - Other   if an error occured or an action must be taken by the calling process.
  */
-esp_err_t esp_tls_set_global_ca_store(const unsigned char *cacert_pem_buf, const unsigned int cacert_pem_bytes);
+tls_err_t tls_set_global_ca_store(const unsigned char *cacert_pem_buf, const unsigned int cacert_pem_bytes);
 
 /**
  * @brief      Free the global CA store currently being used.
@@ -588,45 +564,45 @@ esp_err_t esp_tls_set_global_ca_store(const unsigned char *cacert_pem_buf, const
  * The memory being used by the global CA store to store all the parsed certificates is
  * freed up. The application can call this API if it no longer needs the global CA store.
  */
-void esp_tls_free_global_ca_store(void);
+void tls_free_global_ca_store(void);
 
 /**
- * @brief      Returns last error in esp_tls with detailed mbedtls related error codes.
+ * @brief      Returns last error in tls with detailed mbedtls related error codes.
  *             The error information is cleared internally upon return
  *
- * @param[in]  h              esp-tls error handle.
- * @param[out] esp_tls_code   last error code returned from mbedtls api (set to zero if none)
- *                            This pointer could be NULL if caller does not care about esp_tls_code
- * @param[out] esp_tls_flags  last certification verification flags (set to zero if none)
- *                            This pointer could be NULL if caller does not care about esp_tls_code
+ * @param[in]  h              tls error handle.
+ * @param[out] tls_code   last error code returned from mbedtls api (set to zero if none)
+ *                            This pointer could be NULL if caller does not care about tls_code
+ * @param[out] tls_flags  last certification verification flags (set to zero if none)
+ *                            This pointer could be NULL if caller does not care about tls_code
  *
  * @return
- *            - ESP_ERR_INVALID_STATE if invalid parameters
- *            - ESP_OK (0) if no error occurred
- *            - specific error code (based on ESP_ERR_ESP_TLS_BASE) otherwise
+ *            - TLS_ERR_INVALID_STATE if invalid parameters
+ *            - TLS_OK (0) if no error occurred
+ *            - specific error code (based on TLS_ERR_BASE) otherwise
  */
-esp_err_t esp_tls_get_and_clear_last_error(esp_tls_error_handle_t h, int *esp_tls_code, int *esp_tls_flags);
+tls_err_t tls_get_and_clear_last_error(tls_error_handle_t h, int *tls_code, int *tls_flags);
 
 /**
- * @brief      Returns the last error captured in esp_tls of a specific type
+ * @brief      Returns the last error captured in tls of a specific type
  *             The error information is cleared internally upon return
  *
- * @param[in]  h              esp-tls error handle.
+ * @param[in]  h              tls error handle.
  * @param[in]  err_type       specific error type
  * @param[out] error_code     last error code returned from mbedtls api (set to zero if none)
- *                            This pointer could be NULL if caller does not care about esp_tls_code
+ *                            This pointer could be NULL if caller does not care about tls_code
  * @return
- *            - ESP_ERR_INVALID_STATE if invalid parameters
- *            - ESP_OK if a valid error returned and was cleared
+ *            - TLS_ERR_INVALID_STATE if invalid parameters
+ *            - TLS_OK if a valid error returned and was cleared
  */
-esp_err_t esp_tls_get_and_clear_error_type(esp_tls_error_handle_t h, esp_tls_error_type_t err_type, int *error_code);
+tls_err_t tls_get_and_clear_error_type(tls_error_handle_t h, tls_error_type_t err_type, int *error_code);
 
-#if CONFIG_ESP_TLS_USING_MBEDTLS
+#if CONFIG_TLS_USING_MBEDTLS
 /**
  * @brief      Get the pointer to the global CA store currently being used.
  *
- * The application must first call esp_tls_set_global_ca_store(). Then the same
- * CA store could be used by the application for APIs other than esp_tls.
+ * The application must first call tls_set_global_ca_store(). Then the same
+ * CA store could be used by the application for APIs other than tls.
  *
  * @note       Modifying the pointer might cause a failure in verifying the certificates.
  *
@@ -634,36 +610,36 @@ esp_err_t esp_tls_get_and_clear_error_type(esp_tls_error_handle_t h, esp_tls_err
  *             - Pointer to the global CA store currently being used    if successful.
  *             - NULL                                                   if there is no global CA store set.
  */
-mbedtls_x509_crt *esp_tls_get_global_ca_store(void);
+mbedtls_x509_crt *tls_get_global_ca_store(void);
 
-#endif /* CONFIG_ESP_TLS_USING_MBEDTLS */
-#ifdef CONFIG_ESP_TLS_SERVER
+#endif /* CONFIG_TLS_USING_MBEDTLS */
+#ifdef CONFIG_TLS_SERVER
 /**
  * @brief      Create TLS/SSL server session
  *
  * This function creates a TLS/SSL server context for already accepted client connection
  * and performs TLS/SSL handshake with the client
  *
- * @param[in]  cfg      Pointer to esp_tls_cfg_server_t
+ * @param[in]  cfg      Pointer to tls_cfg_server_t
  * @param[in]  sockfd   FD of accepted connection
- * @param[out] tls      Pointer to allocated esp_tls_t
+ * @param[out] tls      Pointer to allocated tls_t
  *
  * @return
  *          - 0  if successful
  *          - <0 in case of error
  *
  */
-int esp_tls_server_session_create(esp_tls_cfg_server_t *cfg, int sockfd, esp_tls_t *tls);
+int tls_server_session_create(tls_cfg_server_t *cfg, int sockfd, tls_t *tls);
 
 /**
  * @brief      Close the server side TLS/SSL connection and free any allocated resources.
  *
- * This function should be called to close each tls connection opened with esp_tls_server_session_create()
+ * This function should be called to close each tls connection opened with tls_server_session_create()
  *
- * @param[in]  tls  pointer to esp_tls_t
+ * @param[in]  tls  pointer to tls_t
  */
-void esp_tls_server_session_delete(esp_tls_t *tls);
-#endif /* ! CONFIG_ESP_TLS_SERVER */
+void tls_server_session_delete(tls_t *tls);
+#endif /* ! CONFIG_TLS_SERVER */
 
 /**
  * @brief Creates a plain TCP connection, returning a valid socket fd on success or an error handle
@@ -671,31 +647,31 @@ void esp_tls_server_session_delete(esp_tls_t *tls);
  * @param[in]  host      Hostname of the host.
  * @param[in]  hostlen   Length of hostname.
  * @param[in]  port      Port number of the host.
- * @param[in]  cfg       ESP-TLS configuration as esp_tls_cfg_t.
- * @param[out] error_handle ESP-TLS error handle holding potential errors occurred during connection
+ * @param[in]  cfg       TLS configuration as tls_cfg_t.
+ * @param[out] error_handle TLS error handle holding potential errors occurred during connection
  * @param[out] sockfd    Socket descriptor if successfully connected on TCP layer
- * @return     ESP_OK   on success
- *             ESP_ERR_INVALID_ARG if invalid output parameters
- *             ESP-TLS based error codes on failure
+ * @return     TLS_OK   on success
+ *             TLS_ERR_INVALID_ARG if invalid output parameters
+ *             TLS-TLS based error codes on failure
  */
-esp_err_t esp_tls_plain_tcp_connect(const char *host, int hostlen, int port, const esp_tls_cfg_t *cfg, esp_tls_error_handle_t error_handle, int *sockfd);
+tls_err_t tls_plain_tcp_connect(const char *host, int hostlen, int port, const tls_tls_cfg_t *cfg, tls_error_handle_t error_handle, int *sockfd);
 
-#ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
+#ifdef CONFIG_TLS_CLIENT_SESSION_TICKETS
 /**
  * @brief Obtain the client session ticket
  *
  * This function should be called when the TLS connection is already established.
- * This can be passed again in the esp_tls_cfg_t structure, to appropriate tls session create (e.g. esp_tls_conn_http_new) API for session resumption.
+ * This can be passed again in the tls_cfg_t structure, to appropriate tls session create (e.g. tls_conn_http_new) API for session resumption.
  *
- * @param[in]  esp_tls context as esp_tls_t
+ * @param[in]  tls context as tls_t
  * @return
  *             Pointer to the saved client session.
  *             NULL     on Failure
  */
-esp_tls_client_session_t *esp_tls_get_client_session(esp_tls_t *tls);
-#endif /* CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS */
+tls_client_session_t *tls_get_client_session(tls_t *tls);
+#endif /* CONFIG_TLS_CLIENT_SESSION_TICKETS */
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* ! _ESP_TLS_H_ */
+#endif /* ! _TLS_H_ */
