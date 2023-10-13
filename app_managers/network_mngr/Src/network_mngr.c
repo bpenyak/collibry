@@ -35,6 +35,8 @@
 #define SERVER_IP       TM_WEBSERVER_IP
 #define SERVER_PORT     TM_WEBSERVER_PORT
 
+#define TELEMETRY_RETRY_COUNT_MAX			5
+
 static ip_addr_t g_ping_addr;
 static bool g_ping_state = false;
 
@@ -96,7 +98,7 @@ static bool check_ping_ip(ip_addr_t *ip_addr)
   {
   	status = false;
   }
-  memcpy(ip_addr_str, ip4addr_ntoa((const ip_addr_t *)&ip_addr), strlen(ip4addr_ntoa(&ip_addr)));
+  memcpy(ip_addr_str, ip4addr_ntoa((const ip_addr_t *)ip_addr), strlen(ip4addr_ntoa(ip_addr)));
 
   if (strlen(ip_addr_str) > 0)
   {
@@ -138,37 +140,37 @@ void get_ip_to_connect(const char *site)
   switch(dns_gethostbyname(site, &resolved, ip_found, NULL))
   {
     case ERR_OK:
-      DBG_LOG(NETWORK_MODULE,"Numeric or cached, returned in resolved \r\n");
+      DBG_LOG(NETWORK_MODULE,"Numeric or cached, returned in resolved");
       break;
     case ERR_INPROGRESS:
-      DBG_WRN(NETWORK_MODULE,"Need to ask, will return data via callback \r\n");
+      DBG_WRN(NETWORK_MODULE,"Need to ask, will return data via callback");
       break;
     default:
-      DBG_ERR(NETWORK_MODULE,"Bad arguments in function call \r\n");
+      DBG_ERR(NETWORK_MODULE,"Bad arguments in function call");
       break;
   }
 }
 
 void ping_internet(const char *site)
 {
-  if(site == NULL)
+  if (site == NULL)
   {
   	return;
   }
   
   ip_addr_t resolved;
   
-  switch(dns_gethostbyname(site, &resolved, ping_cb, NULL))
+  switch (dns_gethostbyname(site, &resolved, ping_cb, NULL))
   {
     case ERR_OK:
-      DBG_LOG(NETWORK_MODULE,"Numeric or cached, returned in resolved \r\n");
+      DBG_LOG(NETWORK_MODULE,"Numeric or cached, returned in resolved");
       g_ping_state = check_ping_ip(&resolved);
       break;
     case ERR_INPROGRESS:
-      DBG_WRN(NETWORK_MODULE,"Need to ask, will return data via callback \r\n");
+      DBG_WRN(NETWORK_MODULE,"Need to ask, will return data via callback");
       break;
     default:
-      DBG_ERR(NETWORK_MODULE,"Bad arguments in function call \r\n");
+      DBG_ERR(NETWORK_MODULE,"Bad arguments in function call");
       break;
   }
 }
@@ -220,11 +222,11 @@ static void network_task(void *param)
                     }
                     in_progres_time = xTaskGetTickCount();
 
-                    if(in_progres_time > (start_time + 10000))
+                    if(in_progres_time > (start_time + 20000))
                     {
                       start_time = 0;
 
-                      //test_periodic_send_data();
+                      test_periodic_send_data();
                     }
 
                     osDelay(REQUEST_POST_DELAY);
@@ -256,11 +258,11 @@ static void network_task(void *param)
 #endif
             if (network_work_permission_take())
             {
-                if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
-                {
-                  epoch_time = RTC_GetEpochTime();
-                  ping_internet(PPP_PING_ENDPOINT);
-                }
+                // if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
+                // {
+                //   epoch_time = RTC_GetEpochTime();
+                //   ping_internet(PPP_PING_ENDPOINT);
+                // }
                 
                 drs_dump_state = drs_get_data_dump_state();
                 if ((DRS_DATA_DUMP_READY == drs_dump_state) || (DRS_DATA_DUMP_SENDING == drs_dump_state))

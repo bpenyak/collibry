@@ -123,9 +123,6 @@
 									<listOptionValue builtIn="false" value="../app_managers/drs_mngr/uzlib"/>
 									<listOptionValue builtIn="false" value="../app_managers/drs_mngr/lz4"/>
 									<listOptionValue builtIn="false" value="../app_managers/drs_mngr/miniz"/>
-									<listOptionValue builtIn="false" value="../app_managers/lfs/Inc"/>
-									<listOptionValue builtIn="false" value="../app_managers/lfs/Src"/>
-									<listOptionValue builtIn="false" value="../crypto/"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_data_mngr"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_data_mngr/Inc"/>
 								</option>

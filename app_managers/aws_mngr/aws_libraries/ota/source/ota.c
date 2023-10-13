@@ -1934,47 +1934,47 @@ static OtaErr_t validateUpdateVersion( const OtaFileContext_t * pFileContext )
 {
     OtaErr_t err = OtaErrNone;
 
-     AppVersion32_t previousVersion;
+    AppVersion32_t previousVersion;
 
-     /* Suppress warning about use of uninitialized variable.  */
-     previousVersion.u.unsignedVersion32 = 0;
-     ( void ) previousVersion;
+    /* Suppress warning about use of uninitialized variable.  */
+    previousVersion.u.unsignedVersion32 = 0;
+    ( void ) previousVersion;
 
-     /* Only check for versions if the target is self */
-     if( ( otaAgent.serverFileID == 0U ) && ( otaAgent.fileContext.fileType == configOTA_FIRMWARE_UPDATE_FILE_TYPE_ID ) )
-     {
-         /* Check if version reported is the same as the running version. */
-         if( pFileContext->updaterVersion == appFirmwareVersion.u.unsignedVersion32 )
-         {
-             /* The version is the same so either we're not actually the new firmware or
-              * someone messed up and sent firmware with the same version. In either case,
-              * this is a failure of the OTA update so reject the job.
-              */
-             LogWarn( ( "Application version of the new image is identical to the current image: "
-                        "New images are expected to have a higher version number: " ) );
+    /* Only check for versions if the target is self */
+    if( ( otaAgent.serverFileID == 0U ) && ( otaAgent.fileContext.fileType == configOTA_FIRMWARE_UPDATE_FILE_TYPE_ID ) )
+    {
+        /* Check if version reported is the same as the running version. */
+        if( pFileContext->updaterVersion == appFirmwareVersion.u.unsignedVersion32 )
+        {
+            /* The version is the same so either we're not actually the new firmware or
+            * someone messed up and sent firmware with the same version. In either case,
+            * this is a failure of the OTA update so reject the job.
+            */
+            LogWarn( ( "Application version of the new image is identical to the current image: "
+                    "New images are expected to have a higher version number: " ) );
 
-             err = OtaErrSameFirmwareVersion;
-         }
-         /* Check if update version received is older than current version.*/
-         else if( pFileContext->updaterVersion > appFirmwareVersion.u.unsignedVersion32 )
-         {
-             LogWarn( ( "Application version of the new image is lower than the current image: "
-                        "New images are expected to have a higher version number." ) );
-             err = OtaErrDowngradeNotAllowed;
-         }
+            err = OtaErrSameFirmwareVersion;
+        }
+        /* Check if update version received is older than current version.*/
+        else if( pFileContext->updaterVersion > appFirmwareVersion.u.unsignedVersion32 )
+        {
+            LogWarn( ( "Application version of the new image is lower than the current image: "
+                    "New images are expected to have a higher version number." ) );
+            err = OtaErrDowngradeNotAllowed;
+        }
 
-         /* pFileContext->updaterVersion < appFirmwareVersion.u.unsignedVersion32 is true.
-          * Update version received is newer than current version. */
-         else
-         {
-             previousVersion.u.unsignedVersion32 = pFileContext->updaterVersion;
-             LogInfo( ( "New image has a higher version number than the current image: "
-                        "New image version=%u.%u.%u"
-                        ", Previous image version=%u.%u.%u",
-                        appFirmwareVersion.u.x.major, appFirmwareVersion.u.x.minor, appFirmwareVersion.u.x.build,
-                        previousVersion.u.x.major, previousVersion.u.x.minor, previousVersion.u.x.build ) );
-         }
-     }
+        /* pFileContext->updaterVersion < appFirmwareVersion.u.unsignedVersion32 is true.
+        * Update version received is newer than current version. */
+        else
+        {
+            previousVersion.u.unsignedVersion32 = pFileContext->updaterVersion;
+            LogInfo( ( "New image has a higher version number than the current image: "
+                    "New image version=%u.%u.%u"
+                    ", Previous image version=%u.%u.%u",
+                    appFirmwareVersion.u.x.major, appFirmwareVersion.u.x.minor, appFirmwareVersion.u.x.build,
+                    previousVersion.u.x.major, previousVersion.u.x.minor, previousVersion.u.x.build ) );
+        }
+    }
 
     DBG_VRB("OTA_", "FW version validation OK! Trust me...");
 

@@ -13,7 +13,7 @@
 
 #define AWS_DEVICE_NAME					TM_DEVICE_NAME
 #define USING_IWDT              1
-#define MQTT_TEST 					    1
+#define MQTT_TEST 					    0
 
 #define COM_PROTOCOL_VER_MAJOR          0
 #define COM_PROTOCOL_VER_MINOR          0
@@ -46,9 +46,9 @@
 
 #define GPIO_MNGR_LOG_ENABLE            0
 #define SD_CARD_LOG_ENABLE              0
-#define MEASURE_FREERTOS_HEAP			1
+#define MEASURE_FREERTOS_HEAP			0
 #define NETWORK_DEBUG_LOGS				0
-
+#define ENABLE_AWS_OTA_DBG_STAT         0
 
 #ifndef pdTICKS_TO_MS
 	#define pdTICKS_TO_MS( xTicks )   ( ( uint32_t ) ( xTicks ) * 1000 / configTICK_RATE_HZ )

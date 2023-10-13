@@ -11,16 +11,20 @@
 #include "mem_helper.h"
 
 #define DRS_TASK_DELAY                  1
-#define DRS_CIRC_BUFFER_SIZE            2000
-#define DRS_DUMP_BUFFER_SIZE            (4096 * 32)
+#define DRS_CIRC_BUFFER_SIZE            150000
+#define DRS_DUMP_BUFFER_SIZE            1048576
+#define DRS_MAX_DUMP_RECORDS_NUM		50000
 
 #define DRS_TEST_RECORDS_TO_DUMP_COUNT  100
+
+#define DRS_DEFAULT_TELEMETRY_COLLECT_TYPE DRS_TELEMETRY_COLLECTION_BY_NUMBER
+#define DRS_DEFAULT_TELEMETRY_CONF_SIZE    1000
+#define DRS_DEFAULT_TELEMETRY_CONF_TIME    300
 
 #define DRS_MODULE    "DRSM"
 
 static uint16_t device_id = TM_DEVICE_ID_DEF;
 static drs_rapid_mode_t rapid_mode_data = {0};
-static drs_telemetry_conf_t drs_collection_data = {0};
 static uint8_t device_name[DRS_DEVICE_NAME_MAX_LEN] = TM_DEVICE_NAME;
 
 // Definitions for Data Record input queue
@@ -53,6 +57,7 @@ typedef struct {
 	data_record_t buffer[DRS_CIRC_BUFFER_SIZE];
 	size_t head;
 	size_t tail;
+    size_t num_to_delete;
 	bool full;
 } circular_buf_t;
 
@@ -73,7 +78,13 @@ static int circular_buf_get(cbuf_handle_t me, data_record_t * data);
 static bool circular_buf_empty(cbuf_handle_t me);
 /// Returns the current number of elements in the buffer
 static size_t circular_buf_size(cbuf_handle_t me);
-
+/// Retrieve a blob from a buffer without erasing it
+/// NOTE: size of data should be equal or more than num
+static size_t circular_buf_get_blob(cbuf_handle_t me, size_t num, data_record_t * data);
+/// Erase records after circular_buf_get_blob
+static int circular_buf_erase_records(cbuf_handle_t me);
+/// Abord erasing of circular buffer (clear need_to_delete variable)
+static int circular_buf_abort_erasing(cbuf_handle_t me);
 // These functions are not used so covered with #if 0
 #if 0
 /// Put Version 2 rejects new data if the buffer is full
@@ -123,10 +134,6 @@ RV_t drs_init(void)
         {
             break;
         }
-
-        // TODO: this stuff should be configurable
-        drs_status.dump_type = DRS_DATA_DUMP_RECORD_NUM_BASED;
-        drs_status.max_records = DRS_TEST_RECORDS_TO_DUMP_COUNT;
 
         // Set drs_status internal pointers to actual memory and set helpers variables
         drs_status.dump_buf = sdram_dump_buffer;
@@ -180,6 +187,10 @@ static void data_record_task(void *arg)
     cbuf_handle_t cbuf = circular_buf_get_handle();
     DBG_LOG(DRS_MODULE, "Data Record task started!");
     static RV_t is_power_on = RV_FAILURE;
+    
+    bool need_to_dump = false;
+    uint32_t records_to_dump = 0;
+    static uint32_t last_time_based_dump = 0;
 
     // These functions are designed for testing purposes only
     // cmp_test();
@@ -205,13 +216,42 @@ static void data_record_task(void *arg)
         {
             case DRS_DATA_DUMP_IDLE:
             {
-                if (drs_status.max_records <= circular_buf_size(cbuf))
+                if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_NUMBER)
+                {
+                    if (drs_status.telemetry_conf.telemetry_conf_data <= circular_buf_size(cbuf))
+                	{
+                    	records_to_dump = drs_status.telemetry_conf.telemetry_conf_data;
+                    	need_to_dump = true;
+                    }
+                }
+                else if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)
+                {
+                    uint32_t current_ticks = xTaskGetTickCount();
+                    if (current_ticks < last_time_based_dump)
+                    {
+                        last_time_based_dump = 0;
+                    }
+                    if ((current_ticks - last_time_based_dump) >= (drs_status.telemetry_conf.telemetry_conf_data * configTICK_RATE_HZ))
+                    {
+                    	records_to_dump = circular_buf_size(cbuf);
+                        need_to_dump = true;
+                    }
+                }
+                if (need_to_dump)
                 {
                     DBG_LOG(DRS_MODULE, "Time to dump data records...");
 
-                    drs_status.dump_str_len = drs_dump_prepare(drs_status.max_records, drs_status.dump_buf, drs_status.dump_buf_size, drs_status.compr_buf, drs_status.compr_buf_size);
+                    if (records_to_dump >= DRS_MAX_DUMP_RECORDS_NUM)
+                    {
+                    	records_to_dump = DRS_MAX_DUMP_RECORDS_NUM;
+                    }
+
+                    drs_status.dump_str_len = drs_dump_prepare(records_to_dump, drs_status.dump_buf, drs_status.dump_buf_size, drs_status.compr_buf, drs_status.compr_buf_size);
                     drs_status.dump_state = DRS_DATA_DUMP_READY;
-                    DBG_LOG(DRS_MODULE, "Test dump buffer is ready");
+                    
+                    DBG_LOG(DRS_MODULE, "Dump is ready");
+
+                    need_to_dump = false;
                 }
             }
             break;
@@ -224,13 +264,17 @@ static void data_record_task(void *arg)
 
             case DRS_DATA_DUMP_SENDING:
             {
-                // Doint nothing. Waiting when network task will complete sending the dump buffer
+                // Doing nothing. Waiting when network task will complete sending the dump buffer
             }
             break;
 
             case DRS_DATA_DUMP_SENT:
             {
-                // TODO: clear circular buffer
+
+                if (0 != circular_buf_erase_records(cbuf))
+                {
+                    DBG_ERR(DRS_MODULE, "Failed to clear cbuf after successfull data dump");
+                }
 
                 // Network task job is done. We can go to IDLE state;
                 DBG_LOG(DRS_MODULE, "Dump buffer is sent.");
@@ -240,7 +284,7 @@ static void data_record_task(void *arg)
 
             case DRS_DATA_DUMP_FAILED:
             {
-                // TODO: handle error properly...
+                circular_buf_abort_erasing(cbuf);
 
                 // Network task job is failed. Will try next time
                 DBG_ERR(DRS_MODULE, "Dump buffer sending failed. Will try next time...");
@@ -268,7 +312,6 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
     assert_param(compr_buf != NULL);
     assert_param(compr_buf_size > 0);
 
-    static unsigned int txn_id = 0;
     data_record_t data_record;
     cbuf_handle_t cbuf = circular_buf_get_handle();
     uint16_t dev_id = 0;
@@ -289,13 +332,12 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
                                                      "DID=%X;\r\n"
                                                      "IMEI=%s;\r\n"
                                                      "PV=%X.%X.%X;\r\n"
-                                                     "TXN=%X;\r\n"
                                                      "LOG.START;\r\n",
                                                      0, //TODO: make an enum of this
                                                      dev_id,
                                                      lte_gps_ctrl_get_imei(),
-                                                     COM_PROTOCOL_VER_MAJOR, COM_PROTOCOL_VER_MINOR, COM_PROTOCOL_VER_PATCH,
-                                                     txn_id);
+                                                     COM_PROTOCOL_VER_MAJOR, COM_PROTOCOL_VER_MINOR, COM_PROTOCOL_VER_PATCH);
+
     // start index of compressed data is equal to the length of recently formatted string of message header + LOG.START;\r\n string
     total_dump_len += dump_str_len;
     compress_data_start_idx = dump_str_len;
@@ -323,7 +365,7 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
         {
             case DATA_REC_RD_TYPE_CAN:
             {
-                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "DR(%X).C(%X)[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,T=%X;\r\n",
+                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "DR(%X).C(%X)[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,T=%d;\r\n",
                                                                                                   data_record.payload.can.slot_id,
                                                                                                   data_record.payload.can.can_id,
                                                                                                   data_record.payload.can.msg_id,
@@ -341,7 +383,7 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
 
             case DATA_REC_RD_TYPE_GPS:
             {
-                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "GPS=%.7f,%.7f,%.1f,%.1f,%.1f,T=%X;\r\n",
+                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "GPS=%.7f,%.7f,%.1f,%.1f,%.1f,T=%d;\r\n",
                                                                                                   data_record.payload.gps.latitude,
                                                                                                   data_record.payload.gps.longtitude,
                                                                                                   data_record.payload.gps.altitude,
@@ -355,7 +397,7 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
             {
                 uint8_t gpi_idx = gpio_mngr_get_io_idx(data_record.payload.gpio.io_pin, GPIO_PIN_WORK_AS_INPUT);
 
-                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "GPI(%X)=%X,T=%X;\r\n",
+                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "GPI(%X)=%X,T=%d;\r\n",
                 	                                                                              data_record.payload.gpio.io_pin,
                                                                                                   data_record.payload.gpio.PinState,
                                                                                                   data_record.timestamp);
@@ -366,7 +408,7 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
             {
                 uint8_t adc_idx = gpio_mngr_get_io_idx(data_record.payload.gpio.io_pin, GPIO_PIN_WORK_AS_ADC);
 
-                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "ADC(%X)=%.2f,T=%X;\r\n",
+                dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "ADC(%X)=%.2f,T=%d;\r\n",
                 																				  data_record.payload.gpio.io_pin,
                                                                                                   data_record.payload.gpio.adc_val,
                                                                                                   data_record.timestamp);
@@ -396,8 +438,6 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
 
     total_dump_len += dump_str_len;
 
-    txn_id++;
-
     return total_dump_len;
 }
 
@@ -420,134 +460,6 @@ void drs_get_data_dump_str_buffer(uint8_t **dump_buf, uint32_t *dump_str_len)
     *dump_str_len = drs_status.dump_str_len;
 }
 
-// Circular buffer stuff...
-// Should be in the end of a file
-static cbuf_handle_t circular_buf_get_handle(void)
-{
-    return (&data_record_mem_buffer);
-}
-
-static bool circular_buf_empty(cbuf_handle_t me)
-{
-	assert_param(me != NULL);
-
-	return (!me->full && (me->head == me->tail));
-}
-
-size_t circular_buf_size(cbuf_handle_t me)
-{
-	assert_param(me != NULL);
-
-	size_t size = DRS_CIRC_BUFFER_SIZE;
-
-	if(!me->full)
-	{
-		if(me->head >= me->tail)
-		{
-			size = (me->head - me->tail);
-		}
-		else
-		{
-			size = (DRS_CIRC_BUFFER_SIZE + me->head - me->tail);
-		}
-	}
-
-	return size;
-}
-
-static void advance_pointer(cbuf_handle_t me)
-{
-	assert_param(me != NULL);
-
-	if(me->full)
-   	{
-		if (++(me->tail) == DRS_CIRC_BUFFER_SIZE) 
-		{ 
-			me->tail = 0;
-		}
-	}
-
-	if (++(me->head) == DRS_CIRC_BUFFER_SIZE) 
-	{ 
-		me->head = 0;
-	}
-	me->full = (me->head == me->tail);
-}
-
-static void retreat_pointer(cbuf_handle_t me)
-{
-	assert_param(me != NULL);
-
-	me->full = false;
-	if (++(me->tail) == DRS_CIRC_BUFFER_SIZE) 
-	{ 
-		me->tail = 0;
-	}
-}
-
-static void circular_buf_put(cbuf_handle_t me, data_record_t data)
-{
-	assert_param(me != NULL);
-
-    sdrammemcpy(&me->buffer[me->head], &data, sizeof(data_record_t));
-
-    advance_pointer(me);
-}
-
-static int circular_buf_get(cbuf_handle_t me, data_record_t * data)
-{
-    assert_param(me != NULL);
-    assert_param(me->buffer != NULL);
-    assert_param(data != NULL);
-
-    int r = -1;
-
-    if(!circular_buf_empty(me))
-    {
-        sdrammemcpy(data, &me->buffer[me->tail], sizeof(data_record_t));
-        retreat_pointer(me);
-
-        r = 0;
-    }
-
-    return r;
-}
-
-#if 0
-static void circular_buf_reset(cbuf_handle_t me)
-{
-    assert_param(me != NULL);
-
-    memset(me->buffer, 0, sizeof(me->buffer));
-    me->head = 0;
-    me->tail = 0;
-    me->full = false;
-}
-
-static int circular_buf_put2(cbuf_handle_t me, data_record_t data)
-{
-    int r = -1;
-
-    assert_param(me != NULL);
-
-    if(!circular_buf_full(me))
-    {
-        sdrammemcpy(&me->buffer[me->head], &data, sizeof(data_record_t));
-        advance_pointer(me);
-        r = 0;
-    }
-
-    return r;
-}
-
-static bool circular_buf_full(cbuf_handle_t me)
-{
-	assert_param(me != NULL);
-
-	return me->full;
-}
-#endif
-
 RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag)
 {
   RV_t status = RV_FAILURE;
@@ -564,7 +476,7 @@ RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, u
   }
   return status;
 }
-///////////////////////////
+
 RV_t device_id_validator(uint8_t *dev_id)
 {
   RV_t status = RV_FAILURE;
@@ -656,7 +568,6 @@ RV_t init_device_id(void)
 RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data)
 {
   RV_t status = RV_FAILURE;
-  //memcpy(&rapid_mode_data, &rm_data, sizeof(drs_rapid_mode_t));
 
   rapid_mode_data.rapid_mode_state = rm_data.rapid_mode_state;
   rapid_mode_data.rapid_mode_freq = rm_data.rapid_mode_freq * 1000; //convert sec to millisec
@@ -669,7 +580,6 @@ RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data)
 RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data)
 {
   RV_t status = RV_FAILURE;
-  //memcpy(rm_data, &rapid_mode_data, sizeof(drs_rapid_mode_t));
 
   rm_data->rapid_mode_state =   rapid_mode_data.rapid_mode_state;
   rm_data->rapid_mode_freq =    rapid_mode_data.rapid_mode_freq / 1000; //convert millisec to sec
@@ -692,7 +602,7 @@ RV_t flash_set_drs_collection_data(drs_telemetry_conf_t *collect_data)
 
   if (RV_SUCCESS == status)
   {
-    sdrammemcpy(&drs_collection_data, collect_data, sizeof(drs_telemetry_conf_t));
+    sdrammemcpy(&drs_status.telemetry_conf, collect_data, sizeof(drs_telemetry_conf_t));
   }
 
   return status;
@@ -701,9 +611,6 @@ RV_t flash_set_drs_collection_data(drs_telemetry_conf_t *collect_data)
 RV_t flash_get_drs_collection_data(drs_telemetry_conf_t *collect_data)
 {
   RV_t status = RV_FAILURE;
-
-  uint16_t size = 0;
-  size =  sizeof(drs_telemetry_conf_t);
 
   status = qspi_mngr_get_data((uint8_t*)collect_data, FLASH_ADDR_DRS_COLLECT_TYPE, sizeof(drs_telemetry_conf_t));
 
@@ -714,11 +621,10 @@ RV_t get_drs_collection_data(drs_telemetry_conf_t *collect_data)
 {
   RV_t status = RV_FAILURE;
 
-  sdrammemcpy(collect_data, &drs_collection_data, sizeof(drs_telemetry_conf_t));
+  sdrammemcpy(collect_data, &drs_status.telemetry_conf, sizeof(drs_telemetry_conf_t));
   status = RV_SUCCESS;
 
   return status;
-
 }
 
 RV_t init_drs_collection_data(void)
@@ -729,8 +635,285 @@ RV_t init_drs_collection_data(void)
   status = flash_get_drs_collection_data(&drs_coll_data);
   if (RV_SUCCESS == status)
   {
-    sdrammemcpy(&drs_collection_data, &drs_coll_data, sizeof(drs_telemetry_conf_t));
+    sdrammemcpy(&drs_status.telemetry_conf, &drs_coll_data, sizeof(drs_telemetry_conf_t));
+  }
+
+  // Validate and set to default if needed 
+  if (drs_status.telemetry_conf.telemetry_collect_type >= DRS_TELEMETRY_COLLECTION_COUNT)
+  {
+    drs_status.telemetry_conf.telemetry_collect_type = DRS_TELEMETRY_COLLECTION_BY_NUMBER;
+  }
+
+  if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_NUMBER)
+  {
+    if ((drs_status.telemetry_conf.telemetry_conf_data > DRS_MAX_TELEMETRY_CONF_SIZE) ||
+        (drs_status.telemetry_conf.telemetry_conf_data < DRS_MIN_TELEMETRY_CONF_SIZE))
+    {
+      drs_status.telemetry_conf.telemetry_conf_data = DRS_DEFAULT_TELEMETRY_CONF_SIZE;
+    }
+  }
+  else if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)
+  {
+    if ((drs_status.telemetry_conf.telemetry_conf_data > DRS_MAX_TELEMETRY_CONF_TIME) ||
+        (drs_status.telemetry_conf.telemetry_conf_data < DRS_MIN_TELEMETRY_CONF_TIME))
+    {
+      drs_status.telemetry_conf.telemetry_conf_data = DRS_DEFAULT_TELEMETRY_CONF_TIME;
+    }
   }
 
   return status;
 }
+
+// Circular buffer stuff...
+// Should be in the end of a file
+static cbuf_handle_t circular_buf_get_handle(void)
+{
+    return (&data_record_mem_buffer);
+}
+
+static bool circular_buf_empty(cbuf_handle_t me)
+{
+	assert_param(me != NULL);
+
+	return (!me->full && (me->head == me->tail));
+}
+
+static size_t circular_buf_size(cbuf_handle_t me)
+{
+	assert_param(me != NULL);
+
+	size_t size = DRS_CIRC_BUFFER_SIZE;
+
+	if(!me->full)
+	{
+		if(me->head >= me->tail)
+		{
+			size = (me->head - me->tail);
+		}
+		else
+		{
+			size = (DRS_CIRC_BUFFER_SIZE + me->head - me->tail);
+		}
+
+		if (me->num_to_delete)
+		{
+			size -= me->num_to_delete;
+		}
+	}
+
+	return size;
+}
+
+static void advance_pointer(cbuf_handle_t me)
+{
+	assert_param(me != NULL);
+
+	if(me->full)
+   	{
+        me->tail++;
+        if (me->tail == DRS_CIRC_BUFFER_SIZE)
+        {
+            me->tail = 0;
+        }
+        if (me->num_to_delete)
+        {
+            me->num_to_delete--;
+        }
+	}
+
+    me->head++;
+    if (me->head == DRS_CIRC_BUFFER_SIZE)
+    {
+        me->head = 0;
+    }
+	me->full = (me->head == me->tail);
+}
+
+static void retreat_pointer(cbuf_handle_t me)
+{
+	assert_param(me != NULL);
+
+	me->full = false;
+	if (++(me->tail) == DRS_CIRC_BUFFER_SIZE) 
+	{ 
+		me->tail = 0;
+	}
+}
+
+static void circular_buf_put(cbuf_handle_t me, data_record_t data)
+{
+	assert_param(me != NULL);
+
+    sdrammemcpy(&me->buffer[me->head], &data, sizeof(data_record_t));
+
+    advance_pointer(me);
+}
+
+static int circular_buf_get(cbuf_handle_t me, data_record_t * data)
+{
+    assert_param(me != NULL);
+    assert_param(me->buffer != NULL);
+    assert_param(data != NULL);
+
+    size_t idx_to_get = 0;
+    int r = -1;
+
+    if(!circular_buf_empty(me))
+    {
+        if (me->num_to_delete)
+        {
+            if ((me->tail + me->num_to_delete) >= DRS_CIRC_BUFFER_SIZE)
+            {
+                idx_to_get = (me->tail + me->num_to_delete) - DRS_CIRC_BUFFER_SIZE;
+            }
+            else
+            {
+                idx_to_get = me->tail + me->num_to_delete;
+            }
+        }
+        else
+        {
+            idx_to_get = me->tail;
+        }
+
+        sdrammemcpy(data, &me->buffer[idx_to_get], sizeof(data_record_t));
+
+        me->num_to_delete++;
+
+        r = 0;
+    }
+
+    return r;
+}
+
+// NOTE: size of data should be equal or more than num
+static size_t circular_buf_get_blob(cbuf_handle_t me, size_t num, data_record_t * data)
+{
+    assert_param(me != NULL);
+    assert_param(me->buffer != NULL);
+    assert_param(data != NULL);
+    assert_param(num != 0);
+
+    size_t num_to_extract = 0;
+    size_t idx_to_get = 0;
+
+    if (!circular_buf_empty(me))
+    {
+        size_t size = circular_buf_size(me);
+        if (size < num)
+        {
+            num_to_extract = size;
+        }
+        else
+        {
+            num_to_extract = num;
+        }
+
+        idx_to_get = me->tail;
+        if (me->num_to_delete)
+        {
+            idx_to_get += me->num_to_delete;
+            if (idx_to_get >= DRS_CIRC_BUFFER_SIZE)
+            {
+                idx_to_get = (me->num_to_delete + me->tail) - DRS_CIRC_BUFFER_SIZE;
+            }
+        }
+
+        if ((idx_to_get + num) >= DRS_CIRC_BUFFER_SIZE)
+        {
+            // corner case, when we need to extract buffer which is on the beginning of the CB
+            size_t size_to_get = (idx_to_get + num) - DRS_CIRC_BUFFER_SIZE;
+            sdrammemcpy(data, &me->buffer[idx_to_get], sizeof(data_record_t) * size_to_get);
+
+            size_t records_left = num - size_to_get;
+            sdrammemcpy(data + size_to_get, &me->buffer[0], sizeof(data_record_t) * records_left);
+        }
+        else
+        {
+            sdrammemcpy(data, &me->buffer[me->tail], sizeof(data_record_t) * num_to_extract);
+        }
+
+        me->num_to_delete += num_to_extract;
+    }
+
+    return num_to_extract;
+}
+
+static int circular_buf_erase_records(cbuf_handle_t me)
+{
+    assert_param(me != NULL);
+    assert_param(me->buffer != NULL);
+
+    int r = -1;
+
+    if (me->num_to_delete)
+    {
+        me->full = false;
+
+        if ((me->num_to_delete + me->tail) >= DRS_CIRC_BUFFER_SIZE)
+        {
+            size_t new_tail = (me->num_to_delete + me->tail) - DRS_CIRC_BUFFER_SIZE;
+            me->tail = new_tail;
+        }
+        else
+        {
+            me->tail += me->num_to_delete;
+        }
+
+        me->num_to_delete = 0;
+
+        r = 0;
+    }
+
+    return r;
+}
+
+static int circular_buf_abort_erasing(cbuf_handle_t me)
+{
+    assert_param(me != NULL);
+    assert_param(me->buffer != NULL); 
+
+    int r = -1;
+
+    if (me->num_to_delete)
+    {
+        me->num_to_delete = 0;
+    }
+
+    return r;
+}
+
+#if 0
+static void circular_buf_reset(cbuf_handle_t me)
+{
+    assert_param(me != NULL);
+
+    memset(me->buffer, 0, sizeof(me->buffer));
+    me->head = 0;
+    me->tail = 0;
+    me->full = false;
+}
+
+static int circular_buf_put2(cbuf_handle_t me, data_record_t data)
+{
+    int r = -1;
+
+    assert_param(me != NULL);
+
+    if(!circular_buf_full(me))
+    {
+        sdrammemcpy(&me->buffer[me->head], &data, sizeof(data_record_t));
+        advance_pointer(me);
+        r = 0;
+    }
+
+    return r;
+}
+
+static bool circular_buf_full(cbuf_handle_t me)
+{
+	assert_param(me != NULL);
+
+	return me->full;
+}
+#endif

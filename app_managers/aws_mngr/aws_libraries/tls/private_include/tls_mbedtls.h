@@ -97,7 +97,7 @@ tls_err_t set_client_config(const char *hostname, size_t hostlen, tls_cfg_t *cfg
 /**
  * Internal Callback for mbedtls_get_client_session
  */
-tls_client_session_t *mbedtls_get_client_session(tls_t *tls);
+tls_client_session_t *tls_mbedtls_get_client_session(tls_t *tls);
 #endif
 
 /**

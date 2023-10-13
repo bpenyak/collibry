@@ -237,7 +237,7 @@ RV_t aws_data_mngr_check_msg_integrity(aws_data_mngr_t *msg)
 
 uint8_t* aws_get_subcommand_str(aws_config_command_module_t command_module)
 {
-  return &subcommand_data_storage[command_module].subcommand_in_str;
+  return subcommand_data_storage[command_module].subcommand_in_str;
 } 
 
 static void init_subcommand_data_storage(void)
@@ -301,12 +301,12 @@ static RV_t aws_data_get_from_queue(void *msg_ptr)
 
 uint16_t get_start_index_substr_in_str(uint8_t *str, uint8_t *substr)
 {
-  uint64_t start_str_addr = 0;
-  uint64_t start_sub_str_addr = 0;
+  uint32_t start_str_addr = 0;
+  uint32_t start_sub_str_addr = 0;
   uint16_t index = 0;
 
-  start_str_addr = str;
-  start_sub_str_addr = strstr(str, substr);
+  start_str_addr = (uint32_t)str;
+  start_sub_str_addr = (uint32_t)strstr(str, substr);
 
   if (start_sub_str_addr >= start_str_addr)
   {
