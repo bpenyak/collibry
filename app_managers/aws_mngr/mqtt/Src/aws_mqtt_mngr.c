@@ -65,12 +65,12 @@
 const char flt[MQTT_TOPIC_MAX_LEN] = {0};
 typedef enum
 {
-	AWS_MQTT_STATE_ERROR = 0,
-	AWS_MQTT_STATE_INIT,
-	AWS_MQTT_STATE_CONNECT,
-	AWS_MQTT_STATE_DISCONNECT,
-	AWS_MQTT_STATE_SUBSCRIBE,
-	AWS_MQTT_STATE_PUBLISH,
+    AWS_MQTT_STATE_ERROR = 0,
+    AWS_MQTT_STATE_INIT,
+    AWS_MQTT_STATE_CONNECT,
+    AWS_MQTT_STATE_DISCONNECT,
+    AWS_MQTT_STATE_SUBSCRIBE,
+    AWS_MQTT_STATE_PUBLISH,
 
 } mqtt_state_t;
 
@@ -211,7 +211,7 @@ static OtaInterfaces_t otaInterfaces;
  * This is to support both metrics reporting and username/password based client
  * authentication by AWS IoT.
  */
-    #define CLIENT_USERNAME_WITH_METRICS    CLIENT_USERNAME METRICS_STRING
+#define CLIENT_USERNAME_WITH_METRICS    CLIENT_USERNAME METRICS_STRING
 #endif
 
 /**
@@ -237,9 +237,9 @@ static OtaInterfaces_t otaInterfaces;
 osThreadId_t ota_task_handle;
 // Definitions for Task
 const osThreadAttr_t ota_task_attributes = {
-  .name = OTA_TASK_NAME,
-  .stack_size = OTA_TASK_STACK_SIZE,
-  .priority = OTA_TASK_PRIORITY,
+    .name = OTA_TASK_NAME,
+    .stack_size = OTA_TASK_STACK_SIZE,
+    .priority = OTA_TASK_PRIORITY,
 };
 
 /**
@@ -619,30 +619,30 @@ static void mqttEventCallback( MQTTContext_t * pMqttContext,
         switch( pPacketInfo->type )
         {
             case MQTT_PACKET_TYPE_SUBACK:
-            	DBG_LOG(AWS_MQTT_CLIENT, "Received SUBACK.");
+                DBG_LOG(AWS_MQTT_CLIENT, "Received SUBACK.");
                 break;
 
             case MQTT_PACKET_TYPE_UNSUBACK:
-            	DBG_LOG(AWS_MQTT_CLIENT, "Received UNSUBACK.");
+                DBG_LOG(AWS_MQTT_CLIENT, "Received UNSUBACK.");
                 break;
 
             case MQTT_PACKET_TYPE_PINGRESP:
 
                 /* Nothing to be done from application as library handles
                  * PINGRESP. */
-            	DBG_WRN(AWS_MQTT_CLIENT, "PINGRESP should not be handled by the application "
+                DBG_WRN(AWS_MQTT_CLIENT, "PINGRESP should not be handled by the application "
                            "callback when using MQTT_ProcessLoop.");
                 break;
 
             case MQTT_PACKET_TYPE_PUBACK:
-            	DBG_LOG(AWS_MQTT_CLIENT, "PUBACK received for packet id %u.",
+                DBG_LOG(AWS_MQTT_CLIENT, "PUBACK received for packet id %u.",
                            pDeserializedInfo->packetIdentifier );
 //                sem_post( &ackSemaphore );
                 break;
 
             /* Any other packet type is invalid. */
             default:
-            	DBG_ERR(AWS_MQTT_CLIENT, "Unknown packet type received:(%02x).",
+                DBG_ERR(AWS_MQTT_CLIENT, "Unknown packet type received:(%02x).",
                             pPacketInfo->type );
         }
     }
@@ -675,8 +675,8 @@ static int initializeMqtt( MQTTContext_t * pMqttContext,
     /* Initialize MQTT library. */
     mqttStatus = MQTT_Init( pMqttContext,
                             &transport,
-							xTaskGetTickCount,//getTimeFunction,
-							mqttEventCallback,//eventCallback,
+                            xTaskGetTickCount,//getTimeFunction,
+                            mqttEventCallback,//eventCallback,
                             &networkBuffer );
 
     if( mqttStatus != MQTTSuccess )
@@ -704,40 +704,40 @@ static int initializeMqtt( MQTTContext_t * pMqttContext,
 
 bool mqtt_permission_init(void)
 {
-  bool status = false;
+    bool status = false;
 
-  mqtt_sem = xSemaphoreCreateMutex();
-  if( mqtt_sem != NULL )
-  {
-    status = true;
-  }
-  return status;
+    mqtt_sem = xSemaphoreCreateMutex();
+    if( mqtt_sem != NULL )
+    {
+        status = true;
+    }
+    return status;
 }
 
 bool mqtt_permission_take(void)
 {
-  bool status = false;
-  if (NULL != mqtt_sem)
-  {
-    if (xSemaphoreTake( mqtt_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+    bool status = false;
+    if (NULL != mqtt_sem)
     {
-      status = true;
+        if (xSemaphoreTake( mqtt_sem, ( TickType_t ) portMAX_DELAY ) == pdTRUE)
+        {
+            status = true;
+        }
+        else
+        {
+            status = false;
+        }
     }
-    else
-    {
-      status = false;
-    }
-  }
 
-  return status;
+    return status;
 }
 
 void mqtt_permission_release(void)
 {
-  if (NULL != mqtt_sem)
-  {
-    xSemaphoreGive( mqtt_sem );
-  }
+    if (NULL != mqtt_sem)
+    {
+        xSemaphoreGive( mqtt_sem );
+    }
 }
 
 static int establish_mqtt_session( MQTTContext_t * pMqttContext )
@@ -816,7 +816,7 @@ static int establish_mqtt_session( MQTTContext_t * pMqttContext )
     }
     else
     {
-    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mutex for executing MQTT_Connect");
+        DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mutex for executing MQTT_Connect");
     }
 
     if( mqttStatus != MQTTSuccess )
@@ -826,7 +826,7 @@ static int establish_mqtt_session( MQTTContext_t * pMqttContext )
     }
     else
     {
-    	DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection successfully established with broker.");
+        DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection successfully established with broker.");
     }
 
     return returnStatus;
@@ -849,35 +849,35 @@ static int connect_to_server_with_backoff_retries( NetworkContext_t * pNetworkCo
     /* Initialize credentials for establishing TLS session. */
     if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_URC_MODE)))
     {
-      pNetworkContext->pcServerRootCA = avs_get_sdram_sert_pntr(CLI_URC_MODE);
-      pNetworkContext->pcServerRootCASize = (strlen(avs_get_sdram_sert_pntr(CLI_URC_MODE))) + 1;
-      DBG_LOG(AWS_MQTT_CLIENT, "Root certificate upload");
+        pNetworkContext->pcServerRootCA = avs_get_sdram_sert_pntr(CLI_URC_MODE);
+        pNetworkContext->pcServerRootCASize = (strlen(avs_get_sdram_sert_pntr(CLI_URC_MODE))) + 1;
+        DBG_LOG(AWS_MQTT_CLIENT, "Root certificate upload");
     }
     else
     {
-      DBG_ERR(AWS_MQTT_CLIENT, "Root certificate not valid");
+        DBG_ERR(AWS_MQTT_CLIENT, "Root certificate not valid");
     }
 
     if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_UCC_MODE)))
     {
-      pNetworkContext->pcClientCert = avs_get_sdram_sert_pntr(CLI_UCC_MODE);
-	  pNetworkContext->pcClientCertSize = (strlen(avs_get_sdram_sert_pntr(CLI_UCC_MODE))) + 1;
-      DBG_LOG(AWS_MQTT_CLIENT, "Client certificate upload");
+        pNetworkContext->pcClientCert = avs_get_sdram_sert_pntr(CLI_UCC_MODE);
+        pNetworkContext->pcClientCertSize = (strlen(avs_get_sdram_sert_pntr(CLI_UCC_MODE))) + 1;
+        DBG_LOG(AWS_MQTT_CLIENT, "Client certificate upload");
     }
     else
     {
-      DBG_ERR(AWS_MQTT_CLIENT, "Client certificate not valid");
+        DBG_ERR(AWS_MQTT_CLIENT, "Client certificate not valid");
     }
 
     if (RV_SUCCESS == cli_cert_validator(avs_get_sdram_sert_pntr(CLI_UPK_MODE)))
     {
-      pNetworkContext->pcClientKey = avs_get_sdram_sert_pntr(CLI_UPK_MODE);
-	  pNetworkContext->pcClientKeySize = (strlen(avs_get_sdram_sert_pntr(CLI_UPK_MODE))) + 1;
-      DBG_LOG(AWS_MQTT_CLIENT, "Client private key upload");
+        pNetworkContext->pcClientKey = avs_get_sdram_sert_pntr(CLI_UPK_MODE);
+        pNetworkContext->pcClientKeySize = (strlen(avs_get_sdram_sert_pntr(CLI_UPK_MODE))) + 1;
+        DBG_LOG(AWS_MQTT_CLIENT, "Client private key upload");
     }
     else
     {
-      DBG_ERR(AWS_MQTT_CLIENT, "Client private key not valid");
+        DBG_ERR(AWS_MQTT_CLIENT, "Client private key not valid");
     }
 
     /* AWS IoT requires devices to send the Server Name Indication (SNI)
@@ -974,12 +974,12 @@ static void mqtt_disconnect( void )
         }
         else
         {
-        	DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mutex to execute MQTT_Disconnect");
+            DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mutex to execute MQTT_Disconnect");
         }
     }
     else
     {
-    	DBG_ERR(AWS_MQTT_CLIENT, "MQTT already disconnected." );
+        DBG_ERR(AWS_MQTT_CLIENT, "MQTT already disconnected." );
     }
 
     /* End TLS session, then close TCP connection. */
@@ -1000,14 +1000,14 @@ static int establishConnection( void )
     if( returnStatus != EXIT_SUCCESS )
     {
         /* Log error to indicate connection failure. */
-    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to connect to MQTT broker %.*s.",
+        DBG_ERR(AWS_MQTT_CLIENT, "Failed to connect to MQTT broker %.*s.",
                     AWS_IOT_ENDPOINT_LENGTH,
                     AWS_IOT_ENDPOINT );
     }
     else
     {
         /* Establish MQTT session on top of TCP+TLS connection. */
-    	DBG_LOG(AWS_MQTT_CLIENT, "Creating an MQTT connection to %.*s.",
+        DBG_LOG(AWS_MQTT_CLIENT, "Creating an MQTT connection to %.*s.",
                    AWS_IOT_ENDPOINT_LENGTH,
                    AWS_IOT_ENDPOINT );
 
@@ -1017,13 +1017,13 @@ static int establishConnection( void )
 
         if( returnStatus != EXIT_SUCCESS )
         {
-        	DBG_ERR(AWS_MQTT_CLIENT, "Failed creating an MQTT connection to %.*s.",
+            DBG_ERR(AWS_MQTT_CLIENT, "Failed creating an MQTT connection to %.*s.",
                         AWS_IOT_ENDPOINT_LENGTH,
                         AWS_IOT_ENDPOINT );
         }
         else
         {
-        	DBG_LOG(AWS_MQTT_CLIENT, "Success creating MQTT connection to %.*s.",
+            DBG_LOG(AWS_MQTT_CLIENT, "Success creating MQTT connection to %.*s.",
                         AWS_IOT_ENDPOINT_LENGTH,
                         AWS_IOT_ENDPOINT );
 
@@ -1048,11 +1048,11 @@ static void mqttDataRecvCallback( MQTTContext_t * pContext,
     
     if (RV_SUCCESS == aws_data_mngr_check_topic_name(pPublishInfo->pTopicName))
     {
-      sdrammemcpy(&rx_data.topic_name, pPublishInfo->pTopicName, pPublishInfo->topicNameLength);
-      rx_data.topic_name_length = pPublishInfo->topicNameLength;
-      sdrammemcpy(&rx_data.payload, pPublishInfo->pPayload, pPublishInfo->payloadLength);
-      rx_data.payload_length = pPublishInfo->payloadLength;
-      aws_data_set_to_queue(rx_data);
+        sdrammemcpy(&rx_data.topic_name, pPublishInfo->pTopicName, pPublishInfo->topicNameLength);
+        rx_data.topic_name_length = pPublishInfo->topicNameLength;
+        sdrammemcpy(&rx_data.payload, pPublishInfo->pPayload, pPublishInfo->payloadLength);
+        rx_data.payload_length = pPublishInfo->payloadLength;
+        aws_data_set_to_queue(rx_data);
     }
 }
 
@@ -1076,7 +1076,7 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
 
     for (size_t i = 0; i < strlen(filter_sqv); i++)
     {
-      filter_topic[cnt++] = filter_sqv[i];
+        filter_topic[cnt++] = filter_sqv[i];
     }
 
     static char pWildCardTopicFilters[MQTT_WILD_CARD_TOPIC_CNT][MQTT_WILD_CARD_TOPIC_LEN];
@@ -1096,7 +1096,7 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
                                       (const char*)pWildCardTopicFilters[ index ],
                                       strlen( pWildCardTopicFilters[ index ] ),
                                       &isMatch );
-    	mqttStatus = MQTTSuccess;
+        mqttStatus = MQTTSuccess;
 
         assert( mqttStatus == MQTTSuccess );
 
@@ -1104,12 +1104,12 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
         {
             /* Register callback to subscription manager. */
             subscriptionStatus = SubscriptionManager_RegisterCallback( pWildCardTopicFilters[ index ],
-                                                                       strlen( pWildCardTopicFilters[ index ] ),
-																	                                     otaMessageCallback[ index ] );
+                                                                        strlen( pWildCardTopicFilters[ index ] ),
+                                                                        otaMessageCallback[ index ] );
 
             if( subscriptionStatus != SUBSCRIPTION_MANAGER_SUCCESS )
             {
-            	DBG_WRN(AWS_MQTT_CLIENT, "Failed to register a callback to subscription manager with error = %d.",
+                DBG_WRN(AWS_MQTT_CLIENT, "Failed to register a callback to subscription manager with error = %d.",
                            subscriptionStatus );
             }
 
@@ -1168,11 +1168,11 @@ static OtaMqttStatus_t mqttPublish( const char * const pacTopic,
 
                 if( backoffAlgStatus == BackoffAlgorithmRetriesExhausted )
                 {
-                	DBG_ERR(AWS_MQTT_CLIENT,"Publish failed, all attempts exhausted." );
+                    DBG_ERR(AWS_MQTT_CLIENT,"Publish failed, all attempts exhausted." );
                 }
                 else if( backoffAlgStatus == BackoffAlgorithmSuccess )
                 {
-                	DBG_WRN(AWS_MQTT_CLIENT,"Publish failed. Retrying connection "
+                    DBG_WRN(AWS_MQTT_CLIENT,"Publish failed. Retrying connection "
                                "after %hu ms backoff.",
                                ( unsigned short ) nextRetryBackOff );
                     vTaskDelay( nextRetryBackOff/portTICK_PERIOD_MS );
@@ -1184,20 +1184,20 @@ static OtaMqttStatus_t mqttPublish( const char * const pacTopic,
     }
     else
     {
-    	DBG_ERR(AWS_MQTT_CLIENT,"Failed to acquire mqtt mutex for executing MQTT_Publish"
+        DBG_ERR(AWS_MQTT_CLIENT,"Failed to acquire mqtt mutex for executing MQTT_Publish"
                     ",errno=%s",
                     strerror( errno ));
     }
 
     if( mqttStatus != MQTTSuccess )
     {
-    	DBG_ERR(AWS_MQTT_CLIENT,"Failed to send PUBLISH packet to broker with error = %u.", mqttStatus );
+        DBG_ERR(AWS_MQTT_CLIENT,"Failed to send PUBLISH packet to broker with error = %u.", mqttStatus );
 
         ret = OtaMqttPublishFailed;
     }
     else
     {
-    	DBG_LOG(AWS_MQTT_CLIENT, "Sent PUBLISH packet to broker %.*s to broker.",
+        DBG_LOG(AWS_MQTT_CLIENT, "Sent PUBLISH packet to broker %.*s to broker.",
                    topicLen,
                    pacTopic );
     }
@@ -1209,7 +1209,7 @@ static OtaMqttStatus_t mqttSubscribe( const char * pTopicFilter,
                                       uint16_t topicFilterLength,
                                       uint8_t qos )
 {
-	OtaMqttStatus_t otaRet = OtaMqttSuccess;
+    OtaMqttStatus_t otaRet = OtaMqttSuccess;
 
     MQTTStatus_t mqttStatus = MQTTBadParameter;
     MQTTContext_t * pMqttContext = &mqttContext;
@@ -1240,25 +1240,25 @@ static OtaMqttStatus_t mqttSubscribe( const char * pTopicFilter,
     }
     else
     {
-    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mqtt mutex for executing MQTT_Subscribe"
+        DBG_ERR(AWS_MQTT_CLIENT, "Failed to acquire mqtt mutex for executing MQTT_Subscribe"
                     ",errno=%s",
                     strerror( errno ) );
     }
 
     if( mqttStatus != MQTTSuccess )
     {
-    	DBG_ERR(AWS_MQTT_CLIENT, "Failed to send SUBSCRIBE packet to broker with error = %u.",
+        DBG_ERR(AWS_MQTT_CLIENT, "Failed to send SUBSCRIBE packet to broker with error = %u.",
                     mqttStatus );
 
         otaRet = OtaMqttSubscribeFailed;
     }
     else
     {
-    	DBG_LOG(AWS_MQTT_CLIENT,  "SUBSCRIBE topic %.*s to broker.",
+        DBG_LOG(AWS_MQTT_CLIENT,  "SUBSCRIBE topic %.*s to broker.",
                    topicFilterLength,
                    pTopicFilter );
 
-      registerSubscriptionManagerCallback( pTopicFilter, topicFilterLength );
+        registerSubscriptionManagerCallback( pTopicFilter, topicFilterLength );
     }
 
     return otaRet;
@@ -1268,7 +1268,7 @@ static OtaMqttStatus_t mqttSubscribe( const char * pTopicFilter,
 void mqtt_loop(void)
 {
     /* Status indicating a successful demo or not. */
-	static int returnStatus = EXIT_SUCCESS;
+    static int returnStatus = EXIT_SUCCESS;
 
     /* coreMQTT library return status. */
     static MQTTStatus_t mqttStatus = MQTTBadParameter;
@@ -1301,32 +1301,32 @@ void mqtt_loop(void)
 
     if(flag_ota_init == false)
     {
-    	aws_ota_init();
-    	flag_ota_init = true;
+        aws_ota_init();
+        flag_ota_init = true;
     }
 
 
     if(mqttMutexInitialized != true)
     {
-    	if( mqtt_permission_init() == true)
-		{
-			mqttMutexInitialized = true;
-		}
-		else
-		{
-			DBG_ERR(AWS_MQTT_CLIENT, "Failed to initialize mutex for mqtt apis");
-			for(;;)
-			{
-				//something wrong with initialize mutex.
-			}
-		}
+        if( mqtt_permission_init() == true)
+        {
+            mqttMutexInitialized = true;
+        }
+        else
+        {
+            DBG_ERR(AWS_MQTT_CLIENT, "Failed to initialize mutex for mqtt apis");
+            for(;;)
+            {
+                //something wrong with initialize mutex.
+            }
+        }
     }
 
     if((mqttInited != true) &&  (mqttMutexInitialized == true))
     {
-		/* Initialize MQTT library. Initialization of the MQTT library needs to be
-		 * done only once in this demo. */
-		initializeMqtt( &mqttContext, &networkContext );
+        /* Initialize MQTT library. Initialization of the MQTT library needs to be
+            * done only once in this demo. */
+        initializeMqtt( &mqttContext, &networkContext );
     }
 
     if( (mqttSessionEstablished != true) && (mqttMutexInitialized == true))
@@ -1334,18 +1334,18 @@ void mqtt_loop(void)
         /* Connect to MQTT broker and create MQTT connection. */
         if( EXIT_SUCCESS == establishConnection() )
         {
-        	/* Check if OTA process was suspended and resume if required. */
-			if( state == OtaAgentStateSuspended )
-			{
-				/* Resume OTA operations. */
-				OTA_Resume();
-			}
-			else
-			{
-				/* Send start event to OTA Agent.*/
-				eventMsg.eventId = OtaAgentEventStart;
-				OTA_SignalEvent( &eventMsg );
-			}
+            /* Check if OTA process was suspended and resume if required. */
+            if( state == OtaAgentStateSuspended )
+            {
+                /* Resume OTA operations. */
+                OTA_Resume();
+            }
+            else
+            {
+                /* Send start event to OTA Agent.*/
+                eventMsg.eventId = OtaAgentEventStart;
+                OTA_SignalEvent( &eventMsg );
+            }
 
         	DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection is Success !");
 
@@ -1362,7 +1362,7 @@ void mqtt_loop(void)
     }
 
     if(( mqttSessionEstablished == true) &&  (mqttMutexInitialized == true))
-	{
+    {
         MQTTStatus_t mqttStatus = MQTTBadParameter;
 
         /* Acquire the mqtt mutex lock. */
@@ -1380,46 +1380,46 @@ void mqtt_loop(void)
         }
 
         if( ( mqttStatus == MQTTSuccess ) || ( mqttStatus == MQTTNeedMoreBytes ) )
-		{
-			/* Get OTA statistics for currently executing job. */
-			OTA_GetStatistics( &otaStatistics );
+        {
+            /* Get OTA statistics for currently executing job. */
+            OTA_GetStatistics( &otaStatistics );
 
-#if ENABLE_AWS_OTA_DBG_STAT
-			DBG_VRB(AWS_OTA_MNGR, "Received: %d, Queued: %d, Processed: %d, Dropped: %d",
-					   otaStatistics.otaPacketsReceived,
-					   otaStatistics.otaPacketsQueued,
-					   otaStatistics.otaPacketsProcessed,
-					   otaStatistics.otaPacketsDropped);
-#endif
-		}
-		else
-		{
-			DBG_ERR( AWS_OTA_MNGR, "MQTT_ProcessLoop returned with status = %s.",
-						MQTT_Status_strerror( mqttStatus ));
+    #if ENABLE_AWS_OTA_DBG_STAT
+            DBG_VRB(AWS_OTA_MNGR, "Received: %d, Queued: %d, Processed: %d, Dropped: %d",
+                        otaStatistics.otaPacketsReceived,
+                        otaStatistics.otaPacketsQueued,
+                        otaStatistics.otaPacketsProcessed,
+                        otaStatistics.otaPacketsDropped);
+    #endif
+        }
+        else
+        {
+            DBG_ERR( AWS_OTA_MNGR, "MQTT_ProcessLoop returned with status = %s.",
+                        MQTT_Status_strerror( mqttStatus ));
 
-			/* Disconnect from broker and close connection. */
-			mqtt_disconnect();
+            /* Disconnect from broker and close connection. */
+            mqtt_disconnect();
 
-			/* Suspend OTA operations. */
-			g_otaRet = OTA_Suspend();
+            /* Suspend OTA operations. */
+            g_otaRet = OTA_Suspend();
 
-			if( g_otaRet == OtaErrNone )
-			{
-				suspendTimeout = OTA_SUSPEND_TIMEOUT_MS;
+            if( g_otaRet == OtaErrNone )
+            {
+                suspendTimeout = OTA_SUSPEND_TIMEOUT_MS;
 
-				while( ( ( state = OTA_GetState() ) != OtaAgentStateSuspended ) && ( suspendTimeout > 0 ) )
-				{
-					/* Wait for OTA Library state to suspend */
-					vTaskDelay( OTA_EXAMPLE_TASK_DELAY_MS );
-					suspendTimeout -= OTA_EXAMPLE_TASK_DELAY_MS;
-				}
-			}
-			else
-			{
-				DBG_ERR( AWS_OTA_MNGR, "OTA failed to suspend.StatusCode=%d.", g_otaRet);
-			}
-		}
-	}
+                while( ( ( state = OTA_GetState() ) != OtaAgentStateSuspended ) && ( suspendTimeout > 0 ) )
+                {
+                    /* Wait for OTA Library state to suspend */
+                    vTaskDelay( OTA_EXAMPLE_TASK_DELAY_MS );
+                    suspendTimeout -= OTA_EXAMPLE_TASK_DELAY_MS;
+                }
+            }
+            else
+            {
+                DBG_ERR( AWS_OTA_MNGR, "OTA failed to suspend.StatusCode=%d.", g_otaRet);
+            }
+        }
+    }
 }
 
 // This is test data. will be removed later
@@ -1428,9 +1428,9 @@ __attribute__((section("sdram_block")))  static char mqtt_test_send_data[200 * 1
 
 void test_periodic_send_data(void)
 {
-  static int counter = '0';
-	if(mqttSessionEstablished == true)
-	{
+    static int counter = '0';
+    if(mqttSessionEstablished == true)
+    {
         memset(mqtt_test_send_data, counter, sizeof(mqtt_test_send_data));                         
 
         uint32_t size_data_send = sizeof(mqtt_test_send_data);
@@ -1443,32 +1443,32 @@ void test_periodic_send_data(void)
         DBG_LOG(AWS_MQTT_CLIENT, "Get Publish status = %d", mqtt_status);
 
         counter++;
-	}
+    }
 }
 
 bool mqtt_send_data(const char * const pacTopic, uint16_t topicLen, const char * pMsg, uint32_t msgSize)
 {
-	bool ret_val = false;
+    bool ret_val = false;
 
-	if (mqttSessionEstablished == true)
-	{
-		DBG_LOG(AWS_MQTT_CLIENT, "Publish message %s", pacTopic);
+    if (mqttSessionEstablished == true)
+    {
+        DBG_LOG(AWS_MQTT_CLIENT, "Publish message %s", pacTopic);
 
-		OtaMqttStatus_t mqtt_status = mqttPublish( pacTopic, topicLen, pMsg, msgSize, 0 );
+        OtaMqttStatus_t mqtt_status = mqttPublish( pacTopic, topicLen, pMsg, msgSize, 0 );
 
-		DBG_LOG(AWS_MQTT_CLIENT, "Get Publish status = %d", mqtt_status);
+        DBG_LOG(AWS_MQTT_CLIENT, "Get Publish status = %d", mqtt_status);
 
-		if ( OtaMqttSuccess == mqtt_status)
-		{
-			ret_val = true;
-		}
-	}
-	else
-	{
-		DBG_ERR(AWS_MQTT_CLIENT, "Connect to broker before Publish msg.");
-	}
+        if ( OtaMqttSuccess == mqtt_status)
+        {
+            ret_val = true;
+        }
+    }
+    else
+    {
+        DBG_ERR(AWS_MQTT_CLIENT, "Connect to broker before Publish msg.");
+    }
 
-	return ret_val;
+    return ret_val;
 }
 
 __attribute__((section("sdram_block"))) unsigned char sdram_client_cert[AWS_CERT_LENGHT] = {0};
@@ -1477,87 +1477,87 @@ __attribute__((section("sdram_block"))) unsigned char sdram_client_key[AWS_CERT_
 
 unsigned char* avs_get_sdram_sert_pntr(cli_mngr_mode_t cert_type)
 {
-	uint16_t test;
-  switch (cert_type)
-  {
-  case CLI_UCC_MODE:
-      return sdram_client_cert;
-    break;
+    uint16_t test;
+    switch (cert_type)
+    {
+        case CLI_UCC_MODE:
+            return sdram_client_cert;
+        break;
 
-  case CLI_URC_MODE:
-      return sdram_root_cert_auth;
-    break;
+        case CLI_URC_MODE:
+            return sdram_root_cert_auth;
+        break;
 
-  case CLI_UPK_MODE:
-      return sdram_client_key;
-    break;
+        case CLI_UPK_MODE:
+            return sdram_client_key;
+        break;
 
-  default:
-    break;
-  }
+        default:
+        break;
+    }
 }
 
 
 RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
 {
-  RV_t status = RV_FAILURE;
-  
-  switch (cert_type)
-  {
-  case CLI_UCC_MODE:
-    memset(sdram_client_cert, 0, AWS_CERT_LENGHT);
-    status = qspi_mngr_get_data((uint8_t *)sdram_client_cert, FLASH_ADDR_CLIENT_CERT, AWS_CERT_LENGHT); 
+    RV_t status = RV_FAILURE;
 
-    if (RV_SUCCESS == status)
+    switch (cert_type)
     {
-      if (RV_SUCCESS == cli_cert_validator((uint8_t*)sdram_client_cert))
-      {
-        status = RV_SUCCESS;
-      }
-      else
-      {
-        status = RV_FAILURE;
-      }
-    }   
-    break;
+        case CLI_UCC_MODE:
+            memset(sdram_client_cert, 0, AWS_CERT_LENGHT);
+            status = qspi_mngr_get_data((uint8_t *)sdram_client_cert, FLASH_ADDR_CLIENT_CERT, AWS_CERT_LENGHT); 
 
-  case CLI_URC_MODE:
-    memset(sdram_root_cert_auth, 0, AWS_CERT_LENGHT);
-    status = qspi_mngr_get_data((uint8_t *)sdram_root_cert_auth, FLASH_ADDR_ROOT_CERT, AWS_CERT_LENGHT); 
+            if (RV_SUCCESS == status)
+            {
+                if (RV_SUCCESS == cli_cert_validator((uint8_t*)sdram_client_cert))
+                {
+                    status = RV_SUCCESS;
+                }
+                else
+                {
+                    status = RV_FAILURE;
+                }
+            }   
+        break;
 
-    if (RV_SUCCESS == status)
-    {
-      if (RV_SUCCESS == cli_cert_validator((uint8_t*)sdram_root_cert_auth))
-      {
-        status = RV_SUCCESS;
-      }
-      else
-      {
-        status = RV_FAILURE;
-      }
-    } 
-    break;
+        case CLI_URC_MODE:
+            memset(sdram_root_cert_auth, 0, AWS_CERT_LENGHT);
+            status = qspi_mngr_get_data((uint8_t *)sdram_root_cert_auth, FLASH_ADDR_ROOT_CERT, AWS_CERT_LENGHT); 
 
-  case CLI_UPK_MODE:
-    memset(sdram_client_key, 0, AWS_CERT_LENGHT);
-    status = qspi_mngr_get_data((uint8_t *)sdram_client_key, FLASH_ADDR_PRIVATE_KEY, AWS_CERT_LENGHT); 
+            if (RV_SUCCESS == status)
+            {
+                if (RV_SUCCESS == cli_cert_validator((uint8_t*)sdram_root_cert_auth))
+                {
+                    status = RV_SUCCESS;
+                }
+                else
+                {
+                    status = RV_FAILURE;
+                }
+            } 
+            break;
 
-    if (RV_SUCCESS == status)
-    {
-      if (RV_SUCCESS == cli_cert_validator((uint8_t*)sdram_client_key))
-      {
-        status = RV_SUCCESS;
-      }
-      else
-      {
-        status = RV_FAILURE;
-      }
-    } 
-    break;
+        case CLI_UPK_MODE:
+            memset(sdram_client_key, 0, AWS_CERT_LENGHT);
+            status = qspi_mngr_get_data((uint8_t *)sdram_client_key, FLASH_ADDR_PRIVATE_KEY, AWS_CERT_LENGHT); 
 
-  default:
-    break;
-  }
+            if (RV_SUCCESS == status)
+            {
+                if (RV_SUCCESS == cli_cert_validator((uint8_t*)sdram_client_key))
+                {
+                    status = RV_SUCCESS;
+                }
+                else
+                {
+                    status = RV_FAILURE;
+                }
+            } 
+            break;
+
+        default:
+            break;
+    }
   
   return status;
 
@@ -1592,7 +1592,7 @@ static void aws_ota_init(void)
     /* Initialize semaphore for ack. */
     if( osi_sem_new( &ackSemaphore, 0x7FFFU, 0 ) != 0 )
     {
-    	DBG_ERR( AWS_OTA_MNGR, "Failed to initialize ack semaphore,errno=%s",strerror(errno));
+        DBG_ERR( AWS_OTA_MNGR, "Failed to initialize ack semaphore,errno=%s",strerror(errno));
         returnStatus = EXIT_FAILURE;
     }
     else
@@ -1626,8 +1626,8 @@ static OtaMqttStatus_t mqttUnsubscribe( const char * pTopicFilter,
     pSubscriptionList[ 0 ].pTopicFilter = pTopicFilter;
     pSubscriptionList[ 0 ].topicFilterLength = topicFilterLength;
 
-	if( mqtt_permission_take() == true )
-	{
+    if( mqtt_permission_take() == true )
+    {
         /* Send UNSUBSCRIBE packet. */
         mqttStatus = MQTT_Unsubscribe( pMqttContext,
                                        pSubscriptionList,
@@ -1721,7 +1721,7 @@ static void otaAppCallback( OtaJobEvent_t event,
     switch( event )
     {
         case OtaJobEventActivate:
-        	DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventActivate callback from OTA Agent." );
+            DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventActivate callback from OTA Agent." );
 
             /* Activate the new firmware image. */
             OTA_ActivateNewImage();
@@ -1736,7 +1736,7 @@ static void otaAppCallback( OtaJobEvent_t event,
             break;
 
         case OtaJobEventFail:
-        	DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventFail callback from OTA Agent.");
+            DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventFail callback from OTA Agent.");
 
             /* Nothing special to do. The OTA agent handles it. */
             break;
@@ -1749,7 +1749,7 @@ static void otaAppCallback( OtaJobEvent_t event,
              * image, this would be the place to kick off those tests before calling
              * OTA_SetImageState() with the final result of either accepted or rejected. */
 
-        	DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventStartTest callback from OTA Agent.");
+            DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventStartTest callback from OTA Agent.");
             err = OTA_SetImageState( OtaImageStateAccepted );
 
             if( err != OtaErrNone ) {
@@ -1758,7 +1758,7 @@ static void otaAppCallback( OtaJobEvent_t event,
             break;
 
         case OtaJobEventProcessed:
-        	DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventProcessed callback from OTA Agent." );
+            DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventProcessed callback from OTA Agent." );
 
             if( pData != NULL )
             {
@@ -1768,11 +1768,11 @@ static void otaAppCallback( OtaJobEvent_t event,
             break;
 
         case OtaJobEventSelfTestFailed:
-        	DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventSelfTestFailed callback from OTA Agent." );
+            DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventSelfTestFailed callback from OTA Agent." );
 
             /* Requires manual activation of previous image as self-test for
              * new image downloaded failed.*/
-        	DBG_LOG( AWS_OTA_MNGR, "Self-test failed, shutting down OTA Agent." );
+            DBG_LOG( AWS_OTA_MNGR, "Self-test failed, shutting down OTA Agent." );
 
             /* Shutdown OTA Agent, if it is required that the unsubscribe operations are not
              * performed while shutting down please set the second parameter to 0 instead of 1. */
@@ -1781,7 +1781,7 @@ static void otaAppCallback( OtaJobEvent_t event,
             break;
 
         default:
-        	DBG_WRN(AWS_OTA_MNGR, "Received invalid callback event from OTA Agent - %d", event);
+            DBG_WRN(AWS_OTA_MNGR, "Received invalid callback event from OTA Agent - %d", event);
     }
 }
 
@@ -1822,7 +1822,7 @@ static int start_ota(void)
         //                          ( const uint8_t * ) ( CLIENT_IDENTIFIER ),
         //                          otaAppCallback ) ) != OtaErrNone )
         {
-        	DBG_ERR( AWS_OTA_MNGR,"Failed to initialize OTA Agent, exiting = %u.",g_otaRet );
+            DBG_ERR( AWS_OTA_MNGR,"Failed to initialize OTA Agent, exiting = %u.",g_otaRet );
 
             returnStatus = EXIT_FAILURE;
         }
@@ -1832,14 +1832,14 @@ static int start_ota(void)
 
     if( returnStatus == EXIT_SUCCESS )
     {
-		ota_task_handle = osThreadNew(ota_task, NULL, &ota_task_attributes);
-		if (ota_task_handle == NULL)
-		{
-        	DBG_ERR( AWS_OTA_MNGR,"Failed to create OTA task: ,errno=%s",strerror( errno ) );
+        ota_task_handle = osThreadNew(ota_task, NULL, &ota_task_attributes);
+        if (ota_task_handle == NULL)
+        {
+            DBG_ERR( AWS_OTA_MNGR,"Failed to create OTA task: ,errno=%s",strerror( errno ) );
 
             returnStatus = EXIT_FAILURE;
-		}
+        }
     }
 
-	return EXIT_SUCCESS;
+    return EXIT_SUCCESS;
 }

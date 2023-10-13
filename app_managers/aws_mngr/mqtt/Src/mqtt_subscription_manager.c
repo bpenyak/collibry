@@ -146,7 +146,7 @@ SubscriptionManagerStatus_t SubscriptionManager_RegisterCallback( const char * p
     else if( availableIndex == MAX_SUBSCRIPTION_CALLBACK_RECORDS )
     {
         /* The registry is full. */
-    	DBG_ERR(MQTT_MNGR,"Unable to register callback: Registry list is full: TopicFilter=%.*s, MaxRegistrySize=%u",
+        DBG_ERR(MQTT_MNGR,"Unable to register callback: Registry list is full: TopicFilter=%.*s, MaxRegistrySize=%u",
                     topicFilterLength,
                     pTopicFilter,
                     MAX_SUBSCRIPTION_CALLBACK_RECORDS );
