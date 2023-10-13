@@ -483,9 +483,19 @@ RV_t device_id_validator(uint8_t *dev_id)
 
   if (TM_DEVICE_ID_LEN >= strlen(dev_id))
   {
-    status = RV_SUCCESS;
+    for (size_t i = 0; i < strlen(dev_id); i++)
+    {
+      if(0 != isxdigit(dev_id[i]))
+      {
+        status = RV_SUCCESS;
+      }
+      else
+      {
+        status = RV_FAILURE;
+        break;
+      }
+    }
   }
-  
   return status;
 }
 

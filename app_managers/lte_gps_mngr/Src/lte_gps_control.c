@@ -45,7 +45,7 @@ static uint8_t apn_address[TM_APN_ADDRESS_LEN] = {'\0'};
 static uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
 static uint8_t modem_imei[LTE_MODULE_IMEI_LEN] = {'\0'};
 
-uint32_t gps_freq = GPS_DEF_SEND_DATARECORD_DELAY_MS;
+uint32_t gps_freq = GPS_STOP_SEND_DATARECORD_DELAY_MS;
 
 extern bool g_flag_protect_switch_mode;
 
@@ -181,6 +181,7 @@ static bool isNumeric(const char* s)
     }
     return true;
 }
+
 
 static void modem_state_machine(void)
 {
@@ -1839,7 +1840,8 @@ static RV_t set_gps_data_to_datarecord(gps_parse_data_t data)
     {
         curr_time = RTC_ToEpoch(&datetime.time, &datetime.date);
 
-        if ((curr_time * 1000) >= time + gps_freq)
+        if (((curr_time * 1000) >= time + gps_freq)
+            && (gps_freq != GPS_STOP_SEND_DATARECORD_DELAY_MS))
         {
             time = curr_time * 1000;
             datarecord.record_type = DATA_REC_RD_TYPE_GPS;
@@ -1902,7 +1904,8 @@ static RV_t update_rtc_from_gps(gps_parse_data_t data)
 RV_t sim_code_validator(char *data)
 {
   RV_t status = RV_FAILURE;
-  if (isNumeric(data))
+  if (isNumeric(data)
+      && (LTE_MODULE_SIM_LENGHT == strlen(data)))
   {
     status = RV_SUCCESS;
   } 
@@ -1973,10 +1976,15 @@ RV_t init_sim_code(void)
 RV_t gps_freq_validator(uint32_t freq)
 {
   RV_t status = RV_FAILURE;
-  if ((freq >= GPS_MIN_SEND_DATARECORD_DELAY_MS) && (freq <= GPS_MAX_SEND_DATARECORD_DELAY_MS))
+  if (((freq >= GPS_MIN_SEND_DATARECORD_DELAY_MS) && (freq <= GPS_MAX_SEND_DATARECORD_DELAY_MS))
+    && (!(freq % GPS_MIN_SEND_DATARECORD_DELAY_MS)))
+  {
+    status = RV_SUCCESS;
+  }else if (GPS_STOP_SEND_DATARECORD_DELAY_MS == freq)
   {
     status = RV_SUCCESS;
   }
+  
   return status;
 }
 
@@ -1989,7 +1997,7 @@ RV_t init_gps_freq(void)
 
   if (RV_SUCCESS != gps_freq_validator(data))
   {
-    gps_freq = GPS_DEF_SEND_DATARECORD_DELAY_MS;
+    gps_freq = GPS_STOP_SEND_DATARECORD_DELAY_MS;
   }
   else
   {
@@ -2116,8 +2124,11 @@ RV_t apn_address_validator(uint8_t len, char *apn_data)
   {
     if (0 == isalnum(apn_data[i]))
     {
-      is_not_symbol = true;
-      break;
+      if('.' != apn_data[i])
+      {
+        is_not_symbol = true;
+        break;
+      }
     }
     
   }

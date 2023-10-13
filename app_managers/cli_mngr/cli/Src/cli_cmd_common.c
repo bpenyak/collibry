@@ -45,8 +45,24 @@ int cli_can_dataslot_filter(int argc, char **argv)
       {
         datasettings.can_id = (can_number_t)atoi(argv[2]);
         datasettings.msg_id = (uint32_t)strtol(argv[3], NULL, 16);
-        datasettings.start_bit = (uint8_t)atoi(argv[4]);
-        datasettings.stop_bit = (uint8_t)atoi(argv[5]);
+        if (CAN_CTRL_MAX_DATA_BIT >= atoi(argv[4]))
+        {
+          datasettings.start_bit = (uint8_t)atoi(argv[4]);
+        }
+        else
+        {
+          datasettings.start_bit = CAN_CTRL_MAX_DATA_BIT;
+        }
+        
+        if (CAN_CTRL_MAX_DATA_BIT >= atoi(argv[5]))
+        {
+          datasettings.stop_bit = (uint8_t)atoi(argv[5]);
+        }
+        else
+        {
+          datasettings.stop_bit = CAN_CTRL_MAX_DATA_BIT;
+        }
+        
         if(!strcmp(argv[6], "T"))
         {
           datasettings.collection_type = CAN_CTRL_COLLECT_BY_TIME;
@@ -102,6 +118,34 @@ int cli_can_dataslot_filter(int argc, char **argv)
     }
   } else if(!strcmp(argv[0], "GET"))
   {
+    if(1 == argc) 
+    { //should be 1 parameters in cmd to get all settings
+      uint16_t settings_cnt = 0;
+      cli_printf("Get all CAN slot settings\n");
+      for (uint16_t i = 0; i< CAN_CTRL_SLOT_LENGH; i++)
+      {
+        status = can_ctrl_get_settings_from_slot(i, &datasettings);
+        if( (RV_SUCCESS == status) 
+          && (CAN_CTRL_SLOT_INIT == datasettings.is_init))
+        {
+          settings_cnt ++;
+          cli_printf("CAN slot setting %d is setted: \n", i);
+          cli_printf("Slot number: %d \n", i);
+          cli_printf("CAN_ID: %d \n", datasettings.can_id);
+          cli_printf("Message ID: %X \n", datasettings.msg_id);
+          cli_printf("Start bit: %d \n", datasettings.start_bit);
+          cli_printf("Stop bit: %d \n", datasettings.stop_bit);
+          cli_printf("Collections type: %d \n", datasettings.collection_type);
+          cli_printf("Collections frequency: %d \n", datasettings.frequency_ms);
+          cli_printf("************************** \n");
+        }
+      }
+      if (0 == settings_cnt)
+      {
+        cli_printf("CAN settings is empty\n");
+      }
+      
+    }
     if(2 == argc) 
     { //should be 2 parameters in cmd
       int16_t slot_nm = atoi(argv[1]);
@@ -202,7 +246,7 @@ int cli_can_set_speed(int argc, char **argv)
 
 int cli_sim_pin_set(int argc, char **argv)
 {
-  uint8_t sim_code[LTE_MODULE_SIM_LENGHT] = {'\0'};
+  uint8_t sim_code[LTE_MODULE_SIM_LENGHT+1] = {'\0'};
   if(!strcmp(argv[0], "SET")) 
   {
     if(2 == argc) 
@@ -352,7 +396,7 @@ int cli_device_id_set(int argc, char **argv)
       // should be 2 parameters in cmd
       if (RV_SUCCESS != set_device_id(argv[1]))
       {
-        cli_printf("ID lenght is incorrect. Must contain not more 4 hex digits \n");
+        cli_printf("ID is incorrect. Must contain not more 4 hex digits \n");
       }
     }
     else
