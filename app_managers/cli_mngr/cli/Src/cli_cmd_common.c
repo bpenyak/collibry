@@ -464,13 +464,38 @@ int cli_configure_dig_output(int argc, char **argv)
       gpio_data.pin_type = GPIO_PIN_WORK_AS_OUTPUT;
       gpio_data.timeout = 0;
       gpio_data.input_start_time = 0;
-      gpio_data.io_pin = (gpio_io_t)atoi(argv[1]);
-      gpio_data.PinState = (GPIO_PinState)atoi(argv[2]);
+      if (isNumeric(argv[1]))
+      {
+        gpio_data.io_pin = (gpio_io_t)atoi(argv[1]);
+      }
+      else
+      {
+        cli_printf("Pin number is wrong \n");
+        return -1;
+      }
+      if (isNumeric(argv[2]))
+      {
+        gpio_data.PinState = (GPIO_PinState)atoi(argv[2]);      
+      }
+      else
+      {
+        cli_printf("Pin state is wrong \n");
+        return -1;
+      }
 
       if(!strcmp(argv[3], "T"))
       {
         gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
-        gpio_data.timeout = strtol(argv[4], NULL, 10);
+        if (isNumeric(argv[4]))
+        {
+          gpio_data.timeout = strtol(argv[4], NULL, 10);
+        }
+        else
+        {
+          cli_printf("Timeout is not a digit \n");
+          return -1;
+        }
+        
       }
       else if (!strcmp(argv[3], "P"))
       {
@@ -517,7 +542,15 @@ int cli_configure_dig_output(int argc, char **argv)
     if(2 == argc) 
     { //should be 2 parameters in cmd
       gpio_handler_data_t gpo_conf = {0};
-      gpo_conf.io_pin = (gpio_io_t)atoi(argv[1]);
+      if (isNumeric(argv[1]))
+      {
+        gpo_conf.io_pin = (gpio_io_t)atoi(argv[1]);
+      }
+      else
+      {
+        cli_printf("Pin number is wrong \n");
+        return -1;
+      }     
 
       if ((gpo_conf.io_pin >= GPIO_OUT_0) && (gpo_conf.io_pin <= GPIO_OUT_3))
       {
@@ -533,6 +566,23 @@ int cli_configure_dig_output(int argc, char **argv)
         return -1;
       }
     }
+    else if (1 == argc)
+    {
+      gpio_handler_data_t gpo_conf = {0};
+      cli_printf("Print all GPO settings\n");
+      
+      for (size_t i = GPIO_OUT_0; i <= GPIO_OUT_3; i++)
+      {
+        gpo_conf.io_pin = i;
+        gpio_mngr_get_gpio_settings(&gpo_conf);
+        cli_printf("GPO pin: %d\n", gpo_conf.io_pin);
+        cli_printf("GPO state: %d\n", gpo_conf.PinState);
+        cli_printf("GPO behaviour: %d\n", gpo_conf.gpio_bhwr);
+        cli_printf("GPO timeout: %d\n", gpo_conf.timeout);
+        cli_printf("******************\n");
+      }
+    }
+    
   }
   else 
   {
@@ -553,13 +603,29 @@ int cli_configure_dig_input(int argc, char **argv)
       gpio_data.pin_type = GPIO_PIN_WORK_AS_INPUT;
       gpio_data.timeout = 0;
       gpio_data.input_start_time = 0;
-      gpio_data.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
+      if (isNumeric(argv[1]))
+      {
+        gpio_data.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
+      }
+      else
+      {
+        cli_printf("Pin number is not a digit\n");
+        return -1;
+      }
       gpio_data.PinState = 0;
 
       if(!strcmp(argv[2], "T"))
       {
         gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
-        gpio_data.timeout = strtol(argv[3], NULL, 10);
+        if (isNumeric(argv[3]))
+        {
+          gpio_data.timeout = strtol(argv[3], NULL, 10);
+        }
+        else
+        {
+          cli_printf("Timeout in not a digit\n");
+          return -1;
+        }
       }
       else if (!strcmp(argv[2], "C"))
       {
@@ -610,7 +676,16 @@ int cli_configure_dig_input(int argc, char **argv)
     if(2 == argc) 
     { //should be 2 parameters in cmd
       gpio_handler_data_t gpo_conf = {0};
-      gpo_conf.io_pin  = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
+
+      if (isNumeric(argv[1]))
+      {
+        gpo_conf.io_pin  = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
+      }
+      else
+      {
+        cli_printf("Pin number is not a digit\n");
+        return -1;
+      }
       
       if ((gpo_conf.io_pin >= GPIO_IN_0) && (gpo_conf.io_pin <= GPIO_IN_3))
       {
@@ -728,6 +803,21 @@ int cli_configure_adc_input(int argc, char **argv)
         cli_printf("Pin ADC number %d is wrong \n", gpo_conf.io_pin - (GPIO_IN_3 + 1));
         return -1;
       }
+    }
+    else if(1 == argc) 
+    {
+       cli_printf("Print all ADC settings\n");
+       gpio_handler_data_t gpo_conf = {0};
+
+       for (size_t i = GPIO_ADC_0; i <= GPIO_ADC_3; i++)
+       {
+          gpo_conf.io_pin = i;
+          gpio_mngr_get_gpio_settings(&gpo_conf);
+          cli_printf("ADC pin: %d\n", gpo_conf.io_pin - (GPIO_IN_3 + 1));
+          cli_printf("ADC behaviour: %d\n", gpo_conf.gpio_bhwr);
+          cli_printf("ADC timeout: %d\n", gpo_conf.timeout);
+          cli_printf("*****************\n");
+       }
     }
   }
   else 
