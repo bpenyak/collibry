@@ -9,6 +9,7 @@
 #include "gpio_mngr.h"
 #include "cli_mngr.h"
 #include "aws_mqtt_mngr.h"
+#include "lte_gps_control.h"
 
 /******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                  */ 
@@ -37,7 +38,7 @@ int cli_can_dataslot_filter(int argc, char **argv)
 
   if(!strcmp(argv[0], "SET")) 
   {
-    if(7 <= argc) 
+    if((7 == argc) || (8 == argc))
     { //should be 8 parameters in cmd
       // get slot number
       int16_t slot_nm = atoi(argv[1]);
@@ -93,6 +94,11 @@ int cli_can_dataslot_filter(int argc, char **argv)
       {
         cli_printf("CAN slot setting %d is not setted: \n", slot_nm);
       }
+    }
+    else
+    {
+      cli_printf("CAN slot setting is not setted: \n");
+      cli_printf("Wrong number of arguments\n");
     }
   } else if(!strcmp(argv[0], "ERASE")) 
   {
@@ -287,11 +293,18 @@ int cli_gps_coll_freq(int argc, char **argv)
   {
     if(2 == argc) 
     { 
-      freq_gps = strtol(argv[1], NULL, 10);
-      if (RV_SUCCESS != set_gps_freq(freq_gps))
+      if (isNumeric(argv[1]))
+      {
+        freq_gps = strtol(argv[1], NULL, 10);
+        if (RV_SUCCESS != set_gps_freq(freq_gps))
+        {
+          cli_printf("GPS Frequency incorrect \n");
+        } 
+      }
+      else
       {
         cli_printf("GPS Frequency incorrect \n");
-      }      
+      }
     }
     else
     {
@@ -610,6 +623,21 @@ int cli_configure_dig_input(int argc, char **argv)
       {
         cli_printf("Pin number %d is wrong \n", gpo_conf.io_pin - (GPIO_OUT_3 + 1));
         return -1;
+      }
+    }
+    else if(1 == argc)
+    {
+      gpio_handler_data_t gpo_conf = {0};
+      /* get all config */
+      cli_printf("Get all GPI config\n");
+      for (size_t i = GPIO_IN_0; i <= GPIO_IN_3; i++)
+      {
+        gpo_conf.io_pin = i;
+        gpio_mngr_get_gpio_settings(&gpo_conf);
+        cli_printf("GPI pin: %d\n", gpo_conf.io_pin - (GPIO_OUT_3 + 1));
+        cli_printf("GPI behaviour: %d\n", gpo_conf.gpio_bhwr);
+        cli_printf("GPI timeout: %d\n", gpo_conf.timeout);
+        cli_printf("********************\n");
       }
     }
   }

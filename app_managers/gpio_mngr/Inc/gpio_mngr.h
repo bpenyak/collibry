@@ -39,6 +39,8 @@ extern "C" {
 #define GPIO_DATA_QUEUE_MSG_PRIOR       0
 #define GPIO_DATA_QUEUE_MSG_TIMEOUT     50
 #define GPIO_MNGR_MIN_ADC_TIMEOUT_MS    1000
+#define GPIO_MNGR_MAX_GPIO_TIMEOUT_MS   300000 // 5 min
+#define GPIO_MNGR_MIN_GPIO_TIMEOUT_MS   1000 // 1 sec
 
 
 #define GPIO_DATA_INIT(io, port, pin, adc_ch) {	  \
