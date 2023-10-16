@@ -365,6 +365,18 @@ RV_t gpio_hndlr_data_adc_validator(gpio_handler_data_t gpio_data)
       break;
     }
 
+    if ((gpio_data.timeout < GPIO_MNGR_MIN_ADC_TIMEOUT_MS) 
+        && (gpio_data.gpio_bhwr != GPIO_BHWR_DISABLED))
+    {
+      break;
+    }
+
+    if (gpio_data.timeout > GPIO_MNGR_MAX_ADC_TIMEOUT_MS)
+    {
+      break;
+    }
+    
+    
     status = RV_SUCCESS;  
   } while (0);
 

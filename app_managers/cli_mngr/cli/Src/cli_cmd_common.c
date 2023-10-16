@@ -735,13 +735,30 @@ int cli_configure_adc_input(int argc, char **argv)
       gpio_data.pin_type = GPIO_PIN_WORK_AS_ADC;
       gpio_data.timeout = 0;
       gpio_data.input_start_time = 0;
-      gpio_data.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+      if (isNumeric(argv[1]))
+      {
+        gpio_data.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+      }
+      else
+      {
+        cli_printf("Pin number data is not a digit\n");
+        return -1;
+      }
+
       gpio_data.PinState = 0;
 
       if(!strcmp(argv[2], "T"))
       {
         gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
-        gpio_data.timeout = strtol(argv[3], NULL, 10);
+        if (isNumeric(argv[3]))
+        {
+          gpio_data.timeout = strtol(argv[3], NULL, 10);
+        }
+        else
+        {
+          cli_printf("Timeout data is not a digit\n");
+          return -1;
+        }
       }
       else if (!strcmp(argv[2], "D"))
       {
@@ -789,7 +806,16 @@ int cli_configure_adc_input(int argc, char **argv)
     if(2 == argc) 
     { //should be 2 parameters in cmd
       gpio_handler_data_t gpo_conf = {0};
-      gpo_conf.io_pin  = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+
+      if (isNumeric(argv[1]))
+      {
+        gpo_conf.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+      }
+      else
+      {
+        cli_printf("Pin number data is not a digit\n");
+        return -1;
+      }
 
       if ((gpo_conf.io_pin >= GPIO_ADC_0) && (gpo_conf.io_pin <= GPIO_ADC_3))
       {
