@@ -438,7 +438,7 @@ static void input_pins_hndlr(void)
     case GPIO_BHWR_BY_TIME:
         // timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
         timestamp = RTC_GetEpochTime();        
-        if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) < timestamp)
+        if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) <= timestamp)
         {
           gpio_hndlr_data[i].input_start_time = timestamp;
           get_input_gpio_state(i, &pin_state);
@@ -446,7 +446,7 @@ static void input_pins_hndlr(void)
           set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
 
 #if GPIO_MNGR_LOG_ENABLE
-          DBG_WRN(GPIO_MODULE, "Get input pin %d state %d by time", i - (GPIO_OUT_3 + 1), pin_state);
+          DBG_VRB(GPIO_MODULE, "Get input pin %d state %d by time", i - (GPIO_OUT_3 + 1), pin_state);
 #endif
         }
       break;
@@ -460,7 +460,7 @@ static void input_pins_hndlr(void)
           set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
 
 #if GPIO_MNGR_LOG_ENABLE
-          DBG_WRN(GPIO_MODULE, "Get input pin %d state %d by change", i - (GPIO_OUT_3 + 1), pin_state);
+          DBG_VRB(GPIO_MODULE, "Get input pin %d state %d by change", i - (GPIO_OUT_3 + 1), pin_state);
 #endif
         }
         
@@ -514,7 +514,7 @@ static void output_pins_hndlr(void)
     {
       // timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
       timestamp = RTC_GetEpochTime();
-      if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) < timestamp)
+      if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) <= timestamp)
       {
         gpio_hndlr_data[i].input_start_time = timestamp;
 
@@ -618,7 +618,7 @@ static void adc_pins_hndlr(void)
     case GPIO_BHWR_BY_TIME:
         // timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
         timestamp = RTC_GetEpochTime();
-        if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) < timestamp)
+        if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) <= timestamp)
         {
           gpio_hndlr_data[i].input_start_time = timestamp;
           get_val_from_adc(i, &adc_v);
@@ -626,7 +626,7 @@ static void adc_pins_hndlr(void)
           set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
           
 #if GPIO_MNGR_LOG_ENABLE
-            DBG_VRB(GPIO_MODULE, "Get ADC pin %d state %.2f by time", i - (GPIO_IN_3 + 1), adc_v);
+            DBG_VRB(GPIO_MODULE, "Get ADC pin %d state %.2f by time, timestamp %d", i - (GPIO_IN_3 + 1), adc_v, timestamp);
 #endif
         }
       break;
