@@ -172,7 +172,7 @@ bool read_sms_from_queue(lte_gps_sms_item *sms_item);
 bool init_sms_buffer(void);
 static QueueHandle_t g_sms_queue;
 
-static bool isNumeric(const char* s)
+bool isNumeric(const char* s)
 {
     while(*s){
         if(*s < '0' || *s > '9')
@@ -1976,6 +1976,7 @@ RV_t init_sim_code(void)
 RV_t gps_freq_validator(uint32_t freq)
 {
   RV_t status = RV_FAILURE;
+  
   if (((freq >= GPS_MIN_SEND_DATARECORD_DELAY_MS) && (freq <= GPS_MAX_SEND_DATARECORD_DELAY_MS))
     && (!(freq % GPS_MIN_SEND_DATARECORD_DELAY_MS)))
   {

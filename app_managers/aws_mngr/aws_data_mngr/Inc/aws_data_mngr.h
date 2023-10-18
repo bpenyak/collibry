@@ -32,7 +32,7 @@ extern "C" {
 
 //#define AWS_DATA_MNGR_LOG_ENABLE 1
 #define AWS_DATA_MNGR_TASK_NAME         "aws_data_mngr_tsk"
-#define AWS_DATA_MNGR_TASK_STACK_SIZE   1024 * 12
+#define AWS_DATA_MNGR_TASK_STACK_SIZE   1024 * 20
 #define AWS_DATA_MNGR_TASK_PRIORITY     osPriorityNormal
 #define AWS_DATA_MNGR_TASK_DELAY_MS     5
 #define AWS_DATA_MNGR_QUEUE_LENGHT      5
@@ -45,6 +45,7 @@ extern "C" {
 #define AWS_DATA_SUBCOMMAND_SIZE        100
 #define AWS_DATA_COMMAND_GET            "GET"
 #define AWS_DATA_COMMAND_SET            "SET"
+#define AWS_DATA_RESP_BUFF_LEN          512
 
 #define AWS_DATA_MSG_ARG_DELIMITER      ','
 #define AWS_DATA_MSG_STR_TERMINATOR     ';'

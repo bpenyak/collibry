@@ -9,6 +9,7 @@
 #include "gpio_mngr.h"
 #include "cli_mngr.h"
 #include "aws_mqtt_mngr.h"
+#include "lte_gps_control.h"
 
 /******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                  */ 
@@ -37,46 +38,57 @@ int cli_can_dataslot_filter(int argc, char **argv)
 
   if(!strcmp(argv[0], "SET")) 
   {
-    if(7 <= argc) 
+    if((7 == argc) || (8 == argc))
     { //should be 8 parameters in cmd
       // get slot number
-      int16_t slot_nm = atoi(argv[1]);
-      if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
+    	int16_t slot_nm = atoi(argv[1]);
+      if (isNumeric(argv[1]))
       {
-        datasettings.can_id = (can_number_t)atoi(argv[2]);
-        datasettings.msg_id = (uint32_t)strtol(argv[3], NULL, 16);
-        if (CAN_CTRL_MAX_DATA_BIT >= atoi(argv[4]))
+
+        if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
         {
-          datasettings.start_bit = (uint8_t)atoi(argv[4]);
+          datasettings.can_id = (can_number_t)atoi(argv[2]);
+          datasettings.msg_id = (uint32_t)strtol(argv[3], NULL, 16);
+          if (CAN_CTRL_MAX_DATA_BIT >= atoi(argv[4]))
+          {
+            datasettings.start_bit = (uint8_t)atoi(argv[4]);
+          }
+          else
+          {
+            datasettings.start_bit = CAN_CTRL_MAX_DATA_BIT;
+          }
+          
+          if (CAN_CTRL_MAX_DATA_BIT >= atoi(argv[5]))
+          {
+            datasettings.stop_bit = (uint8_t)atoi(argv[5]);
+          }
+          else
+          {
+            datasettings.stop_bit = CAN_CTRL_MAX_DATA_BIT;
+          }
+          
+          if(!strcmp(argv[6], "T"))
+          {
+            datasettings.collection_type = CAN_CTRL_COLLECT_BY_TIME;
+            datasettings.frequency_ms = (uint16_t)atoi(argv[7]);
+          }
+          else if (!strcmp(argv[6], "C"))
+          {
+            datasettings.collection_type = CAN_CTRL_COLLECT_BY_CHANGE;
+          }
         }
         else
         {
-          datasettings.start_bit = CAN_CTRL_MAX_DATA_BIT;
-        }
-        
-        if (CAN_CTRL_MAX_DATA_BIT >= atoi(argv[5]))
-        {
-          datasettings.stop_bit = (uint8_t)atoi(argv[5]);
-        }
-        else
-        {
-          datasettings.stop_bit = CAN_CTRL_MAX_DATA_BIT;
-        }
-        
-        if(!strcmp(argv[6], "T"))
-        {
-          datasettings.collection_type = CAN_CTRL_COLLECT_BY_TIME;
-          datasettings.frequency_ms = (uint16_t)atoi(argv[7]);
-        }
-        else if (!strcmp(argv[6], "C"))
-        {
-          datasettings.collection_type = CAN_CTRL_COLLECT_BY_CHANGE;
+          cli_printf("CAN slot setting number incorrect \n");
         }
       }
       else
       {
-        cli_printf("CAN slot setting number incorrect \n");
+        cli_printf("CAN slot setting number not a digit \n");
+        return -1;
       }
+      
+
       status = can_ctrl_set_settings_to_slot_for_number(slot_nm, datasettings);
       if (RV_SUCCESS == status)
       {
@@ -93,6 +105,11 @@ int cli_can_dataslot_filter(int argc, char **argv)
       {
         cli_printf("CAN slot setting %d is not setted: \n", slot_nm);
       }
+    }
+    else
+    {
+      cli_printf("CAN slot setting is not setted: \n");
+      cli_printf("Wrong number of arguments\n");
     }
   } else if(!strcmp(argv[0], "ERASE")) 
   {
@@ -148,30 +165,39 @@ int cli_can_dataslot_filter(int argc, char **argv)
     }
     if(2 == argc) 
     { //should be 2 parameters in cmd
-      int16_t slot_nm = atoi(argv[1]);
-      if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
+      if (isNumeric(argv[1]))
       {
-        status = can_ctrl_get_settings_from_slot((uint16_t)slot_nm, &datasettings);
-        if(RV_SUCCESS == status)
+        int16_t slot_nm = atoi(argv[1]);
+        if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
         {
-          cli_printf("CAN slot setting %d is setted: \n", slot_nm);
-          cli_printf("Slot number: %d \n", slot_nm);
-          cli_printf("CAN_ID: %d \n", datasettings.can_id);
-          cli_printf("Message ID: %X \n", datasettings.msg_id);
-          cli_printf("Start bit: %d \n", datasettings.start_bit);
-          cli_printf("Stop bit: %d \n", datasettings.stop_bit);
-          cli_printf("Collections type: %d \n", datasettings.collection_type);
-          cli_printf("Collections frequency: %d \n", datasettings.frequency_ms);
+          status = can_ctrl_get_settings_from_slot((uint16_t)slot_nm, &datasettings);
+          if(RV_SUCCESS == status)
+          {
+            cli_printf("CAN slot setting %d is setted: \n", slot_nm);
+            cli_printf("Slot number: %d \n", slot_nm);
+            cli_printf("CAN_ID: %d \n", datasettings.can_id);
+            cli_printf("Message ID: %X \n", datasettings.msg_id);
+            cli_printf("Start bit: %d \n", datasettings.start_bit);
+            cli_printf("Stop bit: %d \n", datasettings.stop_bit);
+            cli_printf("Collections type: %d \n", datasettings.collection_type);
+            cli_printf("Collections frequency: %d \n", datasettings.frequency_ms);
+          }
+          else
+          {
+            cli_printf("CAN slot get setting error \n");
+          }
         }
         else
         {
-          cli_printf("CAN slot get setting error \n");
+          cli_printf("CAN slot setting number incorrect \n");
         }
       }
       else
       {
-        cli_printf("CAN slot setting number incorrect \n");
+        cli_printf("CAN Slot number is not a digit\n");
+        return -1;
       }
+      
     }
   }
   else if (!strcmp(argv[0], "ERASE_ALL"))
@@ -287,11 +313,18 @@ int cli_gps_coll_freq(int argc, char **argv)
   {
     if(2 == argc) 
     { 
-      freq_gps = strtol(argv[1], NULL, 10);
-      if (RV_SUCCESS != set_gps_freq(freq_gps))
+      if (isNumeric(argv[1]))
+      {
+        freq_gps = strtol(argv[1], NULL, 10);
+        if (RV_SUCCESS != set_gps_freq(freq_gps))
+        {
+          cli_printf("GPS Frequency incorrect \n");
+        } 
+      }
+      else
       {
         cli_printf("GPS Frequency incorrect \n");
-      }      
+      }
     }
     else
     {
@@ -451,13 +484,38 @@ int cli_configure_dig_output(int argc, char **argv)
       gpio_data.pin_type = GPIO_PIN_WORK_AS_OUTPUT;
       gpio_data.timeout = 0;
       gpio_data.input_start_time = 0;
-      gpio_data.io_pin = (gpio_io_t)atoi(argv[1]);
-      gpio_data.PinState = (GPIO_PinState)atoi(argv[2]);
+      if (isNumeric(argv[1]))
+      {
+        gpio_data.io_pin = (gpio_io_t)atoi(argv[1]);
+      }
+      else
+      {
+        cli_printf("Pin number is wrong \n");
+        return -1;
+      }
+      if (isNumeric(argv[2]))
+      {
+        gpio_data.PinState = (GPIO_PinState)atoi(argv[2]);      
+      }
+      else
+      {
+        cli_printf("Pin state is wrong \n");
+        return -1;
+      }
 
       if(!strcmp(argv[3], "T"))
       {
         gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
-        gpio_data.timeout = strtol(argv[4], NULL, 10);
+        if (isNumeric(argv[4]))
+        {
+          gpio_data.timeout = strtol(argv[4], NULL, 10);
+        }
+        else
+        {
+          cli_printf("Timeout is not a digit \n");
+          return -1;
+        }
+        
       }
       else if (!strcmp(argv[3], "P"))
       {
@@ -504,7 +562,15 @@ int cli_configure_dig_output(int argc, char **argv)
     if(2 == argc) 
     { //should be 2 parameters in cmd
       gpio_handler_data_t gpo_conf = {0};
-      gpo_conf.io_pin = (gpio_io_t)atoi(argv[1]);
+      if (isNumeric(argv[1]))
+      {
+        gpo_conf.io_pin = (gpio_io_t)atoi(argv[1]);
+      }
+      else
+      {
+        cli_printf("Pin number is wrong \n");
+        return -1;
+      }     
 
       if ((gpo_conf.io_pin >= GPIO_OUT_0) && (gpo_conf.io_pin <= GPIO_OUT_3))
       {
@@ -520,6 +586,23 @@ int cli_configure_dig_output(int argc, char **argv)
         return -1;
       }
     }
+    else if (1 == argc)
+    {
+      gpio_handler_data_t gpo_conf = {0};
+      cli_printf("Print all GPO settings\n");
+      
+      for (size_t i = GPIO_OUT_0; i <= GPIO_OUT_3; i++)
+      {
+        gpo_conf.io_pin = i;
+        gpio_mngr_get_gpio_settings(&gpo_conf);
+        cli_printf("GPO pin: %d\n", gpo_conf.io_pin);
+        cli_printf("GPO state: %d\n", gpo_conf.PinState);
+        cli_printf("GPO behaviour: %d\n", gpo_conf.gpio_bhwr);
+        cli_printf("GPO timeout: %d\n", gpo_conf.timeout);
+        cli_printf("******************\n");
+      }
+    }
+    
   }
   else 
   {
@@ -540,13 +623,29 @@ int cli_configure_dig_input(int argc, char **argv)
       gpio_data.pin_type = GPIO_PIN_WORK_AS_INPUT;
       gpio_data.timeout = 0;
       gpio_data.input_start_time = 0;
-      gpio_data.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
+      if (isNumeric(argv[1]))
+      {
+        gpio_data.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
+      }
+      else
+      {
+        cli_printf("Pin number is not a digit\n");
+        return -1;
+      }
       gpio_data.PinState = 0;
 
       if(!strcmp(argv[2], "T"))
       {
         gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
-        gpio_data.timeout = strtol(argv[3], NULL, 10);
+        if (isNumeric(argv[3]))
+        {
+          gpio_data.timeout = strtol(argv[3], NULL, 10);
+        }
+        else
+        {
+          cli_printf("Timeout in not a digit\n");
+          return -1;
+        }
       }
       else if (!strcmp(argv[2], "C"))
       {
@@ -597,7 +696,16 @@ int cli_configure_dig_input(int argc, char **argv)
     if(2 == argc) 
     { //should be 2 parameters in cmd
       gpio_handler_data_t gpo_conf = {0};
-      gpo_conf.io_pin  = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
+
+      if (isNumeric(argv[1]))
+      {
+        gpo_conf.io_pin  = (gpio_io_t)atoi(argv[1]) + (GPIO_OUT_3 + 1);
+      }
+      else
+      {
+        cli_printf("Pin number is not a digit\n");
+        return -1;
+      }
       
       if ((gpo_conf.io_pin >= GPIO_IN_0) && (gpo_conf.io_pin <= GPIO_IN_3))
       {
@@ -610,6 +718,21 @@ int cli_configure_dig_input(int argc, char **argv)
       {
         cli_printf("Pin number %d is wrong \n", gpo_conf.io_pin - (GPIO_OUT_3 + 1));
         return -1;
+      }
+    }
+    else if(1 == argc)
+    {
+      gpio_handler_data_t gpo_conf = {0};
+      /* get all config */
+      cli_printf("Get all GPI config\n");
+      for (size_t i = GPIO_IN_0; i <= GPIO_IN_3; i++)
+      {
+        gpo_conf.io_pin = i;
+        gpio_mngr_get_gpio_settings(&gpo_conf);
+        cli_printf("GPI pin: %d\n", gpo_conf.io_pin - (GPIO_OUT_3 + 1));
+        cli_printf("GPI behaviour: %d\n", gpo_conf.gpio_bhwr);
+        cli_printf("GPI timeout: %d\n", gpo_conf.timeout);
+        cli_printf("********************\n");
       }
     }
   }
@@ -632,13 +755,30 @@ int cli_configure_adc_input(int argc, char **argv)
       gpio_data.pin_type = GPIO_PIN_WORK_AS_ADC;
       gpio_data.timeout = 0;
       gpio_data.input_start_time = 0;
-      gpio_data.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+      if (isNumeric(argv[1]))
+      {
+        gpio_data.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+      }
+      else
+      {
+        cli_printf("Pin number data is not a digit\n");
+        return -1;
+      }
+
       gpio_data.PinState = 0;
 
       if(!strcmp(argv[2], "T"))
       {
         gpio_data.gpio_bhwr = GPIO_BHWR_BY_TIME;
-        gpio_data.timeout = strtol(argv[3], NULL, 10);
+        if (isNumeric(argv[3]))
+        {
+          gpio_data.timeout = strtol(argv[3], NULL, 10);
+        }
+        else
+        {
+          cli_printf("Timeout data is not a digit\n");
+          return -1;
+        }
       }
       else if (!strcmp(argv[2], "D"))
       {
@@ -686,7 +826,16 @@ int cli_configure_adc_input(int argc, char **argv)
     if(2 == argc) 
     { //should be 2 parameters in cmd
       gpio_handler_data_t gpo_conf = {0};
-      gpo_conf.io_pin  = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+
+      if (isNumeric(argv[1]))
+      {
+        gpo_conf.io_pin = (gpio_io_t)atoi(argv[1]) + (GPIO_IN_3 + 1);
+      }
+      else
+      {
+        cli_printf("Pin number data is not a digit\n");
+        return -1;
+      }
 
       if ((gpo_conf.io_pin >= GPIO_ADC_0) && (gpo_conf.io_pin <= GPIO_ADC_3))
       {
@@ -700,6 +849,21 @@ int cli_configure_adc_input(int argc, char **argv)
         cli_printf("Pin ADC number %d is wrong \n", gpo_conf.io_pin - (GPIO_IN_3 + 1));
         return -1;
       }
+    }
+    else if(1 == argc) 
+    {
+       cli_printf("Print all ADC settings\n");
+       gpio_handler_data_t gpo_conf = {0};
+
+       for (size_t i = GPIO_ADC_0; i <= GPIO_ADC_3; i++)
+       {
+          gpo_conf.io_pin = i;
+          gpio_mngr_get_gpio_settings(&gpo_conf);
+          cli_printf("ADC pin: %d\n", gpo_conf.io_pin - (GPIO_IN_3 + 1));
+          cli_printf("ADC behaviour: %d\n", gpo_conf.gpio_bhwr);
+          cli_printf("ADC timeout: %d\n", gpo_conf.timeout);
+          cli_printf("*****************\n");
+       }
     }
   }
   else 

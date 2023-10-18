@@ -183,5 +183,7 @@ bool get_sms_queue_handle(QueueHandle_t **sms_queue);
 bool send_sms_to_queue(lte_gps_sms_item *sms_item);
 bool is_valid_phone_number(const char* phone_number);
 
+bool isNumeric(const char* s);
+
 #endif /* __LTE_GPS_CONROL_H__ */
 

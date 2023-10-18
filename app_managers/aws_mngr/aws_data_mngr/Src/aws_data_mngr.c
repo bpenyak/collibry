@@ -600,7 +600,7 @@ static RV_t aws_response_data_to_cloud(uint8_t *responce_data)
 static RV_t aws_command_execution(aws_config_command_t *command_storage)
 {
   RV_t status = RV_FAILURE;
-  uint8_t data_buff[100] = {0};
+  uint8_t data_buff[AWS_DATA_RESP_BUFF_LEN] = {0};
   bool response_permission = false;
 
   // clear get command buffer
@@ -690,7 +690,7 @@ static RV_t aws_command_from_device_hndlr(aws_data_mngr_t *aws_dat)
 static RV_t aws_exec_command_execution(aws_config_command_t *command_storage)
 {
   RV_t status = RV_FAILURE;
-  uint8_t data_buff[100] = {0};
+  uint8_t data_buff[AWS_DATA_RESP_BUFF_LEN] = {0};
   bool response_permission = false;
 
   // clear get command buffer

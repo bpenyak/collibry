@@ -27,7 +27,14 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       {
         data_str[i++] = command_string->command_data[data_idx];
       }
-      cmd_storage->command_data.can_slot_setting.dr_id = atoi(data_str);
+      if (isNumeric(data_str))
+      {
+        cmd_storage->command_data.can_slot_setting.dr_id = atoi(data_str);
+      }
+      else
+      {
+        cmd_storage->command_data.can_slot_setting.dr_id = CAN_CTRL_SLOT_LENGH;
+      }
       status = RV_SUCCESS;
       break;
 
@@ -41,8 +48,15 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       }
       //find index of start data
       //set slot_id data
-      cmd_storage->command_data.can_slot_setting.dr_id = atoi(data_str);
-      data_idx++;
+      if (isNumeric(data_str))
+      {
+        cmd_storage->command_data.can_slot_setting.dr_id = atoi(data_str);
+        data_idx++;
+      }
+      else
+      {
+        cmd_storage->command_data.can_slot_setting.dr_id = CAN_CTRL_SLOT_LENGH;
+      }
       //set can_id data
       i = 0;
       memset(data_str, 0, sizeof(data_str));
@@ -59,8 +73,26 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       {
         data_str[i++] = command_string->command_data[data_idx];
       }
-      cmd_storage->command_data.can_slot_setting.msg_id = strtol(data_str, NULL, 16);
+
+      bool is_not_hex = false;
+      for (size_t i = 0; i < strlen(data_str); i++)
+      {
+        if(0 == isxdigit(data_str[i]))
+        {
+          cmd_storage->command_data.can_slot_setting.msg_id = CAN_1_ID_END + 1;
+          is_not_hex = true;
+          break;
+        }
+        
+      }
+
+      if (!is_not_hex)
+      {
+        cmd_storage->command_data.can_slot_setting.msg_id = strtol(data_str, NULL, 16);
+      }
+      
       data_idx++;
+
       //set start bit
       i = 0;
       memset(data_str, 0, sizeof(data_str));
@@ -77,7 +109,15 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       {
         data_str[i++] = command_string->command_data[data_idx];
       }
-      cmd_storage->command_data.can_slot_setting.stop_bit = atoi(data_str);
+      if (atoi(data_str) < 255)
+      {
+        cmd_storage->command_data.can_slot_setting.stop_bit = atoi(data_str);
+      }
+      else
+      {
+        cmd_storage->command_data.can_slot_setting.stop_bit = 255;
+      }
+
       data_idx++;
       //set collection type
       i = 0;
@@ -86,7 +126,17 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       {
         data_str[i++] = command_string->command_data[data_idx];
       }
-      cmd_storage->command_data.can_slot_setting.collection_type = (can_ctrl_collection_type_t)atoi(data_str);
+      if (isNumeric(data_str) 
+          && (atoi(data_str) < CAN_CTRL_COLLECT_TYPE_COUNT))
+      {
+        cmd_storage->command_data.can_slot_setting.collection_type = (can_ctrl_collection_type_t)atoi(data_str);
+      }
+      else
+      {
+        cmd_storage->command_data.can_slot_setting.collection_type = CAN_CTRL_COLLECT_TYPE_COUNT;
+      }
+      
+      
       data_idx++;
       //set frequency in ms
       i = 0;
@@ -95,7 +145,16 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       {
         data_str[i++] = command_string->command_data[data_idx];
       }
-      cmd_storage->command_data.can_slot_setting.frequency_ms = (atoi(data_str)) * 1000;
+      if (((atoi(data_str) > (CAN_CTRL_MIN_COLLECT_TIME_MS / 1000)) && (atoi(data_str) < (CAN_CTRL_MAX_COLLECT_TIME_MS / 1000)) ) 
+        || (atoi(data_str) == 0))
+      {
+        cmd_storage->command_data.can_slot_setting.frequency_ms = (atoi(data_str)) * 1000;
+      }
+      else
+      {
+        cmd_storage->command_data.can_slot_setting.frequency_ms = CAN_CTRL_MAX_COLLECT_TIME_MS + 1;
+      }
+      
       status = RV_SUCCESS;
       break;
 
@@ -156,8 +215,16 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
     case AWS_COMMAND_TYPE_GET:
       for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR); id_idx++){}
       id_idx--;
-      cmd_storage->command_data.can_setting.can_id = (can_number_t)atoi(&command_string->command_data[id_idx]);
-      status = RV_SUCCESS;
+      if (isNumeric(command_string->command_data[id_idx]))
+      {
+        cmd_storage->command_data.can_setting.can_id = (can_number_t)atoi(&command_string->command_data[id_idx]);
+        status = RV_SUCCESS;
+      }
+      else
+      {
+        cmd_storage->command_data.can_setting.can_id = CAN_MAX_VAL;
+        status = RV_SUCCESS;
+      }      
       break;
 
     case AWS_COMMAND_TYPE_SET:
@@ -606,21 +673,48 @@ RV_t cmd_get_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   RV_t status = RV_FAILURE;
   uint32_t gps_freq = 0;
 
-  status = can_get_speed(&cmd_storage->command_data.can_setting);
-
-  if (RV_SUCCESS == status)
+  if (cmd_storage->command_data.can_setting.can_id < CAN_MAX_VAL)
   {
-    sprintf(responce, CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
-                                                                cmd_storage->command_data.can_setting.can_speed,
-                                                                CMD_PARSER_DEVICE_RESP_OK);
-  }
-  else
-  {
-    sprintf(responce, CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
-                                                                cmd_storage->command_data.can_setting.can_speed,
-                                                                CMD_PARSER_DEVICE_RESP_ERR);
-  }
+    status = can_get_speed(&cmd_storage->command_data.can_setting);
 
+    if (RV_SUCCESS == status)
+    {
+      sprintf(responce, CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
+                                                                  cmd_storage->command_data.can_setting.can_speed,
+                                                                  CMD_PARSER_DEVICE_RESP_OK);
+    }
+    else
+    {
+      sprintf(responce, CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id, 
+                                                                  cmd_storage->command_data.can_setting.can_speed,
+                                                                  CMD_PARSER_DEVICE_RESP_ERR);
+    }
+  }
+  else if (CAN_MAX_VAL == cmd_storage->command_data.can_setting.can_id)
+  {
+    for (size_t i = CAN_1; i < CAN_MAX_VAL; i++)
+    {
+      cmd_storage->command_data.can_setting.can_id = i;
+
+      status = can_get_speed(&cmd_storage->command_data.can_setting);
+
+      uint16_t len = strlen(responce);
+
+      if (RV_SUCCESS == status)
+      {
+        snprintf(responce + len, AWS_DATA_RESP_BUFF_LEN - len, CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id,
+                                                                    cmd_storage->command_data.can_setting.can_speed,
+                                                                    CMD_PARSER_DEVICE_RESP_OK);
+      }
+      else
+      {
+        snprintf(responce + len, AWS_DATA_RESP_BUFF_LEN - len ,CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP,  (uint16_t)cmd_storage->command_data.can_setting.can_id,
+                                                                    cmd_storage->command_data.can_setting.can_speed,
+                                                                    CMD_PARSER_DEVICE_RESP_ERR);
+      }
+    }
+  }
+  
   return status;
 }
 
