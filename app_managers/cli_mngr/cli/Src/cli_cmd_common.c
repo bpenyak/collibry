@@ -41,43 +41,54 @@ int cli_can_dataslot_filter(int argc, char **argv)
     if((7 == argc) || (8 == argc))
     { //should be 8 parameters in cmd
       // get slot number
-      int16_t slot_nm = atoi(argv[1]);
-      if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
+    	int16_t slot_nm = atoi(argv[1]);
+      if (isNumeric(argv[1]))
       {
-        datasettings.can_id = (can_number_t)atoi(argv[2]);
-        datasettings.msg_id = (uint32_t)strtol(argv[3], NULL, 16);
-        if (CAN_CTRL_MAX_DATA_BIT >= atoi(argv[4]))
+
+        if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
         {
-          datasettings.start_bit = (uint8_t)atoi(argv[4]);
+          datasettings.can_id = (can_number_t)atoi(argv[2]);
+          datasettings.msg_id = (uint32_t)strtol(argv[3], NULL, 16);
+          if (CAN_CTRL_MAX_DATA_BIT >= atoi(argv[4]))
+          {
+            datasettings.start_bit = (uint8_t)atoi(argv[4]);
+          }
+          else
+          {
+            datasettings.start_bit = CAN_CTRL_MAX_DATA_BIT;
+          }
+          
+          if (CAN_CTRL_MAX_DATA_BIT >= atoi(argv[5]))
+          {
+            datasettings.stop_bit = (uint8_t)atoi(argv[5]);
+          }
+          else
+          {
+            datasettings.stop_bit = CAN_CTRL_MAX_DATA_BIT;
+          }
+          
+          if(!strcmp(argv[6], "T"))
+          {
+            datasettings.collection_type = CAN_CTRL_COLLECT_BY_TIME;
+            datasettings.frequency_ms = (uint16_t)atoi(argv[7]);
+          }
+          else if (!strcmp(argv[6], "C"))
+          {
+            datasettings.collection_type = CAN_CTRL_COLLECT_BY_CHANGE;
+          }
         }
         else
         {
-          datasettings.start_bit = CAN_CTRL_MAX_DATA_BIT;
-        }
-        
-        if (CAN_CTRL_MAX_DATA_BIT >= atoi(argv[5]))
-        {
-          datasettings.stop_bit = (uint8_t)atoi(argv[5]);
-        }
-        else
-        {
-          datasettings.stop_bit = CAN_CTRL_MAX_DATA_BIT;
-        }
-        
-        if(!strcmp(argv[6], "T"))
-        {
-          datasettings.collection_type = CAN_CTRL_COLLECT_BY_TIME;
-          datasettings.frequency_ms = (uint16_t)atoi(argv[7]);
-        }
-        else if (!strcmp(argv[6], "C"))
-        {
-          datasettings.collection_type = CAN_CTRL_COLLECT_BY_CHANGE;
+          cli_printf("CAN slot setting number incorrect \n");
         }
       }
       else
       {
-        cli_printf("CAN slot setting number incorrect \n");
+        cli_printf("CAN slot setting number not a digit \n");
+        return -1;
       }
+      
+
       status = can_ctrl_set_settings_to_slot_for_number(slot_nm, datasettings);
       if (RV_SUCCESS == status)
       {
@@ -154,30 +165,39 @@ int cli_can_dataslot_filter(int argc, char **argv)
     }
     if(2 == argc) 
     { //should be 2 parameters in cmd
-      int16_t slot_nm = atoi(argv[1]);
-      if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
+      if (isNumeric(argv[1]))
       {
-        status = can_ctrl_get_settings_from_slot((uint16_t)slot_nm, &datasettings);
-        if(RV_SUCCESS == status)
+        int16_t slot_nm = atoi(argv[1]);
+        if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
         {
-          cli_printf("CAN slot setting %d is setted: \n", slot_nm);
-          cli_printf("Slot number: %d \n", slot_nm);
-          cli_printf("CAN_ID: %d \n", datasettings.can_id);
-          cli_printf("Message ID: %X \n", datasettings.msg_id);
-          cli_printf("Start bit: %d \n", datasettings.start_bit);
-          cli_printf("Stop bit: %d \n", datasettings.stop_bit);
-          cli_printf("Collections type: %d \n", datasettings.collection_type);
-          cli_printf("Collections frequency: %d \n", datasettings.frequency_ms);
+          status = can_ctrl_get_settings_from_slot((uint16_t)slot_nm, &datasettings);
+          if(RV_SUCCESS == status)
+          {
+            cli_printf("CAN slot setting %d is setted: \n", slot_nm);
+            cli_printf("Slot number: %d \n", slot_nm);
+            cli_printf("CAN_ID: %d \n", datasettings.can_id);
+            cli_printf("Message ID: %X \n", datasettings.msg_id);
+            cli_printf("Start bit: %d \n", datasettings.start_bit);
+            cli_printf("Stop bit: %d \n", datasettings.stop_bit);
+            cli_printf("Collections type: %d \n", datasettings.collection_type);
+            cli_printf("Collections frequency: %d \n", datasettings.frequency_ms);
+          }
+          else
+          {
+            cli_printf("CAN slot get setting error \n");
+          }
         }
         else
         {
-          cli_printf("CAN slot get setting error \n");
+          cli_printf("CAN slot setting number incorrect \n");
         }
       }
       else
       {
-        cli_printf("CAN slot setting number incorrect \n");
+        cli_printf("CAN Slot number is not a digit\n");
+        return -1;
       }
+      
     }
   }
   else if (!strcmp(argv[0], "ERASE_ALL"))

@@ -112,7 +112,7 @@ typedef struct
   uint8_t   start_bit;
   uint8_t   stop_bit;
   can_ctrl_collection_type_t collection_type;
-  uint16_t  frequency_ms;
+  uint32_t  frequency_ms;
   can_slot_setting_init_t is_init;
 }can_slot_settings_t;
 
