@@ -798,7 +798,11 @@ RV_t can_set_speed(can_settings_t can_setting)
     break;
   }
   
-  flash_set_can_speed(&can_setting);
+  if(RV_SUCCESS == status)
+  {
+	  flash_set_can_speed(&can_setting);
+  }
+
 
   return status;
 }

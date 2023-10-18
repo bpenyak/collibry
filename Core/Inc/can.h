@@ -55,12 +55,12 @@ extern CAN_HandleTypeDef hcan2;
 #define OTWC_CAN_ID      CAN_1
 
 #define CAN_1_ID_START	  0x0
-#define CAN_1_ID_END	    0xFFF
+#define CAN_1_ID_END	    0x7FF
 // #define CAN_1_ID_START	  0x620
 // #define CAN_1_ID_END	    0x681
 
 #define CAN_2_ID_START	  0x0
-#define CAN_2_ID_END	    0xFFF
+#define CAN_2_ID_END	    0x7FF
 // #define CAN_2_ID_START	  0x228
 // #define CAN_2_ID_END	    0x428
 
