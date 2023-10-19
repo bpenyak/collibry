@@ -288,6 +288,9 @@ static void init_subcommand_data_storage(void)
 
   subcommand_data_storage[AWS_SET_OTWC_MSG].command_module = AWS_SET_OTWC_MSG;
   sdrammemcpy(subcommand_data_storage[AWS_SET_OTWC_MSG].subcommand_in_str, "OTWC", strlen("OTWC"));
+
+  subcommand_data_storage[AWS_ENABLE_RAPID_MODE].command_module = AWS_ENABLE_RAPID_MODE;
+  sdrammemcpy(subcommand_data_storage[AWS_ENABLE_RAPID_MODE].subcommand_in_str, "ZLP", strlen("ZLP"));
 }
 
 static RV_t aws_data_get_from_queue(void *msg_ptr)
@@ -488,6 +491,12 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
     	cmd_storage->data_get_cb = cmd_get_dbg_log_cb;
     break; 
 
+  case AWS_ENABLE_RAPID_MODE:
+      status = cmd_parse_enable_rm(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_rm_msg_cb;
+        cmd_storage->data_get_cb = cmd_get_rm_msg_cb;
+    break;
+
   case AWS_SET_OTWC_MSG:
       status = cmd_parse_set_otwc_msg(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_otwc_msg_cb;
@@ -667,11 +676,11 @@ static RV_t aws_command_to_device_hndlr(aws_data_mngr_t *aws_dat)
     aws_command_execution(command_data_storage);
     if (RV_SUCCESS == status)
     {
-      //TODO: send ok to claud
+      //TODO: send ok to cloud
     }
     else
     {
-      //TODO: send error to claud
+      //TODO: send error to cloud
     }    
   }
   
@@ -704,28 +713,10 @@ static RV_t aws_exec_command_execution(aws_config_command_t *command_storage)
   {
     if (true == command_storage[i].is_init)
     {
-      if (AWS_COMMAND_TYPE_SET == command_storage[i].command_type)
-      {
         response_permission = true; // if we have SET command - set responce permission
         command_storage[i].data_set_cb( &command_storage[i], data_buff);
         strcat(aws_get_command_data_buf, data_buff);
         memset(data_buff, 0, sizeof(data_buff));  // cleare temp buffer
-      }
-    }
-  }
-
-  /* handling GET command after set command */
-  for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
-  {
-    if (true == command_storage[i].is_init)
-    {
-      if (AWS_COMMAND_TYPE_GET == command_storage[i].command_type)
-      {
-        response_permission = true; // if we have GET command - set responce permission
-        command_storage[i].data_get_cb( &command_storage[i], data_buff);
-        strcat(aws_get_command_data_buf, data_buff);
-        memset(data_buff, 0, sizeof(data_buff));  // cleare temp buffer
-      }
     }
   }
 
@@ -737,7 +728,6 @@ static RV_t aws_exec_command_execution(aws_config_command_t *command_storage)
     aws_get_command_data_buf[address] =  end_string[i];
     address ++;
   }
-  
   
   if (true == response_permission)
   {

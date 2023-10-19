@@ -576,7 +576,6 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
       // set rapid mode data
       cmd_storage->command_data.rm_data.rapid_mode_freq = atoi(freq_str);
       cmd_storage->command_data.rm_data.rapid_mode_timeout = atoi(timeout_str);
-      cmd_storage->command_data.rm_data.rapid_mode_state = true;
 
       status = RV_SUCCESS;
       break;

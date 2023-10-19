@@ -81,10 +81,9 @@ typedef struct
 
 typedef struct
 {
-  bool rapid_mode_state;
   uint32_t rapid_mode_freq;
   uint32_t rapid_mode_timeout;
-}drs_rapid_mode_t;
+} drs_rapid_mode_t;
 
 typedef enum
 {
@@ -92,13 +91,20 @@ typedef enum
   DRS_TELEMETRY_COLLECTION_BY_TIME,
 
   DRS_TELEMETRY_COLLECTION_COUNT
-}drs_telemetry_collection_t;
+} drs_telemetry_collection_t;
 
 typedef struct
 {
   drs_telemetry_collection_t telemetry_collect_type;
   uint32_t telemetry_conf_data;
-}drs_telemetry_conf_t;
+} drs_telemetry_conf_t;
+
+typedef struct
+{
+  uint8_t state;
+  uint32_t curr_time;
+  uint8_t start_tim;
+} rapid_mode_ctx_t;
 
 typedef struct
 {
@@ -106,6 +112,7 @@ typedef struct
 
     // Status fields
     drs_data_dump_state_t dump_state;
+    rapid_mode_ctx_t      rm_state;
 
     // dump string fields
     uint8_t               *dump_buf;
@@ -124,6 +131,7 @@ drs_data_dump_state_t drs_get_data_dump_state(void);
 void drs_set_data_dump_state(drs_data_dump_state_t state);
 RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag);
 void drs_get_data_dump_str_buffer(uint8_t **dump_buf, uint32_t *dump_str_len);
+void drs_rapid_mode_enable(uint8_t enable);
 
 void get_device_name(uint8_t *dev_name);
 uint8_t* get_device_name_ptr(void);
@@ -136,7 +144,8 @@ RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data);
 RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data);
 RV_t flash_set_drs_collection_data(drs_telemetry_conf_t *collect_data);
 RV_t flash_get_drs_collection_data(drs_telemetry_conf_t *collect_data);
-RV_t init_drs_collection_data(void);
+RV_t flash_set_drs_rapid_mode_cfg(drs_rapid_mode_t *rm_data);
+RV_t init_drs_nvm_cfg(void);
 RV_t get_drs_collection_data(drs_telemetry_conf_t *collect_data);
 
 #ifdef __cplusplus

@@ -2,8 +2,7 @@
 #include "sd_card_mngr.h"
 #include <string.h>
 
-
-//#include "stm32f7xx_hal_iwdg.h"
+#define SYS_EVT_TASK_DELAY  1000
 
 #define SYS_EVT_MODULE      "SYSE"
 
@@ -132,7 +131,7 @@ static void sys_evt_task(void *arg)
       }
 
     }
-    osDelay(SD_CARD_TASK_DELAY);
+    osDelay(SYS_EVT_TASK_DELAY);
   }
 }
 

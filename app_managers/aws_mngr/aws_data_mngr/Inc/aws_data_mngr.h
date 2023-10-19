@@ -123,6 +123,7 @@ typedef enum
   AWS_SET_CAN_MSG,
   AWS_SET_DBG_LOG,
   AWS_SET_OTWC_MSG,
+  AWS_ENABLE_RAPID_MODE,
   AWS_CONFIG_MAX_SIZE,
 }aws_config_command_module_t;
 
@@ -150,6 +151,7 @@ typedef struct aws_config_command
         can_settings_t        can_setting;
         can_slot_settings_t   can_slot_setting;
         drs_rapid_mode_t      rm_data;
+        uint8_t               rm_state;
         gpio_data_t           gpio;
         drs_telemetry_conf_t  telemetry_conf;
         can_data_t            can_exec_data;
