@@ -627,15 +627,26 @@ RV_t init_device_id(void)
   return status;
 }
 
+RV_t drs_rapid_mode_checker(drs_rapid_mode_t rm_data)
+{
+  RV_t status = RV_FAILURE;
+
+  if (((rm_data.rapid_mode_freq % DRS_MIN_RM_FREQ_S) == 0) &&
+    (rm_data.rapid_mode_freq >= DRS_MIN_RM_FREQ_S) &&
+    (rm_data.rapid_mode_freq <= DRS_MAX_RM_FREQ_S) &&
+    (rm_data.rapid_mode_timeout >= DRS_MIN_RM_TIMEOUT_S) &&
+    (rm_data.rapid_mode_timeout <= DRS_MAX_RM_TIMEOUT_S))
+  {
+    status = RV_SUCCESS;
+  }
+  return status;
+}
+
 RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data)
 {
   RV_t status = RV_FAILURE;
  
-  if (((rm_data.rapid_mode_freq % 10) == 0) &&
-      (rm_data.rapid_mode_freq >= 10) &&
-      (rm_data.rapid_mode_freq <= 100) &&
-      (rm_data.rapid_mode_timeout >= 60) &&
-      (rm_data.rapid_mode_timeout <= 600))
+  if (RV_SUCCESS == drs_rapid_mode_checker(rm_data))
   {
     rapid_mode_data.rapid_mode_freq = rm_data.rapid_mode_freq; 
     rapid_mode_data.rapid_mode_timeout = rm_data.rapid_mode_timeout; 
