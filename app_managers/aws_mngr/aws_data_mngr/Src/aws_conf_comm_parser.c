@@ -679,7 +679,7 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
 
 RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
-  //SET.RM=1000,10000;
+  //SET.RM=15,30;
   //GET.RM;
   RV_t status = RV_FAILURE;
   uint8_t id_idx = 0;
@@ -712,9 +712,25 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
         id_idx ++;
       }
       // set rapid mode data
-      cmd_storage->command_data.rm_data.rapid_mode_freq = atoi(freq_str);
-      cmd_storage->command_data.rm_data.rapid_mode_timeout = atoi(timeout_str);
 
+      if (isNumeric(freq_str))
+      {
+        cmd_storage->command_data.rm_data.rapid_mode_freq = atoi(freq_str);
+      }
+      else
+      {
+        cmd_storage->command_data.rm_data.rapid_mode_freq = DRS_MAX_RM_FREQ_S + 1;
+      }
+      
+      if (isNumeric(timeout_str))
+      {
+        cmd_storage->command_data.rm_data.rapid_mode_timeout = atoi(timeout_str);
+      }
+      else
+      {
+        cmd_storage->command_data.rm_data.rapid_mode_timeout = DRS_MAX_RM_TIMEOUT_S + 1;
+      }
+      
       status = RV_SUCCESS;
       break;
 

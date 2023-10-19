@@ -37,6 +37,11 @@ extern "C" {
 #define DRS_MIN_TELEMETRY_CONF_TIME     100
 #define DRS_MAX_TELEMETRY_CONF_TIME     100000
 
+#define DRS_MIN_RM_FREQ_S            10
+#define DRS_MAX_RM_FREQ_S            100
+#define DRS_MIN_RM_TIMEOUT_S         60
+#define DRS_MAX_RM_TIMEOUT_S         600
+
 typedef enum
 {
     DRS_DATA_DUMP_IDLE = 0,
@@ -140,6 +145,7 @@ RV_t set_device_id(uint8_t  *data);
 void get_device_id(uint16_t  *dev_id);
 RV_t init_device_id(void);
 RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data);
+RV_t drs_rapid_mode_checker(drs_rapid_mode_t rm_data);
 RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data);
 RV_t flash_set_drs_collection_data(drs_telemetry_conf_t *collect_data);
 RV_t flash_get_drs_collection_data(drs_telemetry_conf_t *collect_data);

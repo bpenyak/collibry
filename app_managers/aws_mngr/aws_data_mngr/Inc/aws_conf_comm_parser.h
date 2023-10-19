@@ -30,7 +30,7 @@ extern "C" {
 #define CMD_PARSER_DEVICE_GET_ID_RESP           "CFG.DID=%X;%s"
 #define CMD_PARSER_DEVICE_GET_GPS_FREQ_RESP     "CFG.GPS=%d;%s"
 #define CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP    "CFG.CAN%d=%d;%s"
-#define CMD_PARSER_DEVICE_GET_RAPID_MODE_RESP   "CFG.RM=%d,%d;%s"
+#define CMD_PARSER_DEVICE_GET_RAPID_MODE_RESP   "CFG.RM.CONFIG=%d,%d;%s"
 
 
 RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);

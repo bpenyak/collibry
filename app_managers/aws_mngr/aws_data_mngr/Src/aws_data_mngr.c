@@ -275,7 +275,7 @@ static void init_subcommand_data_storage(void)
   sdrammemcpy(subcommand_data_storage[AWS_CONFIG_TELEMETRY].subcommand_in_str, "TM", strlen("TM"));
 
   subcommand_data_storage[AWS_CONFIG_RAPID_MODE].command_module = AWS_CONFIG_RAPID_MODE;
-  sdrammemcpy(subcommand_data_storage[AWS_CONFIG_RAPID_MODE].subcommand_in_str, "RM", strlen("RM"));
+  sdrammemcpy(subcommand_data_storage[AWS_CONFIG_RAPID_MODE].subcommand_in_str, "RM.CONFIG", strlen("RM.CONFIG"));
 
   subcommand_data_storage[AWS_SET_SMS_MSG].command_module = AWS_SET_SMS_MSG;
   sdrammemcpy(subcommand_data_storage[AWS_SET_SMS_MSG].subcommand_in_str, "SMS", strlen("SMS"));
@@ -290,7 +290,7 @@ static void init_subcommand_data_storage(void)
   sdrammemcpy(subcommand_data_storage[AWS_SET_OTWC_MSG].subcommand_in_str, "OTWC", strlen("OTWC"));
 
   subcommand_data_storage[AWS_ENABLE_RAPID_MODE].command_module = AWS_ENABLE_RAPID_MODE;
-  sdrammemcpy(subcommand_data_storage[AWS_ENABLE_RAPID_MODE].subcommand_in_str, "ZLP", strlen("ZLP"));
+  sdrammemcpy(subcommand_data_storage[AWS_ENABLE_RAPID_MODE].subcommand_in_str, "RM.STATE", strlen("RM.STATE"));
 }
 
 static RV_t aws_data_get_from_queue(void *msg_ptr)
@@ -512,6 +512,22 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
   return status;
 }
 
+RV_t check_command_integrity(uint8_t *command_string, uint8_t *subcommand_string)
+{
+  RV_t status = RV_FAILURE;
+  uint16_t addres_substr = 0;
+
+  addres_substr = strstr(command_string, subcommand_string);
+  addres_substr += strlen(subcommand_string);
+  addres_substr++;
+
+  if (command_string[addres_substr] != '.')
+  {
+    status = RV_SUCCESS;
+  }
+  return status;
+}
+
 static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws_config_command_t *command_storage)
 {
   RV_t status = RV_FAILURE;
@@ -542,13 +558,16 @@ static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws
     {
       if (NULL != strstr(command_string[i].command_data, subcommand_data_storage[j].subcommand_in_str))
       {
-        command_storage[i].command_module = subcommand_data_storage[j].command_module;
-        status = parsing_command_arg(&command_string[i],&command_storage[i]);
-        if (RV_SUCCESS == status)
-        {
-          command_storage[i].is_init = true;
-        }
-        break;
+        // if (check_command_integrity(command_string[i].command_data, subcommand_data_storage[j].subcommand_in_str))
+        // {
+          command_storage[i].command_module = subcommand_data_storage[j].command_module;
+          status = parsing_command_arg(&command_string[i],&command_storage[i]);
+          if (RV_SUCCESS == status)
+          {
+            command_storage[i].is_init = true;
+          }
+          break;
+        // }
       }
     } 
   }
