@@ -23,7 +23,7 @@ extern "C" {
 #define CMD_PARSER_DEVICE_RESP_ERR              "ERROR;\n"
 
 #define CMD_PARSER_DEVICE_GET_COLLECT_CONF_RESP "CFG.TM=%d,%d;%s"
-#define CMD_PARSER_DEVICE_GET_ADC_RESP          "CFG.ADC%d=%d,%d,%d;%s"
+#define CMD_PARSER_DEVICE_GET_ADC_RESP          "CFG.ADC%d=%d,%d;%s"
 #define CMD_PARSER_DEVICE_GET_GPO_RESP          "CFG.GPO%d=%d,%d,%d;%s"
 #define CMD_PARSER_DEVICE_GET_GPI_RESP          "CFG.GPI%d=%d,%d;%s"
 #define CMD_PARSER_DEVICE_GET_CAN_SLOT_RESP     "CFG.DR%d=%d,%X,%d,%d,%d,%d;%s"
