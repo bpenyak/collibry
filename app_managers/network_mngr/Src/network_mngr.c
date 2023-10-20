@@ -1,16 +1,16 @@
 /*******************************************************************************
  * Includes
  ******************************************************************************/
-#include <aws_mqtt_mngr.h>
-
-#include "stdio.h"
-#include "stdlib.h"
-#include "stdbool.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include <string.h>
+#include "aws_mqtt_mngr.h"
+#include "network_mngr.h"
 #include "FreeRTOS.h"
 #include "queue.h"
 #include "task.h"
 #include "print_logs.h"
-#include "string.h"
 #include "cmsis_os2.h"
 #include "semphr.h"
 #include "http_client.h"
@@ -22,9 +22,7 @@
 #include "drs.h"
 #include "aws_mqtt_mngr.h"
 #include "lwip.h"
-//#include "ssl_client.h"
-
-#include "network_mngr.h"
+#include "remote_logs.h"
 
 #define REQUEST_POST_DELAY                  100
 #define REGULAR_MODE_TASK_DELAY             100
@@ -38,7 +36,7 @@
 #define TELEMETRY_RETRY_COUNT_MAX			5
 
 #if ENABLE_REMOTE_LOGS
-#define TELEMETRY_DUMP_TIMEOUT_TICKS        (30 * configTICK_RATE_HZ)
+#define DEBUG_LOGS_DUMP_TIMEOUT_TICKS       (30 * configTICK_RATE_HZ)
 #endif
 
 static ip_addr_t g_ping_addr;
@@ -63,7 +61,6 @@ const osThreadAttr_t network_task_attributes = {
   .priority = NETWORK_TASK_PRIORITY,
 };
 
-static void network_manager(void);
 static bool check_ping_ip(ip_addr_t *ip_addr);
 
 bool get_ping_state(void)
@@ -194,6 +191,8 @@ static void network_task(void *param)
 
 #if ENABLE_REMOTE_LOGS
     uint32_t remote_logs_dump_last_ticks = 0;
+    char *remote_logs_dump_str;
+    int remote_logs_dump_str_len = 0;
 #endif
 
 #endif // NETWORK_TEST_MODE
@@ -322,13 +321,22 @@ static void network_task(void *param)
                 }
 
 #if ENABLE_REMOTE_LOGS
-                if (ticks < telemetry_dump_last_ticks)
+                if (ticks < remote_logs_dump_last_ticks)
                 {
-                    telemetry_dump_last_ticks = 0;
+                    remote_logs_dump_last_ticks = 0;
                 }
-                if ((telemetry_dump_last_ticks + TELEMETRY_DUMP_TIMEOUT_TICKS) >= ticks)
+                if (ticks >= (remote_logs_dump_last_ticks + DEBUG_LOGS_DUMP_TIMEOUT_TICKS))
                 {
-                    
+                    remote_logs_dump_last_ticks = ticks;
+
+                    remote_logs_prepare_data(&remote_logs_dump_str, &remote_logs_dump_str_len);
+                    if (remote_logs_dump_str_len > 0)
+                    {
+                        if (false == mqtt_send_data(aws_get_mqtt_debug_logs_topic_ptr(), strlen(aws_get_mqtt_debug_logs_topic_ptr()), remote_logs_dump_str, remote_logs_dump_str_len))
+                        {
+                            DBG_ERR(NETWORK_MODULE, "Debug logs sending failure");
+                        }
+                    }
                 }
 #endif
 

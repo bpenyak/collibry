@@ -4,6 +4,7 @@
 #include "aws_exec_comm_parser.h"
 #include "mem_helper.h"
 #include "lte_gps_control.h"
+#include "remote_logs.h"
 
 RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
@@ -284,7 +285,7 @@ RV_t cmd_set_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   if ((cmd_storage->command_data.dbg_log_status >= 0) 
       && (cmd_storage->command_data.dbg_log_status <= 1) )
   {
-    aws_data_mngr_dbg_lod_stat_set(cmd_storage->command_data.dbg_log_status);
+    remote_logs_enable(cmd_storage->command_data.dbg_log_status);
     status = RV_SUCCESS;
   }
 

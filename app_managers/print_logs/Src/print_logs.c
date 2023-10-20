@@ -44,7 +44,7 @@ int _write(int fd, char* ptr, int len) {
   {
 #if ENABLE_REMOTE_LOGS
     // We don't care about remote logs feature stability, so don't handle an error if it occurs
-    remote_logs_write_data();
+    remote_logs_write_data(ptr, len);
 #endif
 #if USE_PRINT_SERVER
     if(!print_server_write_data(ptr, len))

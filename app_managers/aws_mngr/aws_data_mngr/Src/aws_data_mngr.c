@@ -21,6 +21,7 @@ static uint8_t mqtt_comm_set_data_sub_topic[MQTT_TOPIC_MAX_LEN] = {0};
 static uint8_t mqtt_comm_get_data_pub_topic[MQTT_TOPIC_MAX_LEN] = {0};
 static uint8_t mqtt_comm_example_pub_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
 static uint8_t mqtt_telemetry_data_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
+static uint8_t mqtt_debug_logs_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
 
 /* Definitions for AwsDataTaskHandle */
 const osThreadAttr_t AwsDataTask_attributes = {
@@ -128,12 +129,23 @@ static void init_comm_telemetry_data_topic_ptr(void)
   }
 }
 
+uint8_t* aws_get_mqtt_debug_logs_topic_ptr(void)
+{
+  return mqtt_debug_logs_topic_ptr;
+}
+
+static void init_comm_debug_logs_topic_ptr(void)
+{
+  snprintf(mqtt_debug_logs_topic_ptr, MQTT_TOPIC_MAX_LEN, "%s%s", get_device_name_ptr(), MQTT_DEBUG_LOGS_TOPIC);
+}
+
 void topic_data_init(void)
 {
   init_comm_set_data_sub_topic_name();
   init_comm_get_data_pub_topic_name();
   init_comm_get_example_pub_topic_ptr();
   init_comm_telemetry_data_topic_ptr();
+  init_comm_debug_logs_topic_ptr();
 }
 
 void aws_data_mngr_dbg_lod_stat_set(uint8_t status)
