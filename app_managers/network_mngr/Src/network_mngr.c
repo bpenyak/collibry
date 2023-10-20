@@ -29,13 +29,17 @@
 #define REQUEST_POST_DELAY                  100
 #define REGULAR_MODE_TASK_DELAY             100
 
-#define SIZE_IP_ADDR			                  16
+#define SIZE_IP_ADDR			            16
 
 #define SERVER_IP_LINK  TM_WEBSERVER_IP_LINK
 #define SERVER_IP       TM_WEBSERVER_IP
 #define SERVER_PORT     TM_WEBSERVER_PORT
 
 #define TELEMETRY_RETRY_COUNT_MAX			5
+
+#if ENABLE_REMOTE_LOGS
+#define TELEMETRY_DUMP_TIMEOUT_TICKS        (30 * configTICK_RATE_HZ)
+#endif
 
 static ip_addr_t g_ping_addr;
 static bool g_ping_state = false;
@@ -178,6 +182,7 @@ void ping_internet(const char *site)
 static void network_task(void *param)
 {
     char ip_addr[SIZE_IP_ADDR] = {'\0'};
+    uint32_t ticks = 0;
 #if (0 == NETWORK_TEST_MODE)
     drs_data_dump_state_t drs_dump_state; 
     uint8_t *data_dump_buf;
@@ -186,12 +191,19 @@ static void network_task(void *param)
 
     bool telemetry_failed = false;
     uint8_t telemetry_retry_count = 0;
+
+#if ENABLE_REMOTE_LOGS
+    uint32_t remote_logs_dump_last_ticks = 0;
+#endif
+
 #endif // NETWORK_TEST_MODE
 
     DBG_LOG(NETWORK_MODULE, "Network task started!");
 
     for(;;)
     {
+        ticks = xTaskGetTickCount();
+
         if (true == g_server_found)
         {
             // do network stuff only in case if we discovered webserver IP via DNS
@@ -205,11 +217,11 @@ static void network_task(void *param)
             if (network_work_permission_take())
             {
                 
-                if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
-                {
-                  epoch_time = RTC_GetEpochTime();
-                  ping_internet(PPP_PING_ENDPOINT);
-                }
+                // if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
+                // {
+                //   epoch_time = RTC_GetEpochTime();
+                //   ping_internet(PPP_PING_ENDPOINT);
+                // }
                   
                 if (get_ip_addr(ip_addr))
                 {
@@ -258,6 +270,7 @@ static void network_task(void *param)
 #endif
             if (network_work_permission_take())
             {
+                // TODO: find a solution later
                 // if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
                 // {
                 //   epoch_time = RTC_GetEpochTime();
@@ -307,6 +320,17 @@ static void network_task(void *param)
                         DBG_ERR(NETWORK_MODULE, "Can not get webserver IP address");
                     }
                 }
+
+#if ENABLE_REMOTE_LOGS
+                if (ticks < telemetry_dump_last_ticks)
+                {
+                    telemetry_dump_last_ticks = 0;
+                }
+                if ((telemetry_dump_last_ticks + TELEMETRY_DUMP_TIMEOUT_TICKS) >= ticks)
+                {
+                    
+                }
+#endif
 
                 mqtt_loop();
 
