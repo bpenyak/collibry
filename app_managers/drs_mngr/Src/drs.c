@@ -192,6 +192,7 @@ static void data_record_task(void *arg)
     uint32_t records_to_dump = 0;
     static uint32_t last_time_based_dump = 0;
     uint32_t current_ticks = 0; 
+    static uint64_t watchdog_prev_time = 0;
 
     // These functions are designed for testing purposes only
     // cmp_test();
@@ -200,6 +201,14 @@ static void data_record_task(void *arg)
 
     for (;;)
     {
+      #if USING_IWDT
+      if ((watchdog_prev_time + IWDT_DELAY_MS) <= (pdTICKS_TO_MS(xTaskGetTickCount())))
+      {
+        watchdog_prev_time = pdTICKS_TO_MS(xTaskGetTickCount());
+        pet_watchdog();
+      }      
+      #endif
+      
         if (RV_FAILURE == is_power_on)
         {
           is_power_on = sd_card_internal_evt_handler(SYS_EVT_POWER_ON);
