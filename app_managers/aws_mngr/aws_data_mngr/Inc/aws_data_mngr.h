@@ -45,7 +45,7 @@ extern "C" {
 #define AWS_DATA_SUBCOMMAND_SIZE        100
 #define AWS_DATA_COMMAND_GET            "GET"
 #define AWS_DATA_COMMAND_SET            "SET"
-#define AWS_DATA_RESP_BUFF_LEN          1536
+#define AWS_DATA_RESP_BUFF_LEN          AWS_DATA_MAX_SIZE
 
 #define AWS_DATA_MSG_ARG_DELIMITER      ','
 #define AWS_DATA_MSG_STR_TERMINATOR     ';'
