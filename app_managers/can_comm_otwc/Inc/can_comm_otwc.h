@@ -53,19 +53,25 @@ extern "C" {
   .otwc_status = OTWC_NO_OPERATIONS,    \
 }
 
-#define OTWC_CFG_INIT      {           \
-  .request_descr = OTWC_CAN_DATA_INIT, \
-  .responce_id = 0x00,                \
-  .check_responce = false,            \
-  .is_init = false,                   \
+#define OTWC_CFG_INIT      {            \
+  .request_descr = OTWC_CAN_DATA_INIT,  \
+  .responce_id = 0x00,                  \
+  .check_responce = false,              \
+  .is_init = OTWC_SLOT_NOT_INIT,        \
 }
 
-#define OTWC_RESP_DATA_CLEAR(data)              \
+#define OTWC_RESP_DATA_CLEAR(data)             \
   data.can_id = 0x00;                          \
   data.msg_id = 0x00;                          \
   data.msg_len = 8;                            \
   memset(&data.msg_data, 0, CAN_MAX_DATA_LEN); \
   data.epoch_time = 0;                         \
+
+typedef enum 
+{
+  OTWC_SLOT_NOT_INIT = 0xABCD,
+  OTWC_SLOT_INIT = 0xDCBA,
+}otwc_slot_setting_init_t;
 
 typedef enum 
 { 
@@ -76,10 +82,11 @@ typedef enum
 
 typedef struct 
 {
+  uint16_t      slot_id;
   can_data_t    request_descr;
   uint32_t      responce_id;
   bool          check_responce;
-  bool          is_init;
+  otwc_slot_setting_init_t          is_init;
 }otwc_record_cfg_descr_t;
 
 typedef struct 
@@ -95,7 +102,7 @@ typedef void (*can_comm_otwc_cb)(void *p_context);
 void otwc_comm_handler(can_data_t data);
 RV_t otwc_init(can_comm_otwc_cb callback);
 RV_t otwc_deinit(void);
-RV_t otwc_set_settings_to_slot(otwc_record_cfg_descr_t settings);
+RV_t otwc_set_settings_to_slot_for_number(uint16_t slot_number, otwc_record_cfg_descr_t settings);
 RV_t otwc_get_settings_from_slot(uint16_t setting_idx, otwc_record_cfg_descr_t *otwc_settings);
 RV_t otwc_delete_settings_from_slot(uint16_t slot_number);
 RV_t otwc_delete_all_settings_from_slots(void);
@@ -105,6 +112,8 @@ RV_t otwc_check_responce_id(uint32_t msg_id);
 void cann_comm_otwc_cb(void *p_context);
 
 RV_t otwc_requested_data(uint8_t config_idx);
+
+RV_t otwc_init_flash_data(void);
 
 #ifdef __cplusplus
 }

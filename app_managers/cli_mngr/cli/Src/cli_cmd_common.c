@@ -10,6 +10,7 @@
 #include "cli_mngr.h"
 #include "aws_mqtt_mngr.h"
 #include "lte_gps_control.h"
+#include "can_comm_otwc.h"
 
 /******************************************************************************/ 
 /*                          PRIVATE FUNCTIONS                                  */ 
@@ -1012,4 +1013,261 @@ int cli_delete_all_flash_settings(int argc, char **argv)
   }
     
 	return status;
+}
+
+int cli_config_otwc_settings(int argc, char **argv)
+{
+  otwc_record_cfg_descr_t otwc_config = OTWC_CFG_INIT;
+  RV_t status = RV_FAILURE;
+
+  if(!strcmp(argv[0], "SET")) 
+  {
+    if(7 < argc)
+    { //should be most 7 parameters in cmd
+      // check is dataslot number is digit
+      if (isNumeric(argv[1]))
+      {
+        otwc_config.slot_id = atoi(argv[1]);    
+      }
+      else
+      {
+        cli_printf("OTWC slot ID not a digit\n");
+        return -1;
+      }
+
+      //check CAN number is digit
+      if (isNumeric(argv[2]))
+      {
+        otwc_config.request_descr.can_id = atoi(argv[2]);
+      }
+      else
+      {
+        cli_printf("OTWC CAN number not a digit\n");
+        return -1;
+      }
+      //check msg request ID is digit
+      if (strlen(argv[3]) > 0)
+      {
+        for (size_t i = 0; i < strlen(argv[3]); i++)
+        {
+          if (0 == isxdigit(argv[3][i]))
+          {
+            cli_printf("OTWC request msg ID not a digit\n");
+            return -1;
+          }
+        }
+        otwc_config.request_descr.msg_id = (uint32_t)strtol(argv[3], NULL, 16);
+        
+      }
+      else
+      {
+        cli_printf("OTWC request msg ID not valid\n");
+        return -1;
+      }
+      //check msg responce ID is digit
+      if (strlen(argv[4]) > 0)
+      {
+        for (size_t i = 0; i < strlen(argv[4]); i++)
+        {
+          if (0 == isxdigit(argv[4][i]))
+          {
+            cli_printf("OTWC responce msg ID not a digit\n");
+            return -1;
+          }
+        }
+        otwc_config.responce_id = (uint32_t)strtol(argv[4], NULL, 16);
+      }
+      else
+      {
+        cli_printf("OTWC responce msg ID not valid\n");
+        return -1;
+      }
+      //check msg payload lenght is digit
+      uint8_t arg_counter = 5; // position payload len data
+      uint8_t payload_start = 5;
+      if (isNumeric(argv[arg_counter]))
+      {
+        otwc_config.request_descr.msg_len = atoi(argv[arg_counter]);
+        //check payload data len
+        if ((otwc_config.request_descr.msg_len <= CAN_MAX_DATA_LEN)
+            && (otwc_config.request_descr.msg_len > 0))
+        {
+          //check payload data
+          arg_counter ++;
+          for (size_t i = 0; i < otwc_config.request_descr.msg_len; i++)
+          {
+            for (size_t j = 0; j < strlen(argv[arg_counter]); j++)
+            {
+              if (0 == isxdigit(argv[arg_counter][j]))
+              {
+                cli_printf("OTWC payload data %d is not a HEX data \n", arg_counter - payload_start);
+                return -1;
+              }
+            }
+            otwc_config.request_descr.msg_data[i] = strtol(argv[arg_counter], NULL, 16);
+            arg_counter ++;          
+          }
+        }
+        else
+        {
+          cli_printf("OTWC msg lenght incorrect\n");
+        }
+      }
+      else
+      {
+        cli_printf("OTWC msg lenght not a digit\n");
+        return -1;
+      }
+      //check resp state data
+      if (isNumeric(argv[arg_counter]))
+      {
+        otwc_config.check_responce = atoi(argv[arg_counter]);
+
+        if ((otwc_config.check_responce != 0)
+            && (otwc_config.check_responce != 1))
+        {
+          cli_printf("OTWC check responce state data incorrect\n");
+          return -1;
+        }
+        
+      }  
+
+      // set data to dataslot
+      RV_t status = otwc_set_settings_to_slot_for_number(otwc_config.slot_id, otwc_config);
+      
+      if (RV_SUCCESS == status)
+      {
+        cli_printf("OTWC data set in slot %d OK\n", otwc_config.slot_id);
+      }
+      else
+      {
+        cli_printf("OTWC data set in slot %d ERROR\n", otwc_config.slot_id);
+      }
+    
+    }
+
+  } else if(!strcmp(argv[0], "ERASE")) 
+  {
+    if(2 == argc) 
+    { //should be 2 parameters in cmd
+      //check slot id data
+      if (isNumeric(argv[1]))
+      {
+        RV_t status = otwc_delete_settings_from_slot(atoi(argv[1]));
+        if (RV_SUCCESS != status)
+        {
+          cli_printf("OTWC data slot %d not erase\n", atoi(argv[1]));
+        }
+      }
+    }
+  } else if(!strcmp(argv[0], "GET"))
+  {
+    if(1 == argc) 
+    { //should be 1 parameters in cmd to get all settings
+      for (size_t i = 0; i < OTWC_CFG_LENGHT; i++)
+      {
+        otwc_record_cfg_descr_t otwc_config = OTWC_CFG_INIT;
+        otwc_get_settings_from_slot(i, &otwc_config);
+
+        if (OTWC_SLOT_INIT == otwc_config.is_init)
+        {
+          cli_printf("OTW slot ID: %d\n", otwc_config.slot_id);
+          cli_printf("OTW CAN number:%d\n", otwc_config.request_descr.can_id);
+          cli_printf("OTW request msg ID: %X\n", otwc_config.request_descr.msg_id);
+          cli_printf("OTW response msg ID: %X\n", otwc_config.responce_id);
+          cli_printf("OTW request data len: %X\n", otwc_config.request_descr.msg_len);
+
+          for (size_t i = 0; i < otwc_config.request_descr.msg_len; i++)
+          {
+            cli_printf("OTW request data: %X\n", otwc_config.request_descr.msg_data[i]);
+          }
+          cli_printf("OTW check response status: %X\n", otwc_config.check_responce);
+          cli_printf("**************************\n");
+        }
+      }
+    }
+    if(2 == argc) 
+    { //should be 2 parameters in cmd
+      if (isNumeric(argv[1]))
+      {
+        uint16_t slot_id = atoi(argv[1]);
+        otwc_record_cfg_descr_t otwc_config = OTWC_CFG_INIT;
+        RV_t status = otwc_get_settings_from_slot(slot_id, &otwc_config);
+
+        if (RV_SUCCESS == status)
+        {
+          if (OTWC_SLOT_INIT == otwc_config.is_init)
+          {
+            cli_printf("OTW slot ID: %d\n", otwc_config.slot_id);
+            cli_printf("OTW CAN number:%d\n", otwc_config.request_descr.can_id);
+            cli_printf("OTW request msg ID: %X\n", otwc_config.request_descr.msg_id);
+            cli_printf("OTW response msg ID: %X\n", otwc_config.responce_id);
+            cli_printf("OTW request data len: %X\n", otwc_config.request_descr.msg_len);
+
+            for (size_t i = 0; i < otwc_config.request_descr.msg_len; i++)
+            {
+              cli_printf("OTW request data: %X\n", otwc_config.request_descr.msg_data[i]);
+            }
+            cli_printf("OTW check response status: %X\n", otwc_config.check_responce);
+
+          }
+        }
+        else
+        {
+          cli_printf("OTW slot id incorrect, or data slot is empty\n");
+          return -1;
+        }
+      }
+      else
+      {
+        cli_printf("OTW slot id not a digit\n");
+        return -1;
+      }
+    }
+  }
+  else if (!strcmp(argv[0], "ERASE_ALL"))
+  {
+    if(1 == argc) 
+    {
+      RV_t status = otwc_delete_all_settings_from_slots();
+      if (RV_SUCCESS == status)
+      {
+        cli_printf("All OTWC slot setting erased\n");
+      }
+      else
+      {
+        cli_printf("All OTWC slot setting not erased\n");
+      }
+    }else
+    {
+      cli_printf("OTWC ERASE_ALL slot setting command incorrect argument\n");
+    }
+  }
+  else if (!strcmp(argv[0], "EXEC"))
+  {
+    if(2 == argc) 
+    {
+      if (isNumeric(argv[1]))
+      {
+        uint16_t slot_id = atoi(argv[1]);
+        RV_t status = otwc_requested_data(slot_id);
+        if (RV_SUCCESS == status)
+        {
+          cli_printf("OTWC EXEC command %d send ok \n");
+        }
+        else
+        {
+          cli_printf("OTWC EXEC command %d send error \n");
+        }
+      }
+    }else
+    {
+      cli_printf("OTWC EXEC command incorrect argument\n");
+    }
+  }
+  else 
+  {
+    return -1;
+  }
+	return 0;
 }

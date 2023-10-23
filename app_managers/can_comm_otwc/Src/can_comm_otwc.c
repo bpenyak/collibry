@@ -3,6 +3,9 @@
 
 #define OTWC_MODULE     "OTWC"
 
+static RV_t flash_set_otwc_setting(otwc_record_cfg_descr_t *otwc_settings);
+static RV_t flash_get_otwc_setting(otwc_record_cfg_descr_t *otwc_settings);
+
 static otwc_handle_t otwc_handle = OTWC_HNDL_INIT;
 
 static otwc_record_cfg_descr_t otwc_config[OTWC_CFG_LENGHT] = {OTWC_CFG_INIT};
@@ -38,24 +41,14 @@ static RV_t otwc_slot_setting_validator(otwc_record_cfg_descr_t settings)
     status |= RV_FAILURE;
   }
 
+  if (settings.slot_id >= OTWC_CFG_LENGHT)
+  {
+    status |= RV_FAILURE;
+  }
+
   return status;
 } 
 
-static int32_t otwc_get_empty_setting_slot(void)
-{
-  int32_t slot_number = -1;
-
-  for (size_t i = 0; i < OTWC_CFG_LENGHT; i++)
-  {
-    if (!otwc_config[i].is_init)
-    {
-      slot_number = i;
-      break;
-    }
-  }
-
-  return slot_number;
-}
 
 static RV_t otwc_request_hndlr(void)
 {
@@ -132,6 +125,34 @@ static void otwc_wait_data_hndlr(void)
 
 }
 
+static RV_t flash_set_otwc_setting(otwc_record_cfg_descr_t *otwc_settings)
+{
+  RV_t status = RV_FAILURE;
+  qspi_data_t data = {0};
+
+  uint16_t size = 0;
+  size = sizeof(otwc_record_cfg_descr_t) * OTWC_CFG_LENGHT;
+  
+  data.len = sizeof(otwc_record_cfg_descr_t) * OTWC_CFG_LENGHT;
+  data.data = (uint8_t*)otwc_settings;
+  data.address = FLASH_ADDR_OTWC_SETTINGS;
+  status = qspi_mngr_set_data(&data);
+
+  return status;
+}
+
+static RV_t flash_get_otwc_setting(otwc_record_cfg_descr_t *otwc_settings)
+{
+  RV_t status = RV_FAILURE;
+
+  uint16_t size = 0;
+  size =  sizeof(otwc_record_cfg_descr_t) * OTWC_CFG_LENGHT;
+
+  status = qspi_mngr_get_data((uint8_t*)otwc_settings, FLASH_ADDR_OTWC_SETTINGS, (sizeof(otwc_record_cfg_descr_t) * OTWC_CFG_LENGHT));
+
+  return status;
+}
+
 void otwc_comm_handler(can_data_t data)
 {
   otwc_request_hndlr();
@@ -161,42 +182,39 @@ RV_t otwc_init(can_comm_otwc_cb callback)
     is_init = true;
     externall_calback = callback;
     status = RV_SUCCESS;
+    // otwc_record_cfg_descr_t settings_get = OTWC_CFG_INIT;
+    // settings_get.request_descr.can_id = CAN_1;
+    // settings_get.request_descr.msg_id = 0x7E0;
+    // settings_get.request_descr.msg_data[0] = 0x03;
+    // settings_get.request_descr.msg_data[1] = 0x14;
+    // settings_get.request_descr.msg_data[2] = 0x71;
+    // settings_get.request_descr.msg_data[3] = 0xAA;
+    // settings_get.request_descr.msg_data[4] = 0x00;
+    // settings_get.request_descr.msg_data[5] = 0x00;
+    // settings_get.request_descr.msg_data[6] = 0x00;
+    // settings_get.request_descr.msg_data[7] = 0x00;
+    // settings_get.request_descr.msg_len = 8;
+    // settings_get.responce_id = 0x7E8;
+    // settings_get.check_responce = true;
+     // settings_set.slot_id = 0;
 
-    // for test
+    // otwc_record_cfg_descr_t settings_set = OTWC_CFG_INIT;
+    // settings_set.request_descr.can_id = CAN_1;
+    // settings_set.request_descr.msg_id = 0x7E0;
+    // settings_set.request_descr.msg_data[0] = 0x07;
+    // settings_set.request_descr.msg_data[1] = 0x14;
+    // settings_set.request_descr.msg_data[2] = 0x71;
+    // settings_set.request_descr.msg_data[3] = 0xAA;
+    // settings_set.request_descr.msg_data[4] = 0xBB;
+    // settings_set.request_descr.msg_data[5] = 0x12;
+    // settings_set.request_descr.msg_data[6] = 0x34;
+    // settings_set.request_descr.msg_data[7] = 0x56;
+    // settings_set.request_descr.msg_len = 8;
+    // settings_set.responce_id = 0x7E8;
+    // settings_set.check_responce = false;
+    // settings_set.slot_id = 1;
 
-    otwc_record_cfg_descr_t settings_get = OTWC_CFG_INIT;
-    settings_get.request_descr.can_id = CAN_1;
-    settings_get.request_descr.msg_id = 0x7E0;
-    settings_get.request_descr.msg_data[0] = 0x03;
-    settings_get.request_descr.msg_data[1] = 0x14;
-    settings_get.request_descr.msg_data[2] = 0x71;
-    settings_get.request_descr.msg_data[3] = 0xAA;
-    settings_get.request_descr.msg_data[4] = 0x00;
-    settings_get.request_descr.msg_data[5] = 0x00;
-    settings_get.request_descr.msg_data[6] = 0x00;
-    settings_get.request_descr.msg_data[7] = 0x00;
-    settings_get.request_descr.msg_len = 8;
-    settings_get.responce_id = 0x7E8;
-    settings_get.check_responce = true;
-
-    otwc_record_cfg_descr_t settings_set = OTWC_CFG_INIT;
-    settings_set.request_descr.can_id = CAN_1;
-    settings_set.request_descr.msg_id = 0x7E0;
-    settings_set.request_descr.msg_data[0] = 0x07;
-    settings_set.request_descr.msg_data[1] = 0x14;
-    settings_set.request_descr.msg_data[2] = 0x71;
-    settings_set.request_descr.msg_data[3] = 0xAA;
-    settings_set.request_descr.msg_data[4] = 0xBB;
-    settings_set.request_descr.msg_data[5] = 0x12;
-    settings_set.request_descr.msg_data[6] = 0x34;
-    settings_set.request_descr.msg_data[7] = 0x56;
-    settings_set.request_descr.msg_len = 8;
-    settings_set.responce_id = 0x7E8;
-    settings_set.check_responce = false;
-
-    otwc_set_settings_to_slot(settings_get);
-    otwc_set_settings_to_slot(settings_set);
-    // test end
+    //flash_get_otwc_setting(otwc_config);
   } while (0);
 
   #ifdef OTWC_LOGS_ENABLE
@@ -235,10 +253,13 @@ RV_t otwc_get_settings_from_slot(uint16_t setting_idx, otwc_record_cfg_descr_t *
 {
   RV_t status = RV_FAILURE;
 
-  if (otwc_config[setting_idx].is_init)
+  if (setting_idx < OTWC_CFG_LENGHT)
   {
-    memcpy(otwc_settings, &otwc_config[setting_idx], sizeof(otwc_record_cfg_descr_t));
-    status = RV_SUCCESS;
+    if (OTWC_SLOT_INIT == otwc_config[setting_idx].is_init)
+    {
+      memcpy(otwc_settings, &otwc_config[setting_idx], sizeof(otwc_record_cfg_descr_t));
+      status = RV_SUCCESS;
+    }
   }
 
   return status;
@@ -250,7 +271,7 @@ RV_t otwc_check_responce_id(uint32_t msg_id)
 
   for (size_t i = 0; i < OTWC_CFG_LENGHT; i++)
   {
-    if(otwc_config[i].is_init)
+    if(OTWC_SLOT_INIT == otwc_config[i].is_init)
     {
       if (msg_id == otwc_config[i].responce_id)
       {
@@ -267,24 +288,24 @@ RV_t otwc_check_responce_id(uint32_t msg_id)
   return status;
 }
 
-RV_t otwc_set_settings_to_slot(otwc_record_cfg_descr_t settings)
+RV_t otwc_set_settings_to_slot_for_number(uint16_t slot_number, otwc_record_cfg_descr_t settings)
 {
   RV_t status = RV_FAILURE;
-  int32_t empty_slot = -1;
 
-  if (RV_SUCCESS == otwc_slot_setting_validator(settings))
-  {
-    empty_slot = otwc_get_empty_setting_slot();
-    if (0 <= empty_slot)
+  if (slot_number < OTWC_CFG_LENGHT)
+  { 
+    if (RV_SUCCESS == otwc_slot_setting_validator(settings))
     {
-      memcpy(&otwc_config[(uint16_t)empty_slot], &settings, sizeof(otwc_record_cfg_descr_t));
-      otwc_config[(uint16_t)empty_slot].is_init = true;
+      memcpy(&otwc_config[slot_number], &settings, sizeof(otwc_record_cfg_descr_t));
+      otwc_config[slot_number].is_init = OTWC_SLOT_INIT;
       status = RV_SUCCESS;
+      flash_set_otwc_setting(otwc_config);
     }
   }
 
   return status;
 }
+
 
 RV_t otwc_delete_settings_from_slot(uint16_t slot_number)
 {
@@ -293,20 +314,8 @@ RV_t otwc_delete_settings_from_slot(uint16_t slot_number)
 
   if (slot_number < OTWC_CFG_LENGHT)
   {
-    uint16_t i = slot_number;
-    // delete data from can_slot_setting array
-    for (; i < OTWC_CFG_LENGHT; i++)
-    {
-      if(otwc_config[i+1].is_init)
-      {
-        memcpy(&otwc_config[i], &otwc_config[i+1], sizeof(otwc_record_cfg_descr_t));
-      }else
-      {
-        memcpy(&otwc_config[i], &otwc_cfg_def, sizeof(otwc_record_cfg_descr_t));
-        break;
-      }
-    }
-    status = RV_SUCCESS;
+    memcpy(&otwc_config[slot_number], &otwc_cfg_def, sizeof(otwc_record_cfg_descr_t)); 
+    status = flash_set_otwc_setting(otwc_config); 
   }
   return status;
 }
@@ -320,8 +329,8 @@ RV_t otwc_delete_all_settings_from_slots(void)
   {
     memcpy(&otwc_config[i], &otwc_cfg_def, sizeof(otwc_record_cfg_descr_t));
   }
-  status = RV_SUCCESS;
-  // TODO: add delete settings in FLASH memory
+
+  status = flash_set_otwc_setting(otwc_config);
 
   return status;
 }
@@ -373,3 +382,11 @@ RV_t otwc_requested_data(uint8_t config_idx)
     
   return status;
 }
+
+RV_t otwc_init_flash_data(void)
+{
+  RV_t status = RV_FAILURE;
+  status = flash_get_otwc_setting(otwc_config);
+  return status;
+}
+
