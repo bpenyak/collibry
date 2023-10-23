@@ -741,7 +741,54 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
   return status;
 }
 
+RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
+{
+  //SET.RM=15,30;
+  //GET.OTWC1;
+  RV_t status = RV_FAILURE;
+  uint8_t data_idx = 0;
+  uint8_t data_str[10] = {0};
+  uint8_t i = 0;
 
+  switch (cmd_storage->command_type)
+  {
+    case AWS_COMMAND_TYPE_GET:
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_OTWC_DATA));
+      data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_OTWC_DATA));
+      //fill OTWC data
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR); data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+
+      if (i == 0)
+      {
+        cmd_storage->command_data.otwc_data.slot_id = OTWC_CFG_LENGHT;
+        cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_INIT;
+      }
+      else if(isNumeric(data_str))
+      {
+        cmd_storage->command_data.otwc_data.slot_id = atoi(data_str);
+        cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_INIT;
+      }  
+      else
+      {
+        cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+      }
+      
+      status = RV_SUCCESS;
+      break;
+
+    case AWS_COMMAND_TYPE_SET:
+      
+      break;
+
+    default:
+      break;
+  }
+
+  return status;
+}
 
 RV_t cmd_set_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
@@ -1338,5 +1385,87 @@ RV_t cmd_get_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
                                                                 CMD_PARSER_DEVICE_RESP_ERR);
   }
 
+  return status;
+}
+
+RV_t cmd_set_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+
+  return status;
+}
+
+RV_t cmd_get_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+{
+  RV_t status = RV_FAILURE;
+  uint16_t len = 0;
+  
+  if (cmd_storage->command_data.otwc_data.is_init == OTWC_SLOT_INIT)
+  {
+    if (cmd_storage->command_data.otwc_data.slot_id < OTWC_CFG_LENGHT)
+    {
+      otwc_record_cfg_descr_t otwc_settings = OTWC_CFG_INIT;
+      status = otwc_get_settings_from_slot(cmd_storage->command_data.otwc_data.slot_id, &otwc_settings);
+
+      if (RV_SUCCESS == status)
+      {
+        sprintf(responce, CMD_PARSER_DEVICE_GET_OTWC_RESP,otwc_settings.slot_id,
+                                                          otwc_settings.request_descr.can_id,
+                                                          otwc_settings.request_descr.msg_id,
+                                                          otwc_settings.responce_id,
+                                                          otwc_settings.request_descr.msg_len
+                                                          );
+        len = 0;
+        for (size_t i = 0; i < otwc_settings.request_descr.msg_len; i++)
+        {
+          len = strlen(responce); 
+          snprintf(responce + len, AWS_DATA_RESP_BUFF_LEN - len, "%X,",  otwc_settings.request_descr.msg_data[i]);
+        }
+          len = strlen(responce); 
+          snprintf(responce + len, AWS_DATA_RESP_BUFF_LEN - len, "%d,", otwc_settings.check_responce);
+          len = strlen(responce); 
+          snprintf(responce + len, AWS_DATA_RESP_BUFF_LEN - len, "%s", CMD_PARSER_DEVICE_RESP_OK);
+      }
+      else
+      {
+        strcat(responce, CMD_PARSER_DEVICE_RESP_ERR);
+      }
+    }
+
+    else if (cmd_storage->command_data.otwc_data.slot_id == OTWC_CFG_LENGHT)
+    { 
+      uint16_t conf_cnt = 0;
+      for (size_t i = 0; i < OTWC_CFG_LENGHT; i++)
+      {
+        otwc_record_cfg_descr_t otwc_settings = OTWC_CFG_INIT;
+        status = otwc_get_settings_from_slot(i, &otwc_settings);
+        if (RV_SUCCESS == status)
+        {
+          conf_cnt ++;
+          len = strlen(responce); 
+          snprintf(responce + len, AWS_DATA_RESP_BUFF_LEN - len, CMD_PARSER_DEVICE_GET_OTWC_RESP,i,
+                                                            otwc_settings.request_descr.can_id,
+                                                            otwc_settings.request_descr.msg_id,
+                                                            otwc_settings.responce_id,
+                                                            otwc_settings.request_descr.msg_len
+                                                            );
+          for (size_t i = 0; i < otwc_settings.request_descr.msg_len; i++)
+          {
+            len = strlen(responce); 
+            snprintf(responce + len, AWS_DATA_RESP_BUFF_LEN - len, "%X,",  otwc_settings.request_descr.msg_data[i]);
+          }
+            len = strlen(responce); 
+            snprintf(responce + len, AWS_DATA_RESP_BUFF_LEN - len, "%d,", otwc_settings.check_responce);
+            len = strlen(responce); 
+            snprintf(responce + len, AWS_DATA_RESP_BUFF_LEN - len, "%s", CMD_PARSER_DEVICE_RESP_OK);
+        }
+      }
+      if (conf_cnt == 0)
+      {
+        strcat(responce, CMD_PARSER_DEVICE_RESP_ERR);
+      }
+      
+    }
+  }
   return status;
 }

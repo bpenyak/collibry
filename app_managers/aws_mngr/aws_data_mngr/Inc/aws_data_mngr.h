@@ -125,6 +125,7 @@ typedef enum
   AWS_SET_DBG_LOG,
   AWS_SEND_OTWC_MSG,
   AWS_ENABLE_RAPID_MODE,
+  AWS_CONFIG_OTWC_DATA,
   AWS_CONFIG_MAX_SIZE,
 }aws_config_command_module_t;
 

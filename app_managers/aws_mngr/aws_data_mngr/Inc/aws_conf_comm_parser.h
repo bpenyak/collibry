@@ -31,6 +31,7 @@ extern "C" {
 #define CMD_PARSER_DEVICE_GET_GPS_FREQ_RESP     "CFG.GPS=%d;%s"
 #define CMD_PARSER_DEVICE_GET_CAN_SPEED_RESP    "CFG.CAN%d=%d;%s"
 #define CMD_PARSER_DEVICE_GET_RAPID_MODE_RESP   "CFG.RM.CONFIG=%d,%d;%s"
+#define CMD_PARSER_DEVICE_GET_OTWC_RESP         "CFG.OTWC%d=%d,%X,%X,%d,"
 
 
 RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
@@ -42,6 +43,7 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
 RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
+RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 
 
 RV_t cmd_set_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
@@ -71,6 +73,9 @@ RV_t cmd_get_adc_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
 
 RV_t cmd_set_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
 RV_t cmd_get_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+
+RV_t cmd_set_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_get_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
 
 #ifdef __cplusplus
 }
