@@ -38,9 +38,14 @@ extern "C" {
 #define DRS_MAX_TELEMETRY_CONF_TIME     100000
 
 #define DRS_DUMP_BUFFER_SIZE            1048576
-#define MAX_LEN_DATA_SEND               (10 * 1024) //max value for AWS MQTT = 128kb
+#if DATA_COMPRESSING_USE_COMPRESSION
+#define MAX_LEN_DATA_SEND               ((128 * 1024)) //max value for AWS MQTT = 128kb
+#else
+#define MAX_LEN_DATA_SEND               (60 * 1024) //max value for AWS MQTT = 128kb
+#endif //DATA_COMPRESSING_USE_COMPRESSION
 #define DATA_RECORD_SIZE                (sizeof(data_record_t))
 #define MAX_DATA_RECORDS_TO_SEND        (MAX_LEN_DATA_SEND / DATA_RECORD_SIZE)
+#define DRS_SEGMENT_DEFAULT             (1)
 
 typedef enum
 {

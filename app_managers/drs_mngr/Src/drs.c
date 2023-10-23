@@ -234,6 +234,7 @@ static void data_record_task(void *arg)
                     }
                     if ((current_ticks - last_time_based_dump) >= (drs_status.telemetry_conf.telemetry_conf_data * configTICK_RATE_HZ))
                     {
+                    	last_time_based_dump = current_ticks;
                     	records_to_dump = circular_buf_size(cbuf);
                         need_to_dump = true;
                     }
@@ -340,7 +341,7 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
 
         for(i = 0; i < drs_status.dump_buf_status.segments_of_dump ;i++)
         {
-            uint32_t tmp_num_of_records = ( (i+1) == drs_status.dump_buf_status.segments_of_dump)
+            uint32_t tmp_num_of_records = ( (i+DRS_SEGMENT_DEFAULT) == drs_status.dump_buf_status.segments_of_dump)
                                            ? drs_status.dump_buf_status.size_of_last_segment : MAX_DATA_RECORDS_TO_SEND;
 
             drs_status.dump_buf_status.addr_each_segment[i] = (uint32_t)(dump_buf + total_dump_len);
@@ -352,11 +353,16 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
             tmp_compr_buf_size -= shift_compr_buf;
         }
         drs_status.dump_buf_status.addr_each_segment[i] = (uint32_t)(dump_buf + total_dump_len);
+
+        DBG_LOG(DRS_MODULE, "Total dump length before build string -> %d", (num_of_records * sizeof(data_record_t)));
+
+        DBG_LOG(DRS_MODULE, "Total dump length after build string -> %d", total_dump_len);
+
     }
     else
     {
-        drs_status.dump_buf_status.segments_of_dump = 0;
-        drs_status.dump_buf_status.target_segment = 1;
+        drs_status.dump_buf_status.segments_of_dump = DRS_SEGMENT_DEFAULT;
+        drs_status.dump_buf_status.target_segment = DRS_SEGMENT_DEFAULT;
         drs_status.dump_buf_status.size_of_last_segment = 0;
 
         total_dump_len = drs_dump_segment_prepare(num_of_records, dump_buf, dump_buf_size, compr_buf, compr_buf_size);

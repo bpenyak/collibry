@@ -279,9 +279,9 @@ static void network_task(void *param)
 
                     	drs_get_dump_buf_status(&dump_buf_status);
 
-                        if(dump_buf_status->segments_of_dump)
+                        if (dump_buf_status->segments_of_dump > DRS_SEGMENT_DEFAULT)
                         {
-							data_dump_buf = (uint8_t*)dump_buf_status->addr_each_segment[(dump_buf_status->target_segment-1)];
+							data_dump_buf = (uint8_t*)dump_buf_status->addr_each_segment[(dump_buf_status->target_segment - DRS_SEGMENT_DEFAULT)];
 							data_dump_str_len = (uint32_t)((uint8_t*)dump_buf_status->addr_each_segment[(dump_buf_status->target_segment)] - data_dump_buf);
                         }
                         else
@@ -295,7 +295,7 @@ static void network_task(void *param)
 
                             if(dump_buf_status->target_segment == dump_buf_status->segments_of_dump)
                             {
-                            	dump_buf_status->target_segment = 1;
+                            	dump_buf_status->target_segment = DRS_SEGMENT_DEFAULT;
 								drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
 
 								telemetry_failed = false;
