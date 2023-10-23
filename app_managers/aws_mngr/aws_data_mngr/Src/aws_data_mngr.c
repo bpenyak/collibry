@@ -298,11 +298,12 @@ static void init_subcommand_data_storage(void)
   subcommand_data_storage[AWS_SET_DBG_LOG].command_module = AWS_SET_DBG_LOG;
   sdrammemcpy(subcommand_data_storage[AWS_SET_DBG_LOG].subcommand_in_str, "LOG", strlen("LOG"));
 
-  subcommand_data_storage[AWS_SET_OTWC_MSG].command_module = AWS_SET_OTWC_MSG;
-  sdrammemcpy(subcommand_data_storage[AWS_SET_OTWC_MSG].subcommand_in_str, "OTWC", strlen("OTWC"));
+  subcommand_data_storage[AWS_SEND_OTWC_MSG].command_module = AWS_SEND_OTWC_MSG;
+  sdrammemcpy(subcommand_data_storage[AWS_SEND_OTWC_MSG].subcommand_in_str, "SEND.OTWC", strlen("SEND.OTWC"));
 
   subcommand_data_storage[AWS_ENABLE_RAPID_MODE].command_module = AWS_ENABLE_RAPID_MODE;
   sdrammemcpy(subcommand_data_storage[AWS_ENABLE_RAPID_MODE].subcommand_in_str, "RM.STATE", strlen("RM.STATE"));
+  
 }
 
 static RV_t aws_data_get_from_queue(void *msg_ptr)
@@ -509,10 +510,10 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
         cmd_storage->data_get_cb = cmd_get_rm_msg_cb;
     break;
 
-  case AWS_SET_OTWC_MSG:
-      status = cmd_parse_set_otwc_msg(command_string, cmd_storage);
-      cmd_storage->data_set_cb = cmd_set_otwc_msg_cb;
-    	cmd_storage->data_get_cb = cmd_get_otwc_msg_cb;
+  case AWS_SEND_OTWC_MSG:
+      status = cmd_parse_send_otwc_msg(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_send_otwc_msg_cb;
+    	cmd_storage->data_get_cb = cmd_resp_otwc_msg_cb;
     break; 
 
   default:

@@ -6,6 +6,7 @@
 #include "lte_gps_control.h"
 #include "remote_logs.h"
 
+
 RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
   //SEND.SMS=+491231231234,”Hello Lorenz!”;
@@ -143,17 +144,57 @@ RV_t cmd_parse_set_dbg_log(aws_config_command_string_t *command_string, aws_conf
   {
 	data_str[i++] = command_string->command_data[data_idx];
   }
-  cmd_storage->command_data.dbg_log_status = atoi(data_str);
+
+  if (isNumeric(data_str) && (i > 0))
+  {
+    cmd_storage->command_data.dbg_log_status = atoi(data_str);
+  }
+  else
+  {
+    cmd_storage->command_data.dbg_log_status = 3;
+  }
+
   status = RV_SUCCESS;
 
   return status;
 }
 
-RV_t cmd_parse_set_otwc_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
+RV_t cmd_parse_send_otwc_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
-    RV_t status = RV_FAILURE;
+  //SEND.OTWC=1;
+  RV_t status = RV_FAILURE;
+  uint64_t end_pos = 0;
+  uint64_t start_pos = 0;
 
-    return status;
+  uint8_t data_str[AWS_DATA_COMMAND_MAX_SIZE] = {0};
+  uint8_t data_idx = 0;
+  uint8_t i = 0;
+
+  data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_SEND_OTWC_MSG));
+  data_idx += strlen(aws_get_subcommand_str(AWS_SEND_OTWC_MSG));
+  //find start argument position
+  for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++){}
+  data_idx++;
+
+  i = 0;
+  memset(data_str, 0, sizeof(data_str));
+  for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
+  {
+	data_str[i++] = command_string->command_data[data_idx];
+  }
+
+  if (isNumeric(data_str) && (i > 0))
+  {
+    cmd_storage->command_data.otwc_data.slot_id = atoi(data_str);
+  }
+  else
+  {
+    cmd_storage->command_data.otwc_data.slot_id = OTWC_CFG_LENGHT;
+  }
+
+  status = RV_SUCCESS;
+
+  return status;
 }
 
 RV_t cmd_parse_enable_rm(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
@@ -179,7 +220,16 @@ RV_t cmd_parse_enable_rm(aws_config_command_string_t *command_string, aws_config
   {
 	data_str[i++] = command_string->command_data[data_idx];
   }
-  cmd_storage->command_data.rm_state = atoi(data_str);
+
+  if (isNumeric(data_str) && (i > 0))
+  {
+    cmd_storage->command_data.rm_state = atoi(data_str);
+  }
+  else
+  {
+    cmd_storage->command_data.rm_state = 3;
+  }
+  
   status = RV_SUCCESS;
 
   return status;
@@ -328,14 +378,28 @@ RV_t cmd_get_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   return status;
 }
 
-RV_t cmd_set_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_send_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
-    RV_t status = RV_FAILURE;
+  RV_t status = RV_FAILURE;
+  if (cmd_storage->command_data.otwc_data.slot_id < OTWC_CFG_LENGHT)
+  {
+    status = otwc_requested_data(cmd_storage->command_data.otwc_data.slot_id);
+  }
 
-    return status;
+  strcat(responce, cmd_storage->command_in_str);
+  if (RV_SUCCESS == status)
+  {
+    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_OK);
+  }
+  else
+  {
+    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_ERR);
+  }
+  
+  return status;
 }
 
-RV_t cmd_get_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_resp_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
     RV_t status = RV_FAILURE;
 

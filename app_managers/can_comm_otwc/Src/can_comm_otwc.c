@@ -31,6 +31,26 @@ static RV_t otwc_slot_setting_validator(otwc_record_cfg_descr_t settings)
 {
   RV_t status = RV_SUCCESS;
 
+  switch (settings.request_descr.can_id)
+  {
+  case CAN_1:
+    if ((settings.request_descr.msg_id > CAN_1_ID_END) || (settings.request_descr.msg_id < CAN_1_ID_START))
+    {
+      status |= RV_FAILURE;
+    }
+    break;
+
+  case CAN_2:
+    if ((settings.request_descr.msg_id > CAN_2_ID_END) || (settings.request_descr.msg_id < CAN_2_ID_START))
+    {
+      status |= RV_FAILURE;
+    }
+    break;  
+  default:
+    status |= RV_FAILURE;
+    break;
+  }
+
   if((settings.request_descr.can_id <= CAN_UNDEF) || (settings.request_descr.can_id  >= CAN_MAX_VAL))
   {
     status |= RV_FAILURE;
