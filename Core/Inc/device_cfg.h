@@ -12,8 +12,9 @@
 #endif
 
 #define AWS_DEVICE_NAME					TM_DEVICE_NAME
-#define USING_IWDT              1
-#define IWDT_DELAY_MS           1000
+
+#define USING_IWDT                      1
+#define IWDT_DELAY_MS                   1000
 
 #define MQTT_TEST 					    0
 
@@ -39,6 +40,8 @@
 #define TM_DEVICE_ID_LEN                4
 #define TM_DEVICE_ID_MIN                0x0
 #define TM_DEVICE_ID_MAX                0xFFFF
+
+#define ENABLE_REMOTE_LOGS              1
 
 #define SYS_EVT_POWER_ON                      "POWER_ON"
 #define SYS_EVT_CONNECTED_TO_INTERNET         "CONNECTED_TO_INTERNET"

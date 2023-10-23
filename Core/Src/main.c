@@ -49,6 +49,7 @@
 #include "semphr.h"
 #include "ota_pal.h"
 #include "aws_data_mngr.h"
+#include "remote_logs.h"
 
 /* USER CODE END Includes */
 
@@ -147,6 +148,10 @@ int main(void)
 #if USE_PRINT_SERVER
   print_server_init();
 #endif
+#if ENABLE_REMOTE_LOGS
+  remote_logs_init();
+#endif
+
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
 
   uint16_t dev_id = 0;
