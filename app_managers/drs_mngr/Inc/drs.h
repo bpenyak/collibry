@@ -37,10 +37,19 @@ extern "C" {
 #define DRS_MIN_TELEMETRY_CONF_TIME     100
 #define DRS_MAX_TELEMETRY_CONF_TIME     100000
 
-#define DRS_MIN_RM_FREQ_S            10
-#define DRS_MAX_RM_FREQ_S            100
-#define DRS_MIN_RM_TIMEOUT_S         60
-#define DRS_MAX_RM_TIMEOUT_S         600
+#define DRS_MIN_RM_FREQ_S               10
+#define DRS_MAX_RM_FREQ_S               100
+#define DRS_MIN_RM_TIMEOUT_S            60
+#define DRS_MAX_RM_TIMEOUT_S            600
+#define DRS_DUMP_BUFFER_SIZE            1048576
+#if DATA_COMPRESSING_USE_COMPRESSION
+#define MAX_LEN_DATA_SEND               ((128 * 1024)) //max value for AWS MQTT = 128kb
+#else
+#define MAX_LEN_DATA_SEND               (60 * 1024) //max value for AWS MQTT = 128kb
+#endif //DATA_COMPRESSING_USE_COMPRESSION
+#define DATA_RECORD_SIZE                (sizeof(data_record_t))
+#define MAX_DATA_RECORDS_TO_SEND        (MAX_LEN_DATA_SEND / DATA_RECORD_SIZE)
+#define DRS_SEGMENT_DEFAULT             (1)
 
 typedef enum
 {
@@ -108,11 +117,17 @@ typedef struct
   uint8_t state;
   uint32_t curr_time;
   uint8_t start_tim;
-} rapid_mode_ctx_t;
+} rapid_mode_ctx_t;typedef struct
+{
+  uint8_t segments_of_dump;
+  uint8_t target_segment;
+  uint16_t size_of_last_segment;
+  uint32_t addr_each_segment[(DRS_DUMP_BUFFER_SIZE / MAX_LEN_DATA_SEND)];
+
+} dump_buf_status_t;
 
 typedef struct
-{
-    drs_telemetry_conf_t  telemetry_conf;
+{    drs_telemetry_conf_t  telemetry_conf;
 
     // Status fields
     drs_data_dump_state_t dump_state;
@@ -124,6 +139,7 @@ typedef struct
     uint8_t               *compr_buf;
     uint32_t              compr_buf_size;
     uint32_t              dump_str_len;
+    dump_buf_status_t     dump_buf_status;
 } drs_status_t;
 
 osMessageQueueId_t get_data_record_queue_hndlr(void);
@@ -152,6 +168,7 @@ RV_t flash_get_drs_collection_data(drs_telemetry_conf_t *collect_data);
 RV_t flash_set_drs_rapid_mode_cfg(drs_rapid_mode_t *rm_data);
 RV_t init_drs_nvm_cfg(void);
 RV_t get_drs_collection_data(drs_telemetry_conf_t *collect_data);
+RV_t drs_get_dump_buf_status(dump_buf_status_t **dump_buf_status);
 
 #ifdef __cplusplus
 }

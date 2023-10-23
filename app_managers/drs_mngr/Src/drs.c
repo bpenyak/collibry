@@ -12,7 +12,6 @@
 
 #define DRS_TASK_DELAY                  1
 #define DRS_CIRC_BUFFER_SIZE            150000
-#define DRS_DUMP_BUFFER_SIZE            1048576
 #define DRS_MAX_DUMP_RECORDS_NUM		50000
 
 #define DRS_TEST_RECORDS_TO_DUMP_COUNT  100
@@ -42,7 +41,7 @@ const osThreadAttr_t data_record_task_attributes = {
     .priority = osPriorityNormal,
 };
 
-static drs_status_t drs_status; 
+static drs_status_t drs_status;
 __attribute__((section("sdram_block"))) static char sdram_dump_buffer[DRS_DUMP_BUFFER_SIZE] = { 0 };
 __attribute__((section("sdram_block"))) static char sdram_compr_buffer[DRS_DUMP_BUFFER_SIZE] = { 0 };
 
@@ -141,6 +140,8 @@ RV_t drs_init(void)
         drs_status.compr_buf = sdram_compr_buffer;
         drs_status.compr_buf_size = sizeof(sdram_compr_buffer);
         drs_status.dump_str_len = 0;
+
+        drs_status.dump_buf_status.target_segment = 1;
 
         // Set all buffers
         memset(sdram_dump_buffer, 0, sizeof(sdram_dump_buffer));
@@ -357,8 +358,73 @@ static void data_record_task(void *arg)
     }
 }
 
+uint32_t drs_dump_segment_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump_buf_size, char *compr_buf, uint32_t compr_buf_size);
+
+RV_t drs_get_dump_buf_status(dump_buf_status_t **dump_buf_status)
+{
+	assert_param(dump_buf_status != NULL);
+
+	*dump_buf_status = &drs_status.dump_buf_status;
+
+	return RV_SUCCESS;
+}
+
 // NOTE: buf should be a huge size
 uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump_buf_size, char *compr_buf, uint32_t compr_buf_size)
+{
+    assert_param(num_of_records > 0);
+    assert_param(dump_buf != NULL);
+    assert_param(dump_buf_size > 0);
+    assert_param(compr_buf != NULL);
+    assert_param(compr_buf_size > 0);
+
+    uint32_t total_dump_len = 0;
+
+    if (MAX_DATA_RECORDS_TO_SEND < num_of_records)
+    {
+        uint32_t tmp_compr_buf_size = compr_buf_size;
+        uint32_t tmp_dump_buf_size = dump_buf_size;
+        uint32_t shift_compr_buf = 0;
+
+        drs_status.dump_buf_status.segments_of_dump = num_of_records / MAX_DATA_RECORDS_TO_SEND;
+        drs_status.dump_buf_status.size_of_last_segment = num_of_records % MAX_DATA_RECORDS_TO_SEND;
+        drs_status.dump_buf_status.segments_of_dump += ((drs_status.dump_buf_status.size_of_last_segment)? 1 : 0);
+
+        uint32_t i = 0;
+
+        for(i = 0; i < drs_status.dump_buf_status.segments_of_dump ;i++)
+        {
+            uint32_t tmp_num_of_records = ( (i+DRS_SEGMENT_DEFAULT) == drs_status.dump_buf_status.segments_of_dump)
+                                           ? drs_status.dump_buf_status.size_of_last_segment : MAX_DATA_RECORDS_TO_SEND;
+
+            drs_status.dump_buf_status.addr_each_segment[i] = (uint32_t)(dump_buf + total_dump_len);
+
+            total_dump_len += drs_dump_segment_prepare(tmp_num_of_records, (dump_buf + total_dump_len), tmp_dump_buf_size - total_dump_len, 
+                                                  compr_buf + shift_compr_buf, tmp_compr_buf_size);
+        
+            shift_compr_buf += (MAX_DATA_RECORDS_TO_SEND * DATA_RECORD_SIZE);
+            tmp_compr_buf_size -= shift_compr_buf;
+        }
+        drs_status.dump_buf_status.addr_each_segment[i] = (uint32_t)(dump_buf + total_dump_len);
+
+        DBG_LOG(DRS_MODULE, "Total dump length before build string -> %d", (num_of_records * sizeof(data_record_t)));
+
+        DBG_LOG(DRS_MODULE, "Total dump length after build string -> %d", total_dump_len);
+
+    }
+    else
+    {
+        drs_status.dump_buf_status.segments_of_dump = DRS_SEGMENT_DEFAULT;
+        drs_status.dump_buf_status.target_segment = DRS_SEGMENT_DEFAULT;
+        drs_status.dump_buf_status.size_of_last_segment = 0;
+
+        total_dump_len = drs_dump_segment_prepare(num_of_records, dump_buf, dump_buf_size, compr_buf, compr_buf_size);
+    }
+
+    return total_dump_len;
+}
+
+uint32_t drs_dump_segment_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump_buf_size, char *compr_buf, uint32_t compr_buf_size)
 {
     assert_param(num_of_records > 0);
     assert_param(dump_buf != NULL);
@@ -382,15 +448,15 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
     get_device_id(&dev_id);
 
     dump_str_len = snprintf(dump_buf, dump_buf_size, "MSG.START;\r\n"
-                                                     "MSG.TYPE=%X;\r\n"
-                                                     "DID=%X;\r\n"
-                                                     "IMEI=%s;\r\n"
-                                                     "PV=%X.%X.%X;\r\n"
-                                                     "LOG.START;\r\n",
-                                                     0, //TODO: make an enum of this
-                                                     dev_id,
-                                                     lte_gps_ctrl_get_imei(),
-                                                     COM_PROTOCOL_VER_MAJOR, COM_PROTOCOL_VER_MINOR, COM_PROTOCOL_VER_PATCH);
+                                                    "MSG.TYPE=%X;\r\n"
+                                                    "DID=%X;\r\n"
+                                                    "IMEI=%s;\r\n"
+                                                    "PV=%X.%X.%X;\r\n"
+                                                    "LOG.START;\r\n",
+                                                    0, //TODO: make an enum of this
+                                                    dev_id,
+                                                    lte_gps_ctrl_get_imei(),
+                                                    COM_PROTOCOL_VER_MAJOR, COM_PROTOCOL_VER_MINOR, COM_PROTOCOL_VER_PATCH);
 
     // start index of compressed data is equal to the length of recently formatted string of message header + LOG.START;\r\n string
     total_dump_len += dump_str_len;
@@ -420,30 +486,30 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
             case DATA_REC_RD_TYPE_CAN:
             {
                 dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "DR(%X).C(%X)[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,T=%d;\r\n",
-                                                                                                  data_record.payload.can.slot_id,
-                                                                                                  data_record.payload.can.can_id,
-                                                                                                  data_record.payload.can.msg_id,
-                                                                                                  data_record.payload.can.data[0],
-                                                                                                  data_record.payload.can.data[1],
-                                                                                                  data_record.payload.can.data[2],
-                                                                                                  data_record.payload.can.data[3],
-                                                                                                  data_record.payload.can.data[4],
-                                                                                                  data_record.payload.can.data[5],
-                                                                                                  data_record.payload.can.data[6],
-                                                                                                  data_record.payload.can.data[7],
-                                                                                                  data_record.timestamp);
+                                                                                                data_record.payload.can.slot_id,
+                                                                                                data_record.payload.can.can_id,
+                                                                                                data_record.payload.can.msg_id,
+                                                                                                data_record.payload.can.data[0],
+                                                                                                data_record.payload.can.data[1],
+                                                                                                data_record.payload.can.data[2],
+                                                                                                data_record.payload.can.data[3],
+                                                                                                data_record.payload.can.data[4],
+                                                                                                data_record.payload.can.data[5],
+                                                                                                data_record.payload.can.data[6],
+                                                                                                data_record.payload.can.data[7],
+                                                                                                data_record.timestamp);
             }
             break;
 
             case DATA_REC_RD_TYPE_GPS:
             {
                 dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "GPS=%.7f,%.7f,%.1f,%.1f,%.1f,T=%d;\r\n",
-                                                                                                  data_record.payload.gps.latitude,
-                                                                                                  data_record.payload.gps.longtitude,
-                                                                                                  data_record.payload.gps.altitude,
-                                                                                                  data_record.payload.gps.speed,
-                                                                                                  data_record.payload.gps.course,
-                                                                                                  data_record.timestamp);
+                                                                                                data_record.payload.gps.latitude,
+                                                                                                data_record.payload.gps.longtitude,
+                                                                                                data_record.payload.gps.altitude,
+                                                                                                data_record.payload.gps.speed,
+                                                                                                data_record.payload.gps.course,
+                                                                                                data_record.timestamp);
             }
             break;
 
@@ -452,9 +518,9 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
                 uint8_t gpi_idx = gpio_mngr_get_io_idx(data_record.payload.gpio.io_pin, GPIO_PIN_WORK_AS_INPUT);
 
                 dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "GPI(%X)=%X,T=%d;\r\n",
-                	                                                                              data_record.payload.gpio.io_pin,
-                                                                                                  data_record.payload.gpio.PinState,
-                                                                                                  data_record.timestamp);
+                                                                                                data_record.payload.gpio.io_pin,
+                                                                                                data_record.payload.gpio.PinState,
+                                                                                                data_record.timestamp);
             }
             break;
 
@@ -463,9 +529,9 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
                 uint8_t adc_idx = gpio_mngr_get_io_idx(data_record.payload.gpio.io_pin, GPIO_PIN_WORK_AS_ADC);
 
                 dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "ADC(%X)=%.2f,T=%d;\r\n",
-                																				  data_record.payload.gpio.io_pin,
-                                                                                                  data_record.payload.gpio.adc_val,
-                                                                                                  data_record.timestamp);
+                                                                                                data_record.payload.gpio.io_pin,
+                                                                                                data_record.payload.gpio.adc_val,
+                                                                                                data_record.timestamp);
             }
             break;
 
@@ -494,6 +560,7 @@ uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump
 
     return total_dump_len;
 }
+
 
 drs_data_dump_state_t drs_get_data_dump_state(void)
 {
