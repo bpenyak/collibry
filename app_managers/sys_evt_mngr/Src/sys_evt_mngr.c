@@ -2,8 +2,7 @@
 #include "sd_card_mngr.h"
 #include <string.h>
 
-
-//#include "stm32f7xx_hal_iwdg.h"
+#define SYS_EVT_TASK_DELAY  1000
 
 #define SYS_EVT_MODULE      "SYSE"
 
@@ -114,9 +113,6 @@ static void sys_evt_task(void *arg)
 
   for (;;)
   {
-    #if USING_IWDT
-    pet_watchdog();
-    #endif
 
     RV_t status = get_msg_from_queue(get_sys_evt_queue_hndlr(), &event_data, NULL, SYS_EVT_QUEUE_MSG_TIMEOUT);
     if (status == RV_SUCCESS)
@@ -132,7 +128,7 @@ static void sys_evt_task(void *arg)
       }
 
     }
-    osDelay(SD_CARD_TASK_DELAY);
+    osDelay(SYS_EVT_TASK_DELAY);
   }
 }
 
@@ -142,14 +138,14 @@ static void hw_watchdog_init(void)
     // PR: IWDG_PRESCALER_4 = 0...
     //     IWDG_PRESCALER_256 = 6
     // Reload = (Time(ms)*32000 / (4*2^PR*1000))-1 
-    /* Set timeout to 10 seconds */
+    /* Set timeout to 30 seconds */
 
     static IWDG_HandleTypeDef xIwdgHandle =
     {
       .Instance       = IWDG,
       .Init.Prescaler = IWDG_PRESCALER_256,
       .Init.Window    = IWDG_WINDOW_DISABLE,
-      .Init.Reload    = 1249,
+      .Init.Reload    = 3750,
     };
 
     xResult = HAL_IWDG_Init( &xIwdgHandle );

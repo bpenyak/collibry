@@ -48,7 +48,8 @@ extern "C" {
 #define CAN_CTRL_RX_TASK_NAME        "canRxTask"
 #define CAN_CTRL_RX_TASK_DELAY_MS    1
 
-#define CAN_CTRL_SLOT_LENGH          256
+#define CAN_CTRL_SLOT_LENGH          50
+// #define CAN_CTRL_SLOT_LENGH          256
 #define CAN_CTRL_MIN_DATA_BIT        0
 #define CAN_CTRL_MAX_DATA_BIT        (CAN_MAX_DATA_LEN * 8)
 

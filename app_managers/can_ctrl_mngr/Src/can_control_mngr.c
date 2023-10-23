@@ -167,7 +167,8 @@ RV_t can_ctrl_init_filter(void)
   // .frequency_ms = 1000,
   // };
 
-   can_slot_settings_t can_slot_settings_1 = {
+  can_slot_settings_t can_slot_settings_1 = {
+  .dr_id = 0,
   .can_id = CAN_1,
   .msg_id = 0x620,
   .start_bit = 0,
@@ -177,15 +178,17 @@ RV_t can_ctrl_init_filter(void)
   };
 
    can_slot_settings_t can_slot_settings_2 = {
-  .can_id = CAN_1,
-  .msg_id = 0x621,
-  .start_bit = 0,
-  .stop_bit = 55,
-  .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-  .frequency_ms = 1000,
+    .dr_id = 1,
+    .can_id = CAN_1,
+    .msg_id = 0x621,
+    .start_bit = 0,
+    .stop_bit = 55,
+    .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+    .frequency_ms = 1000,
   };
 
   can_slot_settings_t can_slot_settings_3 = {
+  .dr_id = 2,
   .can_id = CAN_1,
   .msg_id = 0x622,
   .start_bit = 0,
@@ -195,6 +198,7 @@ RV_t can_ctrl_init_filter(void)
   };
 
    can_slot_settings_t can_slot_settings_4 = {
+  .dr_id = 3,
   .can_id = CAN_1,
   .msg_id = 0x623,
   .start_bit = 0,
@@ -204,6 +208,7 @@ RV_t can_ctrl_init_filter(void)
   };
 
    can_slot_settings_t can_slot_settings_5 = {
+  .dr_id = 4,
   .can_id = CAN_1,
   .msg_id = 0x624,
   .start_bit = 0,
@@ -213,6 +218,7 @@ RV_t can_ctrl_init_filter(void)
   };
 
    can_slot_settings_t can_slot_settings_6 = {
+  .dr_id = 5,
   .can_id = CAN_1,
   .msg_id = 0x625,
   .start_bit = 0,
@@ -222,6 +228,7 @@ RV_t can_ctrl_init_filter(void)
   };
 
    can_slot_settings_t can_slot_settings_7 = {
+  .dr_id = 6,
   .can_id = CAN_1,
   .msg_id = 0x626,
   .start_bit = 0,
@@ -231,6 +238,7 @@ RV_t can_ctrl_init_filter(void)
   };
 
   can_slot_settings_t can_slot_settings_8 = {
+  .dr_id = 7,
   .can_id = CAN_1,
   .msg_id = 0x627,
   .start_bit = 0,
@@ -240,6 +248,7 @@ RV_t can_ctrl_init_filter(void)
   };
 
   can_slot_settings_t can_slot_settings_9 = {
+  .dr_id = 8,
   .can_id = CAN_1,
   .msg_id = 0x628,
   .start_bit = 0,
@@ -249,6 +258,7 @@ RV_t can_ctrl_init_filter(void)
   };
 
   can_slot_settings_t can_slot_settings_10 = {
+  .dr_id = 10,
   .can_id = CAN_1,
   .msg_id = 0x629,
   .start_bit = 0,
@@ -258,6 +268,7 @@ RV_t can_ctrl_init_filter(void)
   };
 
   can_slot_settings_t can_slot_settings_11 = {
+  .dr_id = 11,
   .can_id = CAN_1,
   .msg_id = 0x680,
   .start_bit = 0,
@@ -267,6 +278,7 @@ RV_t can_ctrl_init_filter(void)
   };
 
   can_slot_settings_t can_slot_settings_12 = {
+  .dr_id = 12,
   .can_id = CAN_1,
   .msg_id = 0x681,
   .start_bit = 0,
@@ -276,12 +288,13 @@ RV_t can_ctrl_init_filter(void)
   };
 
   can_slot_settings_t can_slot_settings_13 = {
-   .can_id = CAN_1,
-   .msg_id = 0x630,
-   .start_bit = 0,
-   .stop_bit = 63,
-   .collection_type = CAN_CTRL_COLLECT_BY_TIME,
-   .frequency_ms = 5000,
+    .dr_id = 14,
+    .can_id = CAN_1,
+    .msg_id = 0x630,
+    .start_bit = 0,
+    .stop_bit = 63,
+    .collection_type = CAN_CTRL_COLLECT_BY_TIME,
+    .frequency_ms = 5000,
    };
 
 // // TODO: add init settings from FLASH memory
@@ -574,7 +587,10 @@ static bool can_slot_setting_validator(can_slot_settings_t settings)
     status |= RV_FAILURE;
   }
 
-  
+  if (settings.dr_id > CAN_CTRL_SLOT_LENGH)
+  {
+    status |= RV_FAILURE;
+  }
 
 if (CAN_CTRL_COLLECT_BY_TIME == settings.collection_type)
 {
@@ -623,13 +639,13 @@ RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings)
 
   if (RV_SUCCESS == can_slot_setting_validator(datasettings))
   {
-    empty_slot = get_empty_setting_slot();
-    if (0 <= empty_slot)
-    {
-      sdrammemcpy(&can_slot_setting[(uint16_t)empty_slot], &datasettings, sizeof(can_slot_settings_t));
-      can_slot_setting[(uint16_t)empty_slot].is_init = CAN_CTRL_SLOT_INIT;
+    //empty_slot = get_empty_setting_slot();
+    // if (0 <= empty_slot)
+    // {
+      sdrammemcpy(&can_slot_setting[(uint16_t)datasettings.dr_id], &datasettings, sizeof(can_slot_settings_t));
+      can_slot_setting[(uint16_t)datasettings.dr_id].is_init = CAN_CTRL_SLOT_INIT;
       status = flash_set_can_filter(can_slot_setting);
-    }
+    //}
   }
 
   return status;
@@ -663,34 +679,35 @@ RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number)
 
   if (slot_number < CAN_CTRL_SLOT_LENGH)
   {
-    uint16_t i = slot_number;
+    // uint16_t i = slot_number;
     // delete data from can_slot_setting array
-    for (; i < CAN_CTRL_SLOT_LENGH; i++)
-    {
-      if(CAN_CTRL_SLOT_INIT == can_slot_setting[i+1].is_init)
-      {
-        sdrammemcpy(&can_slot_setting[i], &can_slot_setting[i+1], sizeof(can_slot_settings_t));
-      }else
-      {
-        sdrammemcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
-        break;
-      }
-    }
+    // for (; i < CAN_CTRL_SLOT_LENGH; i++)
+    // {
+    //   if(CAN_CTRL_SLOT_INIT == can_slot_setting[i+1].is_init)
+    //   {
+    //     sdrammemcpy(&can_slot_setting[i], &can_slot_setting[i+1], sizeof(can_slot_settings_t));
+    //   }else
+    //   {
+    //     sdrammemcpy(&can_slot_setting[i], &can_slot_settings_def, sizeof(can_slot_settings_t));
+    //     break;
+    //   }
+    // }
+    sdrammemcpy(&can_slot_setting[slot_number], &can_slot_settings_def, sizeof(can_slot_settings_t));
     flash_set_can_filter(can_slot_setting);
 
     // delete data from can_slot_handle array
-    i = slot_number;
-    for (; i < CAN_CTRL_SLOT_LENGH; i++)
-    {
-      if(CAN_CTRL_SLOT_INIT == can_slot_handle[i+1].is_init)
-      {
-        sdrammemcpy(&can_slot_handle[i], &can_slot_handle[i+1], sizeof(can_data_hndl_t));
-      }else
-      {
-        sdrammemcpy(&can_slot_handle[i], &can_slot_handle_def, sizeof(can_data_hndl_t));
-        break;
-      }
-    }
+    // i = slot_number;
+    // for (; i < CAN_CTRL_SLOT_LENGH; i++)
+    // {
+    //   if(CAN_CTRL_SLOT_INIT == can_slot_handle[i+1].is_init)
+    //   {
+    //     sdrammemcpy(&can_slot_handle[i], &can_slot_handle[i+1], sizeof(can_data_hndl_t));
+    //   }else
+    //   {
+    //     sdrammemcpy(&can_slot_handle[i], &can_slot_handle_def, sizeof(can_data_hndl_t));
+    //     break;
+    //   }
+    // }
     status = RV_SUCCESS;
   }
   return status;

@@ -192,6 +192,8 @@ static void data_record_task(void *arg)
     bool need_to_dump = false;
     uint32_t records_to_dump = 0;
     static uint32_t last_time_based_dump = 0;
+    uint32_t current_ticks = 0; 
+    static uint64_t watchdog_prev_time = 0;
 
     // These functions are designed for testing purposes only
     // cmp_test();
@@ -200,6 +202,19 @@ static void data_record_task(void *arg)
 
     for (;;)
     {
+      #if USING_IWDT
+      if (watchdog_prev_time > pdTICKS_TO_MS(xTaskGetTickCount()))
+      {
+        watchdog_prev_time = 0; 
+      }
+      
+      if ((watchdog_prev_time + IWDT_DELAY_MS) <= (pdTICKS_TO_MS(xTaskGetTickCount())))
+      {
+        watchdog_prev_time = pdTICKS_TO_MS(xTaskGetTickCount());
+        pet_watchdog();
+      }      
+      #endif
+
         if (RV_FAILURE == is_power_on)
         {
           is_power_on = sd_card_internal_evt_handler(SYS_EVT_POWER_ON);
@@ -217,40 +232,78 @@ static void data_record_task(void *arg)
         {
             case DRS_DATA_DUMP_IDLE:
             {
-                if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_NUMBER)
+                current_ticks = xTaskGetTickCount();
+
+                // Rapid mode part
+                if (drs_status.rm_state.state)
                 {
-                    if (drs_status.telemetry_conf.telemetry_conf_data <= circular_buf_size(cbuf))
-                	{
-                    	records_to_dump = drs_status.telemetry_conf.telemetry_conf_data;
-                    	need_to_dump = true;
-                    }
-                }
-                else if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)
-                {
-                    uint32_t current_ticks = xTaskGetTickCount();
                     if (current_ticks < last_time_based_dump)
                     {
                         last_time_based_dump = 0;
                     }
-                    if ((current_ticks - last_time_based_dump) >= (drs_status.telemetry_conf.telemetry_conf_data * configTICK_RATE_HZ))
+                    if ((current_ticks - last_time_based_dump) >= (rapid_mode_data.rapid_mode_freq * configTICK_RATE_HZ))
                     {
-                    	last_time_based_dump = current_ticks;
-                    	records_to_dump = circular_buf_size(cbuf);
-                        need_to_dump = true;
+                        last_time_based_dump = current_ticks;
+                        drs_status.rm_state.curr_time += rapid_mode_data.rapid_mode_freq;
+                        if (drs_status.rm_state.curr_time >= rapid_mode_data.rapid_mode_timeout)
+                        {
+                            // Stop rapid mode for next iteration
+                            drs_status.rm_state.state = 0;
+                            drs_status.rm_state.curr_time = 0;
+
+                            DBG_LOG(DRS_MODULE, "Rapid mode disabled");
+                        }
+
+                        records_to_dump = circular_buf_size(cbuf);
+                        if (records_to_dump > 0)
+                        {
+                            need_to_dump = true;
+                        }
                     }
                 }
+                // Regular mode part
+                else
+                {
+                    if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_NUMBER)
+                    {
+                        if (drs_status.telemetry_conf.telemetry_conf_data <= circular_buf_size(cbuf))
+                        {
+                            records_to_dump = drs_status.telemetry_conf.telemetry_conf_data;
+                            need_to_dump = true;
+                        }
+                    }
+                    else if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)
+                    {
+                        
+                        if (current_ticks < last_time_based_dump)
+                        {
+                            last_time_based_dump = 0;
+                        }
+                        if ((current_ticks - last_time_based_dump) >= (drs_status.telemetry_conf.telemetry_conf_data * configTICK_RATE_HZ))
+                        {
+                            last_time_based_dump = current_ticks;
+                            records_to_dump = circular_buf_size(cbuf);
+                            if (records_to_dump > 0)
+                            {
+                                need_to_dump = true;
+                            }
+                        }
+                    }
+                }
+
+                // Preparing data records if necessary
                 if (need_to_dump)
                 {
                     DBG_LOG(DRS_MODULE, "Time to dump data records...");
 
                     if (records_to_dump >= DRS_MAX_DUMP_RECORDS_NUM)
                     {
-                    	records_to_dump = DRS_MAX_DUMP_RECORDS_NUM;
+                        records_to_dump = DRS_MAX_DUMP_RECORDS_NUM;
                     }
 
                     drs_status.dump_str_len = drs_dump_prepare(records_to_dump, drs_status.dump_buf, drs_status.dump_buf_size, drs_status.compr_buf, drs_status.compr_buf_size);
                     drs_status.dump_state = DRS_DATA_DUMP_READY;
-                    
+
                     DBG_LOG(DRS_MODULE, "Dump is ready");
 
                     need_to_dump = false;
@@ -528,6 +581,18 @@ void drs_get_data_dump_str_buffer(uint8_t **dump_buf, uint32_t *dump_str_len)
     *dump_str_len = drs_status.dump_str_len;
 }
 
+void drs_rapid_mode_enable(uint8_t enable)
+{
+    assert_param((enable == 0) || (enable == 1));
+
+    const char *state_str[2] = {"disabled", "enabled"};
+
+    drs_status.rm_state.state = enable;
+    drs_status.rm_state.curr_time = 0;
+
+    DBG_LOG(DRS_MODULE, "Rapid mode %s", state_str[enable]);
+}
+
 RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag)
 {
   RV_t status = RV_FAILURE;
@@ -643,15 +708,33 @@ RV_t init_device_id(void)
   return status;
 }
 
-RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data)
+RV_t drs_rapid_mode_checker(drs_rapid_mode_t rm_data)
 {
   RV_t status = RV_FAILURE;
 
-  rapid_mode_data.rapid_mode_state = rm_data.rapid_mode_state;
-  rapid_mode_data.rapid_mode_freq = rm_data.rapid_mode_freq * 1000; //convert sec to millisec
-  rapid_mode_data.rapid_mode_timeout = rm_data.rapid_mode_timeout * 1000; // //convert sec to millisec
+  if (((rm_data.rapid_mode_freq % DRS_MIN_RM_FREQ_S) == 0) &&
+    (rm_data.rapid_mode_freq >= DRS_MIN_RM_FREQ_S) &&
+    (rm_data.rapid_mode_freq <= DRS_MAX_RM_FREQ_S) &&
+    (rm_data.rapid_mode_timeout >= DRS_MIN_RM_TIMEOUT_S) &&
+    (rm_data.rapid_mode_timeout <= DRS_MAX_RM_TIMEOUT_S))
+  {
+    status = RV_SUCCESS;
+  }
+  return status;
+}
 
-  status = RV_SUCCESS;
+RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data)
+{
+  RV_t status = RV_FAILURE;
+ 
+  if (RV_SUCCESS == drs_rapid_mode_checker(rm_data))
+  {
+    rapid_mode_data.rapid_mode_freq = rm_data.rapid_mode_freq; 
+    rapid_mode_data.rapid_mode_timeout = rm_data.rapid_mode_timeout; 
+
+    status = flash_set_drs_rapid_mode_cfg(&rapid_mode_data);
+  }
+
   return status;
 }
 
@@ -659,14 +742,34 @@ RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data)
 {
   RV_t status = RV_FAILURE;
 
-  rm_data->rapid_mode_state =   rapid_mode_data.rapid_mode_state;
-  rm_data->rapid_mode_freq =    rapid_mode_data.rapid_mode_freq / 1000; //convert millisec to sec
-  rm_data->rapid_mode_timeout = rapid_mode_data.rapid_mode_timeout / 1000; // //convert millisec to sec
+  rm_data->rapid_mode_freq =    rapid_mode_data.rapid_mode_freq;
+  rm_data->rapid_mode_timeout = rapid_mode_data.rapid_mode_timeout;
 
   status = RV_SUCCESS;
   return status;
 }
 
+RV_t flash_set_drs_rapid_mode_cfg(drs_rapid_mode_t *rm_data)
+{
+  RV_t status = RV_FAILURE;
+  qspi_data_t data = {0};
+
+  data.len = sizeof(drs_rapid_mode_t);
+  data.data = (uint8_t*)rm_data;
+  data.address = FLASH_ADDR_DRS_RAPID_MODE;
+  status = qspi_mngr_set_data(&data);
+
+  return status;
+}
+
+RV_t flash_get_drs_rapid_mode_cfg(drs_rapid_mode_t *rm_data)
+{
+  RV_t status = RV_FAILURE;
+
+  status = qspi_mngr_get_data((uint8_t*)rm_data, FLASH_ADDR_DRS_RAPID_MODE, sizeof(drs_rapid_mode_t));
+
+  return status;
+}
 
 RV_t flash_set_drs_collection_data(drs_telemetry_conf_t *collect_data)
 {
@@ -705,10 +808,11 @@ RV_t get_drs_collection_data(drs_telemetry_conf_t *collect_data)
   return status;
 }
 
-RV_t init_drs_collection_data(void)
+RV_t init_drs_nvm_cfg(void)
 {
   RV_t status = RV_FAILURE;
   drs_telemetry_conf_t drs_coll_data = {0};
+  drs_rapid_mode_t rm_data = {0};
 
   status = flash_get_drs_collection_data(&drs_coll_data);
   if (RV_SUCCESS == status)
@@ -716,7 +820,7 @@ RV_t init_drs_collection_data(void)
     sdrammemcpy(&drs_status.telemetry_conf, &drs_coll_data, sizeof(drs_telemetry_conf_t));
   }
 
-  // Validate and set to default if needed 
+  // Validate telemetry configuration and set to default if needed 
   if (drs_status.telemetry_conf.telemetry_collect_type >= DRS_TELEMETRY_COLLECTION_COUNT)
   {
     drs_status.telemetry_conf.telemetry_collect_type = DRS_TELEMETRY_COLLECTION_BY_NUMBER;
@@ -737,6 +841,23 @@ RV_t init_drs_collection_data(void)
     {
       drs_status.telemetry_conf.telemetry_conf_data = DRS_DEFAULT_TELEMETRY_CONF_TIME;
     }
+  }
+
+  status = flash_get_drs_rapid_mode_cfg(&rm_data);
+  if (RV_SUCCESS == status)
+  {
+    sdrammemcpy(&rapid_mode_data, &rm_data, sizeof(drs_rapid_mode_t));
+  }
+
+  // Validate rapid mode configuration and set to default if needed 
+  if (((rapid_mode_data.rapid_mode_freq % 10) != 0) ||
+      (rapid_mode_data.rapid_mode_freq < 10) ||
+      (rapid_mode_data.rapid_mode_freq > 100) ||
+      (rapid_mode_data.rapid_mode_timeout < 60) ||
+      (rapid_mode_data.rapid_mode_timeout > 600))
+  {
+     rapid_mode_data.rapid_mode_freq = 10;
+     rapid_mode_data.rapid_mode_timeout = 60;
   }
 
   return status;
