@@ -29,7 +29,7 @@ void cann_comm_otwc_cb(void *p_context)
 
   uint16_t len = 0;
   memset(otwc_response_buffer, '\0', sizeof(otwc_response_buffer));
-  sprintf(otwc_response_buffer, "%s", OTWC_DATA_COMMAND_GET_START_STR);
+  sprintf(otwc_response_buffer, OTWC_DATA_COMMAND_GET_START_STR, state->config_data->slot_id);
 
   len = strlen(otwc_response_buffer);
   snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X,", state->responce_data.msg_id);

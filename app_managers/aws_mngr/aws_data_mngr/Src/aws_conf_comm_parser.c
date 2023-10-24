@@ -743,7 +743,7 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
 
 RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
-  //SET.RM=15,30;
+  //SET.OTWC1=1,620,621,8,11,22,33,44,55,66,77,88,1;
   //GET.OTWC1;
   RV_t status = RV_FAILURE;
   uint8_t data_idx = 0;
@@ -780,7 +780,227 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       break;
 
     case AWS_COMMAND_TYPE_SET:
+      cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_INIT;
+
+      data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_OTWC_DATA));
+      data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_OTWC_DATA));
+      //fill temp data array IDs data
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      //find index of start data
+      //set slot_id data
+      if (isNumeric(data_str) && ( i > 0))
+      {
+        cmd_storage->command_data.otwc_data.slot_id = atoi(data_str);
+      }
+      else
+      {
+        cmd_storage->command_data.can_slot_setting.dr_id = OTWC_CFG_LENGHT;
+        cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+        status = RV_SUCCESS;
+        break;
+      }
+      data_idx++;
+      //set can_id data
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+
+      bool is_not_hex = false;
+      if (i > 0)
+      {
+        for (size_t i = 0; i < strlen(data_str); i++)
+        {
+          if(0 == isxdigit(data_str[i]))
+          {
+            cmd_storage->command_data.otwc_data.request_descr.can_id= CAN_MAX_VAL;
+            is_not_hex = true;
+            cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+            status = RV_SUCCESS;
+            break;
+          }
+          cmd_storage->command_data.otwc_data.request_descr.can_id= atoi(data_str);
+        }
+      }
+      else
+      {
+        cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+        status = RV_SUCCESS;
+        break;
+      }
+            
+      data_idx++;
+      // set request msg ID data
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+
+      is_not_hex = false;
+      if (i > 0)
+      {
+        for (size_t i = 0; i < strlen(data_str); i++)
+        {
+          if(0 == isxdigit(data_str[i]))
+          {
+            cmd_storage->command_data.otwc_data.request_descr.msg_id = CAN_1_ID_END + 1;
+            is_not_hex = true;
+            cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+            status = RV_SUCCESS;
+            break;
+          }
+        }
+      }
+      else
+      {
+        cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+        status = RV_SUCCESS;
+        break;
+      }
+
+      if (!is_not_hex)
+      {
+       cmd_storage->command_data.otwc_data.request_descr.msg_id = strtol(data_str, NULL, 16);
+      }
       
+      data_idx++;
+      // set responce msg ID data
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+
+      is_not_hex = false;
+      if (i > 0)
+      {
+        for (size_t i = 0; i < strlen(data_str); i++)
+        {
+          if(0 == isxdigit(data_str[i]))
+          {
+            cmd_storage->command_data.otwc_data.responce_id = CAN_1_ID_END + 1;
+            is_not_hex = true;
+            cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+            status = RV_SUCCESS;
+            break;
+          }
+          
+        }
+      }
+      else
+      {
+        cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+        status = RV_SUCCESS;
+        break;
+      }
+
+      if (!is_not_hex)
+      {
+       cmd_storage->command_data.otwc_data.responce_id = strtol(data_str, NULL, 16);
+      }
+      
+      data_idx++;
+
+      //set payload length
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      if (isNumeric(data_str) && (i > 0))
+      {
+        cmd_storage->command_data.otwc_data.request_descr.msg_len = atoi(data_str);
+      }
+      else
+      {
+        cmd_storage->command_data.otwc_data.request_descr.msg_len = CAN_MAX_DATA_LEN + 1;
+        cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+        status = RV_SUCCESS;
+      }
+      data_idx++;
+
+      //set payload
+      if (cmd_storage->command_data.otwc_data.request_descr.msg_len <= CAN_MAX_DATA_LEN)
+      {
+        for (size_t i = 0; i < cmd_storage->command_data.otwc_data.request_descr.msg_len; i++)
+        { // fill can payload
+          size_t k = 0;
+          memset(data_str, 0, sizeof(data_str));
+          for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
+          {
+            data_str[k++] = command_string->command_data[data_idx];
+          }
+
+          if (k > 0)
+          {
+            is_not_hex = false;
+            for (size_t j = 0; j < strlen(data_str); j++)
+            {
+              if(0 == isxdigit(data_str[j]))
+              {
+                is_not_hex = true;
+                cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+                status = RV_SUCCESS;
+                break;
+              }
+                    
+            }
+
+            if (!is_not_hex)
+            {
+              cmd_storage->command_data.otwc_data.request_descr.msg_data[i] = strtol(data_str, NULL, 16);
+              data_idx ++;
+            }
+          }
+          else
+          {
+            cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+            status = RV_SUCCESS;
+            break;
+          }
+        }
+      }
+      else
+      { // CAN payload len not valid
+        cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+        status = RV_SUCCESS;
+        break;
+      }
+
+      // get check response state
+      i = 0;
+      memset(data_str, 0, sizeof(data_str));
+      for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
+      {
+        data_str[i++] = command_string->command_data[data_idx];
+      }
+      if (isNumeric(data_str) && (i > 0))
+      {
+        if ((atoi(data_str) <= 1) && (atoi(data_str) >= 0))
+        {
+          cmd_storage->command_data.otwc_data.check_responce = atoi(data_str);
+        }
+        else
+        {
+          cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+          status = RV_SUCCESS;
+        }
+      }
+      else
+      {
+        cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+        status = RV_SUCCESS;
+      }
+      status = RV_SUCCESS;
       break;
 
     default:
@@ -1339,7 +1559,7 @@ RV_t cmd_set_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   {
     if (cmd_storage->command_data.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)
     {
-      cmd_storage->command_data.telemetry_conf.telemetry_conf_data = cmd_storage->command_data.telemetry_conf.telemetry_conf_data * 1000; // sec in msec
+      cmd_storage->command_data.telemetry_conf.telemetry_conf_data = cmd_storage->command_data.telemetry_conf.telemetry_conf_data; 
     }
     
     status = flash_set_drs_collection_data(&cmd_storage->command_data.telemetry_conf);
@@ -1372,7 +1592,7 @@ RV_t cmd_get_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   {
     if (cmd_storage->command_data.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)
     {
-      cmd_storage->command_data.telemetry_conf.telemetry_conf_data = cmd_storage->command_data.telemetry_conf.telemetry_conf_data / 1000;
+      cmd_storage->command_data.telemetry_conf.telemetry_conf_data = cmd_storage->command_data.telemetry_conf.telemetry_conf_data;
     }
     sprintf(responce, CMD_PARSER_DEVICE_GET_COLLECT_CONF_RESP,  cmd_storage->command_data.telemetry_conf.telemetry_collect_type,
                                                                 cmd_storage->command_data.telemetry_conf.telemetry_conf_data,
@@ -1391,6 +1611,21 @@ RV_t cmd_get_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 RV_t cmd_set_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 {
   RV_t status = RV_FAILURE;
+
+  if (OTWC_SLOT_INIT == cmd_storage->command_data.otwc_data.is_init)
+  {
+    status = otwc_set_settings_to_slot_for_number(cmd_storage->command_data.otwc_data.slot_id, cmd_storage->command_data.otwc_data);
+  }
+
+  strcat(responce, cmd_storage->command_in_str);
+  if (RV_SUCCESS == status)
+  {
+    strcat(responce, CMD_PARSER_DEVICE_RESP_OK);
+  }
+  else
+  {
+    strcat(responce, CMD_PARSER_DEVICE_RESP_ERR);
+  }
 
   return status;
 }

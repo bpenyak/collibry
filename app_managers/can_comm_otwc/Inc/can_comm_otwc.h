@@ -36,7 +36,7 @@ extern "C" {
 #define OTWC_WAIT_TIME_MS      5000
 #define OTWC_CFG_LENGHT        50
 
-#define OTWC_DATA_COMMAND_GET_START_STR  "MSG.START;\r\nMSG.TYPE=2;\r\nRESP.OTWC="
+#define OTWC_DATA_COMMAND_GET_START_STR  "MSG.START;\r\nMSG.TYPE=2;\r\nRESP.OTWC=%d,"
 #define OTWC_DATA_COMMAND_GET_END_STR    "\r\nMSG.END;\n"
 #define OTWC_RESPONSE_BUFFER_LEN         1024
 
@@ -105,8 +105,8 @@ typedef void (*can_comm_otwc_cb)(void *p_context);
 void otwc_comm_handler(can_data_t data);
 RV_t otwc_init(can_comm_otwc_cb callback);
 RV_t otwc_deinit(void);
-RV_t otwc_set_settings_to_slot_for_number(uint16_t slot_number, otwc_record_cfg_descr_t settings);
 RV_t otwc_get_settings_from_slot(uint16_t setting_idx, otwc_record_cfg_descr_t *otwc_settings);
+RV_t otwc_set_settings_to_slot_for_number(uint16_t slot_number, otwc_record_cfg_descr_t settings);
 RV_t otwc_delete_settings_from_slot(uint16_t slot_number);
 RV_t otwc_delete_all_settings_from_slots(void);
 can_number_t otwc_get_can_bus(void);
