@@ -648,6 +648,23 @@ static RV_t aws_response_data_to_cloud(uint8_t *responce_data)
   return status;
 }
 
+RV_t aws_response_data_to_otwc_topic(uint8_t *responce_data)
+{
+  RV_t status = RV_FAILURE;
+  aws_data_mngr_t aws_data = {0};
+
+  // sdrammemcpy(aws_data.topic_name, MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC, strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC));
+  sdrammemcpy(aws_data.topic_name, aws_get_mqtt_comm_get_data_pub_topic_ptr(), strlen(aws_get_mqtt_comm_get_data_pub_topic_ptr()));
+  // aws_data.topic_name_length = strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC);
+  aws_data.topic_name_length = strlen(aws_get_mqtt_comm_get_data_pub_topic_ptr());
+  sdrammemcpy(aws_data.payload, responce_data, strlen(responce_data));
+  aws_data.payload_length = strlen(responce_data);
+
+  status = aws_data_set_to_queue(aws_data);
+
+  return status;
+}
+
 static RV_t aws_command_execution(aws_config_command_t *command_storage)
 {
   RV_t status = RV_FAILURE;

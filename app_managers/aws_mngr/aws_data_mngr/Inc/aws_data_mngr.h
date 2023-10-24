@@ -189,6 +189,7 @@ uint16_t get_start_index_substr_in_str(uint8_t *str, uint8_t *substr);
 
 void aws_data_mngr_dbg_lod_stat_set(uint8_t status);
 uint8_t aws_data_mngr_dbg_lod_stat_get(void);
+RV_t aws_response_data_to_otwc_topic(uint8_t *responce_data);
 
 
 

@@ -1,5 +1,6 @@
 #include "string.h"
 #include "can_comm_otwc.h"
+#include "aws_data_mngr.h"
 
 #define OTWC_MODULE     "OTWC"
 
@@ -9,6 +10,7 @@ static RV_t flash_get_otwc_setting(otwc_record_cfg_descr_t *otwc_settings);
 static otwc_handle_t otwc_handle = OTWC_HNDL_INIT;
 
 static otwc_record_cfg_descr_t otwc_config[OTWC_CFG_LENGHT] = {OTWC_CFG_INIT};
+static uint8_t otwc_response_buffer[OTWC_RESPONSE_BUFFER_LEN] = {'\0'};
 
 can_comm_otwc_cb externall_calback;
 
@@ -25,6 +27,22 @@ void cann_comm_otwc_cb(void *p_context)
       }
   #endif
 
+  uint16_t len = 0;
+  memset(otwc_response_buffer, '\0', sizeof(otwc_response_buffer));
+  sprintf(otwc_response_buffer, "%s", OTWC_DATA_COMMAND_GET_START_STR);
+
+  len = strlen(otwc_response_buffer);
+  snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X,", state->responce_data.msg_id);
+
+  for (size_t i = 0; i < state->responce_data.msg_len; i++)
+  {
+    len = strlen(otwc_response_buffer);
+    snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X,", state->responce_data.msg_data[i]);
+  }
+  len = strlen(otwc_response_buffer);
+  snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%s", OTWC_DATA_COMMAND_GET_END_STR);
+
+  aws_response_data_to_otwc_topic(otwc_response_buffer);
 }
 
 static RV_t otwc_slot_setting_validator(otwc_record_cfg_descr_t settings)

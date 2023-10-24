@@ -31,11 +31,14 @@ extern "C" {
 #include "logs.h"
 
 #define OTWC_LOGS_ENABLE       1
-
 #define OTWC_MSG_TIMEOUT       0
 
 #define OTWC_WAIT_TIME_MS      5000
 #define OTWC_CFG_LENGHT        50
+
+#define OTWC_DATA_COMMAND_GET_START_STR  "MSG.START;\r\nMSG.TYPE=2;\r\nRESP.OTWC="
+#define OTWC_DATA_COMMAND_GET_END_STR    "\r\nMSG.END;\n"
+#define OTWC_RESPONSE_BUFFER_LEN         1024
 
 #define OTWC_CAN_DATA_INIT      {    \
   .can_id = OTWC_CAN_ID,             \
