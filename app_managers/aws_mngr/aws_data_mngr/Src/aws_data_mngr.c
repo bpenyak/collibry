@@ -370,10 +370,11 @@ static aws_data_msg_type_t get_msg_type(aws_data_mngr_t *msg)
 
 static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_string_t *command_string)
 {
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint16_t comm_start_idx = 0;
   uint16_t comm_end_idx   = 0;
   uint16_t command_data_string_idx = 0;
+  uint16_t find_cnt = 0;
 
   // clear command_string data
   for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
@@ -388,6 +389,12 @@ static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_str
   for (; aws_dat->payload[comm_start_idx] != AWS_DATA_MSG_STR_TERMINATOR;)
   {
     comm_start_idx++;
+    find_cnt ++;
+    if (find_cnt >= AWS_DATA_COMMAND_MAX_SIZE)
+    {
+      status = RV_FAILURE;
+      break;
+    }
   }
   comm_start_idx += strlen(AWS_DATA_MSG_STR_END);
   comm_end_idx =  get_start_index_substr_in_str(aws_dat->payload, AWS_DATA_MSG_END_STR);
@@ -406,10 +413,17 @@ static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_str
     {
       // fill the command data string_table
       size_t i = 0;
+      find_cnt = 0;
       for (; aws_dat->payload[comm_start_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
       {
         command_string[command_data_string_idx].command_data[i] = aws_dat->payload[comm_start_idx];
         comm_start_idx ++;
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_COMMAND_MAX_SIZE)
+        {
+          status = RV_FAILURE;
+          break;
+        }
       }
       //set ";" - for ending string 
       command_string[command_data_string_idx].command_data[i] = aws_dat->payload[comm_start_idx];
@@ -418,10 +432,9 @@ static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_str
       comm_start_idx += strlen(AWS_DATA_MSG_STR_END);
       command_data_string_idx ++; 
     }
-    status = RV_SUCCESS;
+    
   }
   return status;
-
 }
 
 static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
