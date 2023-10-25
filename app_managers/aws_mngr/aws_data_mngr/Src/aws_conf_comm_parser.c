@@ -13,9 +13,10 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
-  uint8_t data_str[10] = {'\0'};
+  uint8_t data_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {'\0'};
   uint8_t data_idx = 0;
   uint8_t i = 0;
+  uint16_t find_cnt = 0;
 
   switch (cmd_storage->command_type)
   {
@@ -26,6 +27,11 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR); data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       if (isNumeric(data_str)
           && (atoi(data_str) < CAN_CTRL_SLOT_LENGH)
@@ -45,9 +51,15 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD));
       data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_DATA_RECORD));
       //fill temp data array IDs data
+      find_cnt = 0;
       for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       //find index of start data
       //set slot_id data
@@ -62,19 +74,31 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       }
       //set can_id data
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       cmd_storage->command_data.can_slot_setting.can_id = atoi(data_str);
       data_idx++;
       // set msg ID data
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       bool is_not_hex = false;
@@ -98,19 +122,31 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
 
       //set start bit
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       cmd_storage->command_data.can_slot_setting.start_bit = atoi(data_str);
       data_idx++;
       //set stop bit
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       if (atoi(data_str) < 255)
       {
@@ -124,10 +160,16 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       data_idx++;
       //set collection type
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       if (isNumeric(data_str) 
           && (atoi(data_str) < CAN_CTRL_COLLECT_TYPE_COUNT))
@@ -143,10 +185,16 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       data_idx++;
       //set frequency in ms
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       if (((atoi(data_str) > (CAN_CTRL_MIN_COLLECT_TIME_MS / 1000)) && (atoi(data_str) < (CAN_CTRL_MAX_COLLECT_TIME_MS / 1000)) ) 
         || (atoi(data_str) == 0))
@@ -174,7 +222,8 @@ RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config
   //GET.DID;
   RV_t status = RV_FAILURE;
   uint8_t id_idx = 0;
-  uint8_t num_str[10] = {0};
+  uint8_t num_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
+  uint16_t find_cnt = 0;
 
   switch (cmd_storage->command_type)
   {
@@ -183,12 +232,25 @@ RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config
       break;
 
     case AWS_COMMAND_TYPE_SET:
-      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++){}
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++)
+      {
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
+      }
       id_idx++;
-        for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+      find_cnt = 0;
+      for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
       {
         num_str[i] = command_string->command_data[id_idx];
         id_idx ++;
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       sdrammemcpy(cmd_storage->command_data.device_id, num_str, strlen(num_str));
@@ -209,14 +271,22 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
   
   RV_t status = RV_FAILURE;
   can_number_t can_id = CAN_UNDEF;
-  uint8_t num_str[10] = {0};
+  uint8_t num_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
 
   uint8_t id_idx = 0;
+  uint16_t find_cnt = 0;
 
   switch (cmd_storage->command_type)
   {
     case AWS_COMMAND_TYPE_GET:
-      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR); id_idx++){}
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR); id_idx++)
+      {
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
+      }
       id_idx--;
       if (isNumeric(command_string->command_data[id_idx]))
       {
@@ -231,14 +301,29 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
       break;
 
     case AWS_COMMAND_TYPE_SET:
-      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++){}
+      find_cnt = 0;
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++)
+      {
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
+      }
       id_idx--;
+      
       cmd_storage->command_data.can_setting.can_id = (can_number_t)atoi(&command_string->command_data[id_idx]);
       id_idx +=2;
+      find_cnt = 0;
       for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
       {
         num_str[i] = command_string->command_data[id_idx];
         id_idx ++;
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }  
       
       cmd_storage->command_data.can_setting.can_speed = atoi(num_str);
@@ -258,7 +343,8 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
   //GET.GPS;
   RV_t status = RV_FAILURE;
   uint8_t id_idx = 0;
-  uint8_t num_str[4] = {0};
+  uint8_t num_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
+  uint16_t find_cnt = 0;
 
   switch (cmd_storage->command_type)
   {
@@ -267,12 +353,26 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
       break;
 
     case AWS_COMMAND_TYPE_SET:
-      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++){}
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++)
+      {
+        id_idx ++;
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
+      }
       id_idx++;
+      id_idx = 0;
       for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
       {
         num_str[i] = command_string->command_data[id_idx];
         id_idx ++;
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       if ((id_idx != 0)
@@ -304,9 +404,10 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
-  uint8_t data_str[10] = {0};
+  uint8_t data_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
   uint8_t data_idx = 0;
   uint8_t i = 0;
+  uint16_t find_cnt = 0;
 
   switch (cmd_storage->command_type)
   {
@@ -317,6 +418,11 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
       for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR); data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       if(i == 0)
@@ -339,9 +445,15 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
       data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_GPI));
       data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_GPI));
       //fill temp data array GPI number data
+      find_cnt = 0;
       for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       //find index of start data
       //set GPI number data
@@ -359,10 +471,16 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
       data_idx++;
       //set GPIO collection behavior data
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       if ((isNumeric(data_str))
@@ -378,10 +496,16 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
       data_idx++;
       //set GPIO timeout data
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       if ((isNumeric(data_str))
@@ -412,9 +536,10 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
-  uint8_t data_str[10] = {0};
+  uint8_t data_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
   uint8_t data_idx = 0;
   uint8_t i = 0;
+  uint16_t find_cnt = 0;
 
   switch (cmd_storage->command_type)
   {
@@ -425,8 +550,12 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
       for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR); data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
-
 
       if (i == 0)
       {
@@ -448,9 +577,15 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
       data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_GPO));
       data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_GPO));
       //fill temp data array GPI number data
+      find_cnt = 0;
       for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       //find index of start data
       //set GPI number data
@@ -468,10 +603,16 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
       data_idx++;
       //set GPO pin state
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       if (isNumeric(data_str) && (i > 0))
@@ -485,10 +626,16 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
       data_idx++;
       //set GPO behavior
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       if (isNumeric(data_str) && (i > 0))
@@ -503,10 +650,16 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
       data_idx++;
       //set GPO timeout
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       if ((isNumeric(data_str)) && (i > 0))
@@ -536,9 +689,10 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
-  uint8_t data_str[10] = {0};
+  uint8_t data_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
   uint8_t data_idx = 0;
   uint8_t i = 0;
+  uint16_t find_cnt = 0;
 
   switch (cmd_storage->command_type)
   {
@@ -549,6 +703,11 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
       for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR); data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       if (i == 0)
@@ -572,9 +731,15 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
       data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_ADC));
       data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_ADC));
       //fill temp data array GPI number data
+      find_cnt = 0;
       for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       //find index of start data
       //set ADC number data
@@ -582,19 +747,31 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
       data_idx++;
       //set ADC collection type pin state
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       cmd_storage->command_data.gpio.gpio_bhwr = (gpio_behavior_t)atoi(data_str);
       data_idx++;
       //set ADC timeout
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       cmd_storage->command_data.gpio.timeout = atoi(data_str); // convert seconds to milliseconds 
       data_idx++;
@@ -617,9 +794,10 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
-  uint8_t data_str[10] = {0};
+  uint8_t data_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
   uint8_t data_idx = 0;
   uint8_t i = 0;
+  uint16_t find_cnt = 0;
 
   switch (cmd_storage->command_type)
   {
@@ -632,14 +810,27 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
       data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_TELEMETRY));
       data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_TELEMETRY));
       //find start argument position
-      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++){}
+      for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
+      {
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
+      }
       data_idx++;
       //set TM collection type 
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       if (isNumeric(data_str) && (i > 0) && (atoi(data_str) < DRS_TELEMETRY_COLLECTION_COUNT))
       {
@@ -653,10 +844,16 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
       data_idx++;
       //set timeout / number of collect data
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       if (isNumeric(data_str) && (i > 0) && (atoi(data_str) > 0))
@@ -683,8 +880,9 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
   //GET.RM;
   RV_t status = RV_FAILURE;
   uint8_t id_idx = 0;
-  uint8_t freq_str[10] = {0};
-  uint8_t timeout_str[10] = {0};
+  uint8_t freq_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
+  uint8_t timeout_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
+  uint16_t find_cnt = 0;
 
   switch (cmd_storage->command_type)
   {
@@ -694,22 +892,41 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
 
     case AWS_COMMAND_TYPE_SET:
       // find start arg position '='
-      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++){}
+      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++)
+      {
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
+      }
       // switch to start arg data
       id_idx++;
+      find_cnt = 0;
       // fill freq array
       for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_DELIMITER; i++)
       {
         freq_str[i] = command_string->command_data[id_idx];
         id_idx ++;
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       // go to next parameter
       id_idx++;
+      find_cnt = 0;
       // fill timeout array
       for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
       {
         timeout_str[i] = command_string->command_data[id_idx];
         id_idx ++;
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       // set rapid mode data
 
@@ -747,8 +964,9 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
   //GET.OTWC1;
   RV_t status = RV_FAILURE;
   uint8_t data_idx = 0;
-  uint8_t data_str[10] = {0};
+  uint8_t data_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
   uint8_t i = 0;
+  uint16_t find_cnt = 0;
 
   switch (cmd_storage->command_type)
   {
@@ -759,6 +977,11 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR); data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       if (i == 0)
@@ -785,9 +1008,15 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       data_idx = get_start_index_substr_in_str(command_string->command_data, aws_get_subcommand_str(AWS_CONFIG_OTWC_DATA));
       data_idx += strlen(aws_get_subcommand_str(AWS_CONFIG_OTWC_DATA));
       //fill temp data array IDs data
+      find_cnt = 0;
       for (; (command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_SEPARATOR); data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       //find index of start data
       //set slot_id data
@@ -805,10 +1034,16 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       data_idx++;
       //set can_id data
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       bool is_not_hex = false;
@@ -837,10 +1072,16 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       data_idx++;
       // set request msg ID data
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       is_not_hex = false;
@@ -873,10 +1114,16 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       data_idx++;
       // set responce msg ID data
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
 
       is_not_hex = false;
@@ -911,10 +1158,16 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
 
       //set payload length
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       if (isNumeric(data_str) && (i > 0))
       {
@@ -935,9 +1188,15 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
         { // fill can payload
           size_t k = 0;
           memset(data_str, 0, sizeof(data_str));
+          find_cnt = 0;
           for (; command_string->command_data[data_idx] != AWS_DATA_MSG_ARG_DELIMITER; data_idx++)
           {
             data_str[k++] = command_string->command_data[data_idx];
+            find_cnt ++;
+            if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+            {
+              break;
+            }
           }
 
           if (k > 0)
@@ -978,10 +1237,16 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
 
       // get check response state
       i = 0;
+      find_cnt = 0;
       memset(data_str, 0, sizeof(data_str));
       for (; command_string->command_data[data_idx] != AWS_DATA_MSG_STR_TERMINATOR; data_idx++)
       {
         data_str[i++] = command_string->command_data[data_idx];
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+        {
+          break;
+        }
       }
       if (isNumeric(data_str) && (i > 0))
       {
