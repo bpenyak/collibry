@@ -10,7 +10,7 @@
 RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
   //SEND.SMS=+491231231234,”Hello Lorenz!”;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
@@ -27,6 +27,7 @@ RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_conf
     find_cnt ++;
     if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -42,6 +43,7 @@ RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_conf
 	  data_str[i++] = command_string->command_data[data_idx];
     if (find_cnt >= AWS_DATA_COMMAND_MAX_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -57,12 +59,12 @@ RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_conf
     data_str[i++] = command_string->command_data[data_idx];
     if (find_cnt >= AWS_DATA_COMMAND_MAX_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
   sdrammemcpy(&cmd_storage->command_data.sms_data.sms_msg_str, data_str , strlen(data_str));
-  status = RV_SUCCESS;
-
+  
   return status;
 }
 
@@ -70,7 +72,7 @@ RV_t cmd_parse_set_can_msg(aws_config_command_string_t *command_string, aws_conf
 {
   //SEND.CAN1=630,5,AA,BB,11,22,33;
   can_data_t  request_data;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
@@ -90,6 +92,7 @@ RV_t cmd_parse_set_can_msg(aws_config_command_string_t *command_string, aws_conf
     find_cnt ++;
     if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -108,6 +111,7 @@ RV_t cmd_parse_set_can_msg(aws_config_command_string_t *command_string, aws_conf
     find_cnt ++;
     if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -123,6 +127,7 @@ RV_t cmd_parse_set_can_msg(aws_config_command_string_t *command_string, aws_conf
     find_cnt ++;
     if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -139,6 +144,7 @@ RV_t cmd_parse_set_can_msg(aws_config_command_string_t *command_string, aws_conf
     find_cnt ++;
     if (find_cnt >= AWS_DATA_COMMAND_MAX_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -148,30 +154,28 @@ RV_t cmd_parse_set_can_msg(aws_config_command_string_t *command_string, aws_conf
   uint8_t data_buf[3] = {0};
   for (size_t j = 0; (j < strlen(data_str) + 1) && (payload_position < CAN_MAX_DATA_LEN); j++)
   {
-	if ((data_str[j] != AWS_DATA_MSG_ARG_DELIMITER)
-		&& (data_str[j] != AWS_DATA_MSG_ARG_END))
-	{
-	  data_buf[i++] = data_str[j];
-	}
-	else
-	{
-	  cmd_storage->command_data.can_exec_data.msg_data[payload_position] = (uint32_t)strtol(data_buf, NULL, 16);
-	  payload_position++;
-	  i = 0;
-	  memset(data_buf, 0, sizeof(data_buf));
-	}
+    if ((data_str[j] != AWS_DATA_MSG_ARG_DELIMITER)
+      && (data_str[j] != AWS_DATA_MSG_ARG_END))
+    {
+      data_buf[i++] = data_str[j];
+    }
+    else
+    {
+      cmd_storage->command_data.can_exec_data.msg_data[payload_position] = (uint32_t)strtol(data_buf, NULL, 16);
+      payload_position++;
+      i = 0;
+      memset(data_buf, 0, sizeof(data_buf));
+    }
 
   }
 
-  status = RV_SUCCESS;
-      
   return status;
 }
 
 RV_t cmd_parse_set_dbg_log(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
   //DEBUG.LOG=1;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
@@ -188,6 +192,7 @@ RV_t cmd_parse_set_dbg_log(aws_config_command_string_t *command_string, aws_conf
     find_cnt ++;
     if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -202,6 +207,7 @@ RV_t cmd_parse_set_dbg_log(aws_config_command_string_t *command_string, aws_conf
     find_cnt ++;
     if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -215,15 +221,13 @@ RV_t cmd_parse_set_dbg_log(aws_config_command_string_t *command_string, aws_conf
     cmd_storage->command_data.dbg_log_status = 3;
   }
 
-  status = RV_SUCCESS;
-
   return status;
 }
 
 RV_t cmd_parse_send_otwc_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
   //SEND.OTWC=1;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
@@ -240,6 +244,7 @@ RV_t cmd_parse_send_otwc_msg(aws_config_command_string_t *command_string, aws_co
     find_cnt ++;
     if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -254,6 +259,7 @@ RV_t cmd_parse_send_otwc_msg(aws_config_command_string_t *command_string, aws_co
     find_cnt ++;
     if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -267,15 +273,13 @@ RV_t cmd_parse_send_otwc_msg(aws_config_command_string_t *command_string, aws_co
     cmd_storage->command_data.otwc_data.slot_id = OTWC_CFG_LENGHT;
   }
 
-  status = RV_SUCCESS;
-
   return status;
 }
 
 RV_t cmd_parse_enable_rm(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
   //RM=1;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
@@ -292,6 +296,7 @@ RV_t cmd_parse_enable_rm(aws_config_command_string_t *command_string, aws_config
     find_cnt ++;
     if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -306,6 +311,7 @@ RV_t cmd_parse_enable_rm(aws_config_command_string_t *command_string, aws_config
     find_cnt ++;
     if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
     {
+      status = RV_FAILURE;
       break;
     }
   }
@@ -318,8 +324,6 @@ RV_t cmd_parse_enable_rm(aws_config_command_string_t *command_string, aws_config
   {
     cmd_storage->command_data.rm_state = 3;
   }
-  
-  status = RV_SUCCESS;
 
   return status;
 }

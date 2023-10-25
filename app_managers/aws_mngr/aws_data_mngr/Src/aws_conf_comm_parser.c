@@ -9,7 +9,7 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
   //SET.DR10=1,5F6,0,A,0,5;
   //GET.DR10;
 
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
@@ -30,6 +30,7 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -44,7 +45,6 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       {
         cmd_storage->command_data.can_slot_setting.dr_id = CAN_CTRL_SLOT_LENGH;
       }
-      status = RV_SUCCESS;
       break;
 
     case AWS_COMMAND_TYPE_SET:
@@ -58,6 +58,7 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -82,6 +83,7 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -97,6 +99,7 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -110,7 +113,6 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
           is_not_hex = true;
           break;
         }
-        
       }
 
       if (!is_not_hex)
@@ -119,7 +121,6 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       }
       
       data_idx++;
-
       //set start bit
       i = 0;
       find_cnt = 0;
@@ -130,6 +131,7 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -145,6 +147,7 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -168,6 +171,7 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -193,6 +197,7 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -205,8 +210,6 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
       {
         cmd_storage->command_data.can_slot_setting.frequency_ms = CAN_CTRL_MAX_COLLECT_TIME_MS + 1;
       }
-      
-      status = RV_SUCCESS;
       break;
 
     default:
@@ -220,7 +223,7 @@ RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config
 {
   //SET.DID=4;
   //GET.DID;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint8_t id_idx = 0;
   uint8_t num_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
   uint16_t find_cnt = 0;
@@ -232,29 +235,32 @@ RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config
       break;
 
     case AWS_COMMAND_TYPE_SET:
-      for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++)
-      {
-        find_cnt ++;
-        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
-        {
-          break;
-        }
-      }
-      id_idx++;
-      find_cnt = 0;
-      for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
-      {
-        num_str[i] = command_string->command_data[id_idx];
-        id_idx ++;
-        find_cnt ++;
-        if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
-        {
-          break;
-        }
-      }
+      // for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++)
+      // {
+      //   find_cnt ++;
+      //   if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+      //   {
+      //     status = RV_FAILURE;
+      //     break;
+      //   }
+      // }
+      // id_idx++;
+      // find_cnt = 0;
+      // for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+      // {
+      //   num_str[i] = command_string->command_data[id_idx];
+      //   id_idx ++;
+      //   find_cnt ++;
+      //   if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
+      //   {
+      //     status = RV_FAILURE;
+      //     break;
+      //   }
+      // }
 
-      sdrammemcpy(cmd_storage->command_data.device_id, num_str, strlen(num_str));
-      status = RV_SUCCESS;
+      // sdrammemcpy(cmd_storage->command_data.device_id, num_str, strlen(num_str));
+      //TODO: command set DID not avalaible
+      status = RV_FAILURE;
       break;
 
     default:
@@ -269,7 +275,7 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
   //SET.CAN1=500;
   //GET.CAN1;
   
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   can_number_t can_id = CAN_UNDEF;
   uint8_t num_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
 
@@ -284,6 +290,7 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -291,12 +298,10 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
       if (isNumeric(command_string->command_data[id_idx]))
       {
         cmd_storage->command_data.can_setting.can_id = (can_number_t)atoi(&command_string->command_data[id_idx]);
-        status = RV_SUCCESS;
       }
       else
       {
         cmd_storage->command_data.can_setting.can_id = CAN_MAX_VAL;
-        status = RV_SUCCESS;
       }      
       break;
 
@@ -307,6 +312,7 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -322,12 +328,13 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }  
       
       cmd_storage->command_data.can_setting.can_speed = atoi(num_str);
-      status = RV_SUCCESS;
+      
       break;
 
     default:
@@ -341,7 +348,7 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
 {
   //SET.GPS=5;
   //GET.GPS;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint8_t id_idx = 0;
   uint8_t num_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
   uint16_t find_cnt = 0;
@@ -359,6 +366,7 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -371,6 +379,7 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -386,7 +395,6 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
         cmd_storage->command_data.gps_freq = GPS_MAX_SEND_DATARECORD_DELAY_MS + 1; 
       }
 
-      status = RV_SUCCESS;
       break;
 
     default:
@@ -400,7 +408,7 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
 {
   //SET.GPI2=0,2;
   //GET.GPI2;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
@@ -421,6 +429,7 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -437,8 +446,6 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
       {
         cmd_storage->command_data.gpio.io_pin = GPIO_OUT_0; //set vrong val
       }
-      
-      status = RV_SUCCESS;
       break;
 
     case AWS_COMMAND_TYPE_SET:
@@ -452,6 +459,7 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -479,6 +487,7 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -504,6 +513,7 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -518,8 +528,6 @@ RV_t cmd_parse_gpi(aws_config_command_string_t *command_string, aws_config_comma
         cmd_storage->command_data.gpio.timeout = (GPIO_MNGR_MAX_GPIO_TIMEOUT_MS / 1000) + 1;
       }
       
-      
-      status = RV_SUCCESS;
       break;
 
     default:
@@ -532,7 +540,7 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
 {
   //SET.GPO2=0,2,1;
   //GET.GPO2;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
@@ -553,6 +561,7 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -569,8 +578,6 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
       {
         cmd_storage->command_data.gpio.io_pin = GPIO_IN_0; // set wrong val
       }
-
-      status = RV_SUCCESS;
       break;
 
     case AWS_COMMAND_TYPE_SET:
@@ -584,6 +591,7 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -611,6 +619,7 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -634,6 +643,7 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -658,6 +668,7 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -671,8 +682,6 @@ RV_t cmd_parse_gpo(aws_config_command_string_t *command_string, aws_config_comma
         cmd_storage->command_data.gpio.timeout = (GPIO_MNGR_MAX_GPIO_TIMEOUT_MS / 1000) + 1;
       }
       
-      
-      status = RV_SUCCESS;
       break;
 
     default:
@@ -685,7 +694,7 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
 {
   //SET.ADC2=0,2,1;
   //GET.ADC2;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
@@ -706,6 +715,7 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -722,9 +732,6 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
       {
         cmd_storage->command_data.gpio.io_pin = GPIO_IN_0; // wrong value
       }
-      
-      
-      status = RV_SUCCESS;
       break;
 
     case AWS_COMMAND_TYPE_SET:
@@ -738,6 +745,7 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -755,6 +763,7 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -770,6 +779,7 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -777,7 +787,6 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
       data_idx++;
       //set ADC treshold
       //TODO:
-      status = RV_SUCCESS;
       break;
 
     default:
@@ -790,7 +799,7 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
 {
   //SET.TM=0,50;
   //GET.TM;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint64_t end_pos = 0;
   uint64_t start_pos = 0;
 
@@ -815,6 +824,7 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -829,6 +839,7 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -852,6 +863,7 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -864,8 +876,6 @@ RV_t cmd_parse_telemetry(aws_config_command_string_t *command_string, aws_config
       {
         cmd_storage->command_data.telemetry_conf.telemetry_conf_data = DRS_MAX_TELEMETRY_CONF_TIME + 1;
       }
-      
-      status = RV_SUCCESS;
       break;
 
     default:
@@ -878,7 +888,7 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
 {
   //SET.RM=15,30;
   //GET.RM;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint8_t id_idx = 0;
   uint8_t freq_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
   uint8_t timeout_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
@@ -897,6 +907,7 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -911,6 +922,7 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -925,6 +937,7 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -948,7 +961,6 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
         cmd_storage->command_data.rm_data.rapid_mode_timeout = DRS_MAX_RM_TIMEOUT_S + 1;
       }
       
-      status = RV_SUCCESS;
       break;
 
     default:
@@ -962,7 +974,7 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
 {
   //SET.OTWC1=1,620,621,8,11,22,33,44,55,66,77,88,1;
   //GET.OTWC1;
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint8_t data_idx = 0;
   uint8_t data_str[AWS_DATA_MAX_FIND_SEPARATOR_SIZE] = {0};
   uint8_t i = 0;
@@ -980,6 +992,7 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -998,8 +1011,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       {
         cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
       }
-      
-      status = RV_SUCCESS;
       break;
 
     case AWS_COMMAND_TYPE_SET:
@@ -1015,6 +1026,7 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -1028,7 +1040,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       {
         cmd_storage->command_data.can_slot_setting.dr_id = OTWC_CFG_LENGHT;
         cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-        status = RV_SUCCESS;
         break;
       }
       data_idx++;
@@ -1042,6 +1053,7 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -1056,7 +1068,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
             cmd_storage->command_data.otwc_data.request_descr.can_id= CAN_MAX_VAL;
             is_not_hex = true;
             cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-            status = RV_SUCCESS;
             break;
           }
           cmd_storage->command_data.otwc_data.request_descr.can_id= atoi(data_str);
@@ -1065,7 +1076,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       else
       {
         cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-        status = RV_SUCCESS;
         break;
       }
             
@@ -1080,6 +1090,7 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -1094,7 +1105,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
             cmd_storage->command_data.otwc_data.request_descr.msg_id = CAN_1_ID_END + 1;
             is_not_hex = true;
             cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-            status = RV_SUCCESS;
             break;
           }
         }
@@ -1102,7 +1112,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       else
       {
         cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-        status = RV_SUCCESS;
         break;
       }
 
@@ -1122,6 +1131,7 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -1136,7 +1146,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
             cmd_storage->command_data.otwc_data.responce_id = CAN_1_ID_END + 1;
             is_not_hex = true;
             cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-            status = RV_SUCCESS;
             break;
           }
           
@@ -1145,7 +1154,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       else
       {
         cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-        status = RV_SUCCESS;
         break;
       }
 
@@ -1166,6 +1174,7 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -1177,7 +1186,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       {
         cmd_storage->command_data.otwc_data.request_descr.msg_len = CAN_MAX_DATA_LEN + 1;
         cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-        status = RV_SUCCESS;
       }
       data_idx++;
 
@@ -1195,6 +1203,7 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
             find_cnt ++;
             if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
             {
+              status = RV_FAILURE;
               break;
             }
           }
@@ -1208,10 +1217,8 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
               {
                 is_not_hex = true;
                 cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-                status = RV_SUCCESS;
                 break;
-              }
-                    
+              }   
             }
 
             if (!is_not_hex)
@@ -1223,7 +1230,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
           else
           {
             cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-            status = RV_SUCCESS;
             break;
           }
         }
@@ -1231,7 +1237,6 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
       else
       { // CAN payload len not valid
         cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-        status = RV_SUCCESS;
         break;
       }
 
@@ -1245,6 +1250,7 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
+          status = RV_FAILURE;
           break;
         }
       }
@@ -1257,15 +1263,13 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
         else
         {
           cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-          status = RV_SUCCESS;
         }
       }
       else
       {
         cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
-        status = RV_SUCCESS;
       }
-      status = RV_SUCCESS;
+      
       break;
 
     default:
