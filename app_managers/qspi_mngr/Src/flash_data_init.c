@@ -21,6 +21,7 @@ void flash_data_init(void)
   aws_upload_cert_from_flash(CLI_URC_MODE);
   aws_upload_cert_from_flash(CLI_UPK_MODE);
   init_drs_nvm_cfg();
+  otwc_init_flash_data();
 
   topic_data_init();
 }

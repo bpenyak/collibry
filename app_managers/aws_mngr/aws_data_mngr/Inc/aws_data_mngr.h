@@ -28,6 +28,7 @@ extern "C" {
 #include "can.h"
 #include "drs.h"
 #include "logs.h"
+#include "can_comm_otwc.h"
 
 
 //#define AWS_DATA_MNGR_LOG_ENABLE 1
@@ -41,6 +42,9 @@ extern "C" {
 #define AWS_DATA_QUEUE_MSG_PRIOR        0
 #define AWS_DATA_TX_QUEUE_MSG_TIMEOUT   100
 #define AWS_DATA_COMMAND_MAX_SIZE       100
+
+#define AWS_DATA_MAX_FIND_SEPARATOR_SIZE  20
+
 #define AWS_DATA_COMMAND_STORAGE_MAX_SIZE       256
 #define AWS_DATA_SUBCOMMAND_SIZE        100
 #define AWS_DATA_COMMAND_GET            "GET"
@@ -122,8 +126,9 @@ typedef enum
   AWS_SET_SMS_MSG,
   AWS_SET_CAN_MSG,
   AWS_SET_DBG_LOG,
-  AWS_SET_OTWC_MSG,
+  AWS_SEND_OTWC_MSG,
   AWS_ENABLE_RAPID_MODE,
+  AWS_CONFIG_OTWC_DATA,
   AWS_CONFIG_MAX_SIZE,
 }aws_config_command_module_t;
 
@@ -146,18 +151,19 @@ typedef struct aws_config_command
   aws_data_config_command_type_t  command_type;
   aws_config_command_module_t     command_module;
     union
-    {
-        aws_sms_msg_data_t    sms_data;
-        can_settings_t        can_setting;
-        can_slot_settings_t   can_slot_setting;
-        drs_rapid_mode_t      rm_data;
-        uint8_t               rm_state;
-        gpio_data_t           gpio;
-        drs_telemetry_conf_t  telemetry_conf;
-        can_data_t            can_exec_data;
-        uint8_t               device_id[10];
-        uint32_t              gps_freq;
-        uint8_t               dbg_log_status;
+    { 
+        aws_sms_msg_data_t      sms_data;
+        can_settings_t          can_setting;
+        can_slot_settings_t     can_slot_setting;
+        drs_rapid_mode_t        rm_data;
+        uint8_t                 rm_state;
+        gpio_data_t             gpio;
+        drs_telemetry_conf_t    telemetry_conf;
+        can_data_t              can_exec_data;
+        otwc_record_cfg_descr_t otwc_data;
+        uint8_t                 device_id[10];
+        uint32_t                gps_freq;
+        uint8_t                 dbg_log_status;
         //All default values must be zero
     } command_data;
   uint8_t command_in_str[AWS_DATA_SUBCOMMAND_SIZE];
@@ -186,6 +192,7 @@ uint16_t get_start_index_substr_in_str(uint8_t *str, uint8_t *substr);
 
 void aws_data_mngr_dbg_lod_stat_set(uint8_t status);
 uint8_t aws_data_mngr_dbg_lod_stat_get(void);
+RV_t aws_response_data_to_otwc_topic(uint8_t *responce_data);
 
 
 

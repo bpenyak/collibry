@@ -297,23 +297,23 @@ RV_t can_ctrl_init_filter(void)
     .frequency_ms = 5000,
    };
 
-// // TODO: add init settings from FLASH memory
-//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_otw);
-//  status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_1);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_2);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_3);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_4);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_5);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_6);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_7);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_8);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_9);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_10);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_11);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_12);
-status |= can_ctrl_set_settings_to_slot(can_slot_settings_13);
-//flash_get_can_filter(can_slot_setting);
+// TODO: add init settings from FLASH memory
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_otw);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_0);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_1);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_2);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_3);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_4);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_5);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_6);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_7);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_8);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_9);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_10);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_11);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_12);
+// status |= can_ctrl_set_settings_to_slot(can_slot_settings_13);
+  status = flash_get_can_filter(can_slot_setting);
   return status;
 }
 
@@ -548,16 +548,14 @@ static bool can_slot_setting_validator(can_slot_settings_t settings)
   switch (settings.can_id)
   {
   case CAN_1:
-    // TODO: add fiter to OTW adress
-    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START) || (RV_SUCCESS == otwc_check_responce_id(settings.msg_id)))
+    if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START))
     {
       status |= RV_FAILURE;
     }
     break;
 
   case CAN_2:
-    // TODO: add fiter to OTW adress
-    if ((settings.msg_id > CAN_2_ID_END) || (settings.msg_id < CAN_2_ID_START) || (RV_SUCCESS == otwc_check_responce_id(settings.msg_id)))
+    if ((settings.msg_id > CAN_2_ID_END) || (settings.msg_id < CAN_2_ID_START))
     {
       status |= RV_FAILURE;
     }
