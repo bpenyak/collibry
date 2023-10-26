@@ -53,6 +53,7 @@
     "platform.h": "c",
     "pkiobject.h": "c",
     "mqtt_subscription_manager.h": "c",
-    "aws_data_mngr.h": "c"
-},
+    "aws_data_mngr.h": "c",
+    "ota.h": "c"
+  },
 }
