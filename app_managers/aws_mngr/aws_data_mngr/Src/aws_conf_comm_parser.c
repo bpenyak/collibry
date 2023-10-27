@@ -201,7 +201,7 @@ RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_conf
           break;
         }
       }
-      if (((atoi(data_str) > (CAN_CTRL_MIN_COLLECT_TIME_MS / 1000)) && (atoi(data_str) < (CAN_CTRL_MAX_COLLECT_TIME_MS / 1000)) ) 
+      if (((atoi(data_str) >= (CAN_CTRL_MIN_COLLECT_TIME_MS / 1000)) && (atoi(data_str) <= (CAN_CTRL_MAX_COLLECT_TIME_MS / 1000)) ) 
         || (atoi(data_str) == 0))
       {
         cmd_storage->command_data.can_slot_setting.frequency_ms = (atoi(data_str)) * 1000;
