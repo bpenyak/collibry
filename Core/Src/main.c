@@ -201,8 +201,6 @@ int main(void)
       DBG_WRN(MAIN_MODULE, "External Flash memory was erased");
     }
   }
-  
-  otaPal_EarlyInit();
 
   /* USER CODE END 2 */
 

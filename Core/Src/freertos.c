@@ -31,6 +31,7 @@
 #include "can_control_mngr.h"
 #include "can_comm_otwc.h"
 #include "qspi_mngr.h"
+#include "ota_pal.h"
 
 /* USER CODE END Includes */
 
@@ -126,6 +127,9 @@ void StartDefaultTask(void *argument)
 #if MEASURE_FREERTOS_HEAP
   uint32_t free_heap = 0;
 #endif
+
+  //check update status
+  otaPal_EarlyInit();
 
   for(;;)
   {

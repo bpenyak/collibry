@@ -444,6 +444,7 @@ static int initializeMqtt( MQTTContext_t * pMqttContext,
 static void aws_ota_init(void);
 static int start_ota(void);
 static void setOtaInterfaces( OtaInterfaces_t * pOtaInterfaces );
+static int ota_init(void);
 
 /*-----------------------------------------------------------*/
 
@@ -1118,6 +1119,7 @@ static void registerSubscriptionManagerCallback( const char * pTopicFilter,
     }
 }
 
+
 static OtaMqttStatus_t mqttPublish( const char * const pacTopic,
                                     uint16_t topicLen,
                                     const char * pMsg,
@@ -1298,13 +1300,19 @@ void mqtt_loop(void)
 
 
     static int flag_ota_init = false;
+    static int flag_shutdown_ota = false;
+
+    if(flag_ota_init && flag_shutdown_ota)
+    {
+    	aws_ota_init();
+    	flag_shutdown_ota = false;
+    }
 
     if(flag_ota_init == false)
     {
         aws_ota_init();
         flag_ota_init = true;
     }
-
 
     if(mqttMutexInitialized != true)
     {
@@ -1396,6 +1404,11 @@ void mqtt_loop(void)
         {
             DBG_ERR( AWS_OTA_MNGR, "MQTT_ProcessLoop returned with status = %s.",
                         MQTT_Status_strerror( mqttStatus ));
+
+            //flag_shutdown_ota = true;
+
+            //OTA_Shutdown( 1000, 1);
+            //agentShutdownCleanup();
 
             /* Disconnect from broker and close connection. */
             mqtt_disconnect();
@@ -1785,8 +1798,7 @@ static void otaAppCallback( OtaJobEvent_t event,
     }
 }
 
-
-static int start_ota(void)
+static int ota_init()
 {
     /* Status indicating a successful demo or not. */
     int returnStatus = EXIT_SUCCESS;
@@ -1828,6 +1840,19 @@ static int start_ota(void)
         }
     }
 
+	return returnStatus;
+}
+
+static int start_ota(void)
+{
+    /* Status indicating a successful demo or not. */
+    int returnStatus = EXIT_SUCCESS;
+
+    if( ota_init() != EXIT_SUCCESS)
+    {
+    	returnStatus = EXIT_FAILURE;
+    }
+
     /****************************** Create OTA Task. ******************************/
 
     if( returnStatus == EXIT_SUCCESS )
@@ -1841,5 +1866,5 @@ static int start_ota(void)
         }
     }
 
-    return EXIT_SUCCESS;
+    return returnStatus;
 }

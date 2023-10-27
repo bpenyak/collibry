@@ -1934,6 +1934,7 @@ static OtaErr_t validateUpdateVersion( const OtaFileContext_t * pFileContext )
 {
     OtaErr_t err = OtaErrNone;
 
+#if VALIDATE_VERSION_PROPERTY 
     AppVersion32_t previousVersion;
 
     /* Suppress warning about use of uninitialized variable.  */
@@ -1950,16 +1951,16 @@ static OtaErr_t validateUpdateVersion( const OtaFileContext_t * pFileContext )
             * someone messed up and sent firmware with the same version. In either case,
             * this is a failure of the OTA update so reject the job.
             */
-            LogWarn( ( "Application version of the new image is identical to the current image: "
-                    "New images are expected to have a higher version number: " ) );
+             DBG_WRN("OTA_", "Application version of the new image is identical to the current image: "
+                    "New images are expected to have a higher version number: " );
 
             err = OtaErrSameFirmwareVersion;
         }
         /* Check if update version received is older than current version.*/
         else if( pFileContext->updaterVersion > appFirmwareVersion.u.unsignedVersion32 )
         {
-            LogWarn( ( "Application version of the new image is lower than the current image: "
-                    "New images are expected to have a higher version number." ) );
+             DBG_WRN("OTA_", "Application version of the new image is lower than the current image: "
+                    "New images are expected to have a higher version number." );
             err = OtaErrDowngradeNotAllowed;
         }
 
@@ -1968,15 +1969,20 @@ static OtaErr_t validateUpdateVersion( const OtaFileContext_t * pFileContext )
         else
         {
             previousVersion.u.unsignedVersion32 = pFileContext->updaterVersion;
-            LogInfo( ( "New image has a higher version number than the current image: "
+            DBG_VRB("OTA_", "New image has a higher version number than the current image: "
                     "New image version=%u.%u.%u"
                     ", Previous image version=%u.%u.%u",
                     appFirmwareVersion.u.x.major, appFirmwareVersion.u.x.minor, appFirmwareVersion.u.x.build,
-                    previousVersion.u.x.major, previousVersion.u.x.minor, previousVersion.u.x.build ) );
+                    previousVersion.u.x.major, previousVersion.u.x.minor, previousVersion.u.x.build );
         }
     }
 
-    DBG_VRB("OTA_", "FW version validation OK! Trust me...");
+    if(err != OtaErrNone)
+    {
+        DBG_VRB("OTA_", "FW version validation ERROR!");
+    }
+#endif //VALIDATE_VERSION_PROPERTY        
+        DBG_VRB("OTA_", "FW version validation OK! Trust me...");
 
     return err;
 }
@@ -2251,6 +2257,7 @@ static OtaJobParseErr_t validateAndStartJob( OtaFileContext_t * pFileContext,
         if( pFileContext->isInSelfTest == true )
         {
             handleSelfTestJobDoc( pFileContext );
+            pFileContext->isInSelfTest = false;
         }
         else
         {

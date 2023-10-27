@@ -44,7 +44,8 @@
 #include "logs.h"
 #include "print_server.h"
 #include "qspi_mngr.h"
-
+/* Include firmware version struct definition. */
+#include "ota_appversion32.h"
 
 #define PAL_MODULE       "OPAL"
 
@@ -95,6 +96,7 @@ typedef struct
 {
     OtaPalState_t xPalState;
     uint32_t ulFileTargetBank;
+    uint32_t previusVersion;
     uint32_t magicNumber;
 } OtaPalNvContext_t;
 
@@ -106,6 +108,7 @@ typedef struct
     uint32_t ulPendingBank;
     uint32_t ulBaseAddress;
     uint32_t ulImageSize;
+    uint32_t previusVersion;
     OtaPalState_t xPalState;
 } OtaPalContext_t;
 
@@ -270,6 +273,7 @@ static BaseType_t prvInitializePalContext( OtaPalContext_t * pxContext )
         {
             pxContext->xPalState = xNvContext.xPalState;
             pxContext->ulTargetBank = xNvContext.ulFileTargetBank;
+            pxContext->previusVersion = xNvContext.previusVersion;
             pxContext->ulBaseAddress = 0;
             pxContext->ulImageSize = 0;
         }
@@ -286,6 +290,7 @@ static BaseType_t prvWritePalNvContext( OtaPalContext_t * pxContext )
 
     xNvContext.ulFileTargetBank = pxContext->ulTargetBank;
     xNvContext.xPalState = pxContext->xPalState;
+    xNvContext.previusVersion = pxContext->previusVersion;
     xNvContext.magicNumber = OTA_PAL_NV_CTX_MAGIC_NUMBER;
 
     qspi_data_t nvData;
@@ -904,7 +909,7 @@ OtaPalStatus_t otaPal_ActivateNewImage( OtaFileContext_t * const pxFileContext )
 void otaPal_EarlyInit( void )
 {
     OtaPalContext_t * pxCtx = prvGetImageContext();
-
+    AppVersion32_t previousVersion;
     /* Check that context is valid */
     if( pxCtx != NULL )
     {
@@ -917,8 +922,41 @@ void otaPal_EarlyInit( void )
                 configASSERT( pxCtx->ulTargetBank == prvGetActiveBank() ); 
 
                 /* Update the state to show that the new image was booted successfully */
-                pxCtx->xPalState = OTA_PAL_NEW_IMAGE_BOOTED;
-                ( void ) prvWritePalNvContext( pxCtx );
+//                pxCtx->xPalState = OTA_PAL_NEW_IMAGE_BOOTED;
+//                ( void ) prvWritePalNvContext( pxCtx );
+
+                previousVersion.u.unsignedVersion32 = pxCtx->previusVersion;
+				( void ) previousVersion;
+
+				if(previousVersion.u.unsignedVersion32 == appFirmwareVersion.u.unsignedVersion32)
+				{
+					pxCtx->xPalState = OTA_PAL_NEW_IMAGE_WDT_RESET;
+					pxCtx->ulPendingBank = ulGetOtherBank( pxCtx->ulTargetBank );
+					DBG_WRN("OTA_", "Application version of the new image is identical to the current image: "
+							"New images are expected to have a higher version number: " );
+					( void ) prvWritePalNvContext( pxCtx );
+					( void ) otaPal_ResetDevice( NULL );
+				}
+				else if(previousVersion.u.unsignedVersion32 > appFirmwareVersion.u.unsignedVersion32)
+				{
+					pxCtx->xPalState = OTA_PAL_NEW_IMAGE_WDT_RESET;
+					pxCtx->ulPendingBank = ulGetOtherBank( pxCtx->ulTargetBank );
+					DBG_WRN("OTA_", "Application version of the new image is lower than the current image: "
+							"New images are expected to have a higher version number." );
+					( void ) prvWritePalNvContext( pxCtx );
+					( void ) otaPal_ResetDevice( NULL );
+				}
+				else
+				{
+					pxCtx->xPalState = OTA_PAL_NEW_IMAGE_BOOTED;
+					pxCtx->previusVersion = appFirmwareVersion.u.unsignedVersion32;
+					DBG_VRB("OTA_", "New image has a higher version number than the current image: "
+							"New image version=%u.%u.%u"
+							", Previous image version=%u.%u.%u",
+							appFirmwareVersion.u.x.major, appFirmwareVersion.u.x.minor, appFirmwareVersion.u.x.build,
+							previousVersion.u.x.major, previousVersion.u.x.minor, previousVersion.u.x.build );
+					( void ) prvWritePalNvContext( pxCtx );
+				}
                 break;
 
             case OTA_PAL_NEW_IMAGE_BOOTED:
@@ -1188,7 +1226,6 @@ OtaPalStatus_t otaPal_ResetDevice( OtaFileContext_t * const pxFileContext )
             case OTA_PAL_NEW_IMAGE_BOOTED:
                 configASSERT( prvGetActiveBank() == pxContext->ulTargetBank );
 
-
                 pxContext->xPalState = OTA_PAL_SELF_TEST_FAILED;
 
                 if( prvWritePalNvContext( pxContext ) != pdTRUE )
@@ -1205,6 +1242,7 @@ OtaPalStatus_t otaPal_ResetDevice( OtaFileContext_t * const pxFileContext )
                 configASSERT( prvGetActiveBank() == ulGetOtherBank( pxContext->ulTargetBank ) );
 
                 pxContext->ulPendingBank = pxContext->ulTargetBank;
+                pxContext->previusVersion = appFirmwareVersion.u.unsignedVersion32;
 
                 if( prvWritePalNvContext( pxContext ) != pdTRUE )
                 {
