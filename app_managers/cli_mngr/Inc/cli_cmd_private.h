@@ -46,8 +46,7 @@ int cli_upload_root_cert(int argc, char **argv);
 int cli_upload_private_key(int argc, char **argv);
 int cli_delete_all_flash_settings(int argc, char **argv);
 int cli_config_otwc_settings(int argc, char **argv);
-
-
-
+int cli_telemetry_conf(int argc, char **argv);
+int cli_rapid_mode_conf(int argc, char **argv);
 
 #endif //CLI_CMD_PRIVATE_H
