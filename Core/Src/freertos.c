@@ -146,7 +146,7 @@ void StartDefaultTask(void *argument)
     if (!is_send)
     {
       is_send = true;
-      otwc_requested_data(0);
+      //otwc_requested_data(0);
     }
   }
   /* USER CODE END StartDefaultTask */

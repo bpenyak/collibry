@@ -1,16 +1,16 @@
 /*******************************************************************************
  * Includes
  ******************************************************************************/
-#include <aws_mqtt_mngr.h>
-
-#include "stdio.h"
-#include "stdlib.h"
-#include "stdbool.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include <string.h>
+#include "aws_mqtt_mngr.h"
+#include "network_mngr.h"
 #include "FreeRTOS.h"
 #include "queue.h"
 #include "task.h"
 #include "print_logs.h"
-#include "string.h"
 #include "cmsis_os2.h"
 #include "semphr.h"
 #include "http_client.h"
@@ -22,20 +22,22 @@
 #include "drs.h"
 #include "aws_mqtt_mngr.h"
 #include "lwip.h"
-//#include "ssl_client.h"
-
-#include "network_mngr.h"
+#include "remote_logs.h"
 
 #define REQUEST_POST_DELAY                  100
 #define REGULAR_MODE_TASK_DELAY             100
 
-#define SIZE_IP_ADDR			                  16
+#define SIZE_IP_ADDR			            16
 
 #define SERVER_IP_LINK  TM_WEBSERVER_IP_LINK
 #define SERVER_IP       TM_WEBSERVER_IP
 #define SERVER_PORT     TM_WEBSERVER_PORT
 
 #define TELEMETRY_RETRY_COUNT_MAX			5
+
+#if ENABLE_REMOTE_LOGS
+#define DEBUG_LOGS_DUMP_TIMEOUT_TICKS       (30 * configTICK_RATE_HZ)
+#endif
 
 static ip_addr_t g_ping_addr;
 static bool g_ping_state = false;
@@ -59,7 +61,6 @@ const osThreadAttr_t network_task_attributes = {
   .priority = NETWORK_TASK_PRIORITY,
 };
 
-static void network_manager(void);
 static bool check_ping_ip(ip_addr_t *ip_addr);
 
 bool get_ping_state(void)
@@ -178,6 +179,7 @@ void ping_internet(const char *site)
 static void network_task(void *param)
 {
     char ip_addr[SIZE_IP_ADDR] = {'\0'};
+    uint32_t ticks = 0;
 #if (0 == NETWORK_TEST_MODE)
     drs_data_dump_state_t drs_dump_state; 
     uint8_t *data_dump_buf;
@@ -186,12 +188,21 @@ static void network_task(void *param)
 
     bool telemetry_failed = false;
     uint8_t telemetry_retry_count = 0;
+
+#if ENABLE_REMOTE_LOGS
+    uint32_t remote_logs_dump_last_ticks = 0;
+    char *remote_logs_dump_str;
+    int remote_logs_dump_str_len = 0;
+#endif
+
 #endif // NETWORK_TEST_MODE
 
     DBG_LOG(NETWORK_MODULE, "Network task started!");
 
     for(;;)
     {
+        ticks = xTaskGetTickCount();
+
         if (true == g_server_found)
         {
             // do network stuff only in case if we discovered webserver IP via DNS
@@ -205,11 +216,11 @@ static void network_task(void *param)
             if (network_work_permission_take())
             {
                 
-                if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
-                {
-                  epoch_time = RTC_GetEpochTime();
-                  ping_internet(PPP_PING_ENDPOINT);
-                }
+                // if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
+                // {
+                //   epoch_time = RTC_GetEpochTime();
+                //   ping_internet(PPP_PING_ENDPOINT);
+                // }
                   
                 if (get_ip_addr(ip_addr))
                 {
@@ -258,6 +269,7 @@ static void network_task(void *param)
 #endif
             if (network_work_permission_take())
             {
+                // TODO: find a solution later
                 // if (RTC_GetEpochTime() > (NETWORK_MNGR_PING_WAIT_SEC + epoch_time))
                 // {
                 //   epoch_time = RTC_GetEpochTime();
@@ -328,6 +340,26 @@ static void network_task(void *param)
                         DBG_ERR(NETWORK_MODULE, "Can not get webserver IP address");
                     }
                 }
+
+#if ENABLE_REMOTE_LOGS
+                if (ticks < remote_logs_dump_last_ticks)
+                {
+                    remote_logs_dump_last_ticks = 0;
+                }
+                if (ticks >= (remote_logs_dump_last_ticks + DEBUG_LOGS_DUMP_TIMEOUT_TICKS))
+                {
+                    remote_logs_dump_last_ticks = ticks;
+
+                    remote_logs_prepare_data(&remote_logs_dump_str, &remote_logs_dump_str_len);
+                    if (remote_logs_dump_str_len > 0)
+                    {
+                        if (false == mqtt_send_data(aws_get_mqtt_debug_logs_topic_ptr(), strlen(aws_get_mqtt_debug_logs_topic_ptr()), remote_logs_dump_str, remote_logs_dump_str_len))
+                        {
+                            DBG_ERR(NETWORK_MODULE, "Debug logs sending failure");
+                        }
+                    }
+                }
+#endif
 
                 mqtt_loop();
 

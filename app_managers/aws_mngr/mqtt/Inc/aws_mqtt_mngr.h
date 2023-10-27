@@ -101,6 +101,9 @@ uint8_t* aws_get_mqtt_comm_example_pub_topic_ptr(void);
 #define MQTT_TELEMETRY_DATA_TX_TOPIC              "/telemetry_data"
 uint8_t* aws_get_mqtt_telemetry_data_topic_ptr(void);
 
+#define MQTT_DEBUG_LOGS_TOPIC                     "/debug_logs"
+uint8_t* aws_get_mqtt_debug_logs_topic_ptr(void);
+
 /**
  * @brief The common prefix for all OTA topics.
  */

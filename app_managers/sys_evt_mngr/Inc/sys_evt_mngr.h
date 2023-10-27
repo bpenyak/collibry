@@ -17,7 +17,7 @@
 #include "rtc.h"
 
 #define SYS_EVT_LOG_ENABLE              1
-#define SYS_EVT_TASK_DELAY              100
+#define SYS_EVT_TASK_DELAY              1000
 #define SYS_EVT_TASK_SIZE               1024 * 4
 #define SYS_EVT_QUEUE_LENGHT            10
 #define SYS_EVT_QUEUE_MSG_TIMEOUT       0

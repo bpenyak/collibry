@@ -5,6 +5,7 @@
 #include "aws_exec_comm_parser.h"
 #include "aws_mqtt_mngr.h"
 #include "mem_helper.h"
+#include "can_comm_otwc.h"
 
 static void AwsDataMngrTaskHndlr(void *argument);
 static RV_t aws_data_get_from_queue(void *msg_ptr);
@@ -21,6 +22,7 @@ static uint8_t mqtt_comm_set_data_sub_topic[MQTT_TOPIC_MAX_LEN] = {0};
 static uint8_t mqtt_comm_get_data_pub_topic[MQTT_TOPIC_MAX_LEN] = {0};
 static uint8_t mqtt_comm_example_pub_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
 static uint8_t mqtt_telemetry_data_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
+static uint8_t mqtt_debug_logs_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
 
 /* Definitions for AwsDataTaskHandle */
 const osThreadAttr_t AwsDataTask_attributes = {
@@ -128,12 +130,23 @@ static void init_comm_telemetry_data_topic_ptr(void)
   }
 }
 
+uint8_t* aws_get_mqtt_debug_logs_topic_ptr(void)
+{
+  return mqtt_debug_logs_topic_ptr;
+}
+
+static void init_comm_debug_logs_topic_ptr(void)
+{
+  snprintf(mqtt_debug_logs_topic_ptr, MQTT_TOPIC_MAX_LEN, "%s%s", get_device_name_ptr(), MQTT_DEBUG_LOGS_TOPIC);
+}
+
 void topic_data_init(void)
 {
   init_comm_set_data_sub_topic_name();
   init_comm_get_data_pub_topic_name();
   init_comm_get_example_pub_topic_ptr();
   init_comm_telemetry_data_topic_ptr();
+  init_comm_debug_logs_topic_ptr();
 }
 
 void aws_data_mngr_dbg_lod_stat_set(uint8_t status)
@@ -286,11 +299,15 @@ static void init_subcommand_data_storage(void)
   subcommand_data_storage[AWS_SET_DBG_LOG].command_module = AWS_SET_DBG_LOG;
   sdrammemcpy(subcommand_data_storage[AWS_SET_DBG_LOG].subcommand_in_str, "LOG", strlen("LOG"));
 
-  subcommand_data_storage[AWS_SET_OTWC_MSG].command_module = AWS_SET_OTWC_MSG;
-  sdrammemcpy(subcommand_data_storage[AWS_SET_OTWC_MSG].subcommand_in_str, "OTWC", strlen("OTWC"));
+  subcommand_data_storage[AWS_SEND_OTWC_MSG].command_module = AWS_SEND_OTWC_MSG;
+  sdrammemcpy(subcommand_data_storage[AWS_SEND_OTWC_MSG].subcommand_in_str, "SEND.OTWC", strlen("SEND.OTWC"));
 
   subcommand_data_storage[AWS_ENABLE_RAPID_MODE].command_module = AWS_ENABLE_RAPID_MODE;
   sdrammemcpy(subcommand_data_storage[AWS_ENABLE_RAPID_MODE].subcommand_in_str, "RM.STATE", strlen("RM.STATE"));
+
+  subcommand_data_storage[AWS_CONFIG_OTWC_DATA].command_module = AWS_CONFIG_OTWC_DATA;
+  sdrammemcpy(subcommand_data_storage[AWS_CONFIG_OTWC_DATA].subcommand_in_str, "OTWC", strlen("OTWC"));
+  
 }
 
 static RV_t aws_data_get_from_queue(void *msg_ptr)
@@ -353,10 +370,11 @@ static aws_data_msg_type_t get_msg_type(aws_data_mngr_t *msg)
 
 static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_string_t *command_string)
 {
-  RV_t status = RV_FAILURE;
+  RV_t status = RV_SUCCESS;
   uint16_t comm_start_idx = 0;
   uint16_t comm_end_idx   = 0;
   uint16_t command_data_string_idx = 0;
+  uint16_t find_cnt = 0;
 
   // clear command_string data
   for (size_t i = 0; i < AWS_DATA_COMMAND_STORAGE_MAX_SIZE; i++)
@@ -371,6 +389,12 @@ static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_str
   for (; aws_dat->payload[comm_start_idx] != AWS_DATA_MSG_STR_TERMINATOR;)
   {
     comm_start_idx++;
+    find_cnt ++;
+    if (find_cnt >= AWS_DATA_COMMAND_MAX_SIZE)
+    {
+      status = RV_FAILURE;
+      break;
+    }
   }
   comm_start_idx += strlen(AWS_DATA_MSG_STR_END);
   comm_end_idx =  get_start_index_substr_in_str(aws_dat->payload, AWS_DATA_MSG_END_STR);
@@ -389,10 +413,17 @@ static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_str
     {
       // fill the command data string_table
       size_t i = 0;
+      find_cnt = 0;
       for (; aws_dat->payload[comm_start_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
       {
         command_string[command_data_string_idx].command_data[i] = aws_dat->payload[comm_start_idx];
         comm_start_idx ++;
+        find_cnt ++;
+        if (find_cnt >= AWS_DATA_COMMAND_MAX_SIZE)
+        {
+          status = RV_FAILURE;
+          break;
+        }
       }
       //set ";" - for ending string 
       command_string[command_data_string_idx].command_data[i] = aws_dat->payload[comm_start_idx];
@@ -401,10 +432,9 @@ static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_str
       comm_start_idx += strlen(AWS_DATA_MSG_STR_END);
       command_data_string_idx ++; 
     }
-    status = RV_SUCCESS;
+    
   }
   return status;
-
 }
 
 static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
@@ -472,6 +502,12 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
       cmd_storage->data_set_cb = cmd_set_rapid_mode_cb;
     	cmd_storage->data_get_cb = cmd_get_rapid_mode_cb;
     break; 
+
+  case AWS_CONFIG_OTWC_DATA:
+      status = cmd_parse_otwc_data(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_otwc_cb;
+    	cmd_storage->data_get_cb = cmd_get_otwc_cb;
+    break; 
 ///// set command
   case AWS_SET_SMS_MSG:
       status = cmd_parse_set_sms_msg(command_string, cmd_storage);
@@ -497,10 +533,10 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
         cmd_storage->data_get_cb = cmd_get_rm_msg_cb;
     break;
 
-  case AWS_SET_OTWC_MSG:
-      status = cmd_parse_set_otwc_msg(command_string, cmd_storage);
-      cmd_storage->data_set_cb = cmd_set_otwc_msg_cb;
-    	cmd_storage->data_get_cb = cmd_get_otwc_msg_cb;
+  case AWS_SEND_OTWC_MSG:
+      status = cmd_parse_send_otwc_msg(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_send_otwc_msg_cb;
+    	cmd_storage->data_get_cb = cmd_resp_otwc_msg_cb;
     break; 
 
   default:
@@ -609,6 +645,23 @@ static RV_t aws_exec_command_parsing(aws_config_command_string_t *command_string
 }
 
 static RV_t aws_response_data_to_cloud(uint8_t *responce_data)
+{
+  RV_t status = RV_FAILURE;
+  aws_data_mngr_t aws_data = {0};
+
+  // sdrammemcpy(aws_data.topic_name, MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC, strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC));
+  sdrammemcpy(aws_data.topic_name, aws_get_mqtt_comm_get_data_pub_topic_ptr(), strlen(aws_get_mqtt_comm_get_data_pub_topic_ptr()));
+  // aws_data.topic_name_length = strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC);
+  aws_data.topic_name_length = strlen(aws_get_mqtt_comm_get_data_pub_topic_ptr());
+  sdrammemcpy(aws_data.payload, responce_data, strlen(responce_data));
+  aws_data.payload_length = strlen(responce_data);
+
+  status = aws_data_set_to_queue(aws_data);
+
+  return status;
+}
+
+RV_t aws_response_data_to_otwc_topic(uint8_t *responce_data)
 {
   RV_t status = RV_FAILURE;
   aws_data_mngr_t aws_data = {0};
