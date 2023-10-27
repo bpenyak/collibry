@@ -1315,75 +1315,88 @@ bool is_valid_phone_number(const char* phone_number) {
 
 static bool lte_module_send_sms(char* phone_number, char* text_message )
 {
-  bool ret_val = false;
-  char result[MAX_MESSAGE_LENGTH] = {0};
-  char cmd[MAX_MESSAGE_LENGTH] = {0};
+	bool ret_val = false;
+	char result[MAX_MESSAGE_LENGTH] = {0};
+	char cmd[MAX_MESSAGE_LENGTH] = {0};
 
-  assert_param(phone_number != NULL);
-  assert_param(text_message != NULL);
+	assert_param(phone_number != NULL);
+	assert_param(text_message != NULL);
 
-  memset(result,'\0', MAX_MESSAGE_LENGTH);
-  memset(cmd,'\0', MAX_MESSAGE_LENGTH);
+	memset(result,'\0', MAX_MESSAGE_LENGTH);
+	memset(cmd,'\0', MAX_MESSAGE_LENGTH);
 
-  ret_val = is_valid_phone_number(phone_number);
+	ret_val = is_valid_phone_number(phone_number);
 
-  if(ret_val == true)
-  {
-	ret_val	= false;
-	if (!(strlen(text_message) > LTE_MODULE_MAX_SMS_LENGTH)) {
+    if(ret_val == true)
+    {
+	  ret_val	= false;
 
-	  uint16_t result_size = 0;
-      sprintf(cmd, MODULE_WRITE_AT_CMD_CMG TERMINATOR, 1);
+	  if (!(strlen(text_message) > LTE_MODULE_MAX_SMS_LENGTH)) {
+	      uint16_t result_size = 0;
+          sprintf(cmd, MODULE_WRITE_AT_CMD_CMG TERMINATOR, 1);
 
-	  if (send_response_at_cmd(cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT)){
-        memset(result,'\0', MAX_MESSAGE_LENGTH);
-        memset(cmd,'\0', MAX_MESSAGE_LENGTH);
-        sprintf(cmd, MODULE_WRITE_AT_CMD_CMGS TERMINATOR, phone_number);
-        if (send_response_at_cmd(cmd, result, &result_size, MODULE_WAIT_FOR_WRITE_MSG, UART_AT_RX_DEFAULT_TIMEOUT)){
-          memset(result,'\0', MAX_MESSAGE_LENGTH);
+	      if (send_response_at_cmd(cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+	      {
+              memset(result,'\0', MAX_MESSAGE_LENGTH);
+              memset(cmd,'\0', MAX_MESSAGE_LENGTH);
+              sprintf(cmd, MODULE_WRITE_AT_CMD_CMGS TERMINATOR, phone_number);
+
+              if (send_response_at_cmd(cmd, result, &result_size, MODULE_WAIT_FOR_WRITE_MSG, UART_AT_RX_DEFAULT_TIMEOUT))
+              {
+                  memset(result,'\0', MAX_MESSAGE_LENGTH);
+                  memset(cmd,'\0', MAX_MESSAGE_LENGTH);
+                  sprintf(cmd, "%s" TERMINATOR, text_message);
+
+                  if (send_response_at_cmd(cmd, result, &result_size, MODULE_WAIT_FOR_WRITE_MSG, UART_AT_RX_DEFAULT_TIMEOUT))
+                  {
+                      memset(result,'\0', MAX_MESSAGE_LENGTH);
+                      memset(cmd,'\0', MAX_MESSAGE_LENGTH);
+                      cmd[0] = MODULE_WRITE_END_TXT_MSG;
+                      sprintf(cmd+1, TERMINATOR);
+
+                     if (!send_response_at_cmd(cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+                     {
+                         ret_val = false;
+                         DBG_ERR(LTE_GPS_MODEM, "Send message to \"%s\" is error !", phone_number);
+                     }
+                     else
+                     {
+            	         ret_val = true;
+            	         DBG_VRB(LTE_GPS_MODEM, "Send message to \"%s\" is OK !", phone_number);
+                     }
+                  }
+                  else
+                  {
+                      DBG_ERR(LTE_GPS_MODEM, "Write text message \"%s\" is error !", text_message);
+                  }
+              }
+              else
+              {
+                  DBG_ERR(LTE_GPS_MODEM, "Send phone number \"%s\" is error !", phone_number);
+              }
+          }
+	      else
+	      {
+              DBG_ERR(LTE_GPS_MODEM, "Enable text mode is error !");
+	      }
+	      memset(result,'\0', MAX_MESSAGE_LENGTH);
           memset(cmd,'\0', MAX_MESSAGE_LENGTH);
-          sprintf(cmd, "%s" TERMINATOR, text_message);
-          if (send_response_at_cmd(cmd, result, &result_size, MODULE_WAIT_FOR_WRITE_MSG, UART_AT_RX_DEFAULT_TIMEOUT)){
-            memset(result,'\0', MAX_MESSAGE_LENGTH);
-            memset(cmd,'\0', MAX_MESSAGE_LENGTH);
-            cmd[0] = MODULE_WRITE_END_TXT_MSG;
-            sprintf(cmd+1, TERMINATOR);
-            if (!send_response_at_cmd(cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT)){
-                ret_val = true;
-                DBG_ERR(LTE_GPS_MODEM, "Send message to \"%s\" is error !", phone_number);
-            }
-          }
-          else
+          sprintf(cmd, MODULE_WRITE_AT_CMD_CMG TERMINATOR, 0);
+          if (!send_response_at_cmd(cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
           {
-              DBG_ERR(LTE_GPS_MODEM, "Write text message \"%s\" is error !", text_message);
+    	     DBG_ERR(LTE_GPS_MODEM, "Disable text mode is error !");
+             ret_val = false;
           }
-        }
-        else
-        {
-            DBG_ERR(LTE_GPS_MODEM, "Send phone number \"%s\" is error !", phone_number);
-        }
-      }
-	  else
-	  {
-        DBG_ERR(LTE_GPS_MODEM, "Enable text mode is error !");
-	  }
-	  memset(result,'\0', MAX_MESSAGE_LENGTH);
-      memset(cmd,'\0', MAX_MESSAGE_LENGTH);
-      sprintf(cmd, MODULE_WRITE_AT_CMD_CMG TERMINATOR, 0);
-      if (!send_response_at_cmd(cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT)){
-    	DBG_ERR(LTE_GPS_MODEM, "Disable text mode is error !");
-        ret_val = false;
-      }
+       }
+       else
+       {
+           DBG_ERR(LTE_GPS_MODEM, "Message text is too long \"size = %d\" !", strlen(text_message));
+       }
     }
     else
     {
-      DBG_ERR(LTE_GPS_MODEM, "Message text is too long \"size = %d\" !", strlen(text_message));
+        DBG_ERR(LTE_GPS_MODEM, "Phone number is not valid - %s", result);
     }
-  }
-  else
-  {
-    DBG_ERR(LTE_GPS_MODEM, "Phone number is not valid - %s", result);
-  }
 
   return ret_val;
 }
