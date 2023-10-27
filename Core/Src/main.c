@@ -84,6 +84,7 @@ void SystemClock_Config(void);
 void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN PFP */
 void SystemClock_Clear(void);
+void SYS_Get_Reset_Reason(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -151,6 +152,8 @@ int main(void)
 #if ENABLE_REMOTE_LOGS
   remote_logs_init();
 #endif
+
+  SYS_Get_Reset_Reason();
 
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
 
@@ -304,6 +307,37 @@ void SystemClock_Clear(void)
 	RCC->CIR = 0x00000000;
 
 	SCB->VTOR = FLASH_BASE | 0x00; /* Vector Table Relocation in Internal FLASH */
+}
+
+void SYS_Get_Reset_Reason(void)
+{
+#define RST_REASON_COUNT    7
+#define RST_REASON_STR_MAX  25
+    
+    const struct 
+    {
+      uint32_t flag;
+      char str[RST_REASON_STR_MAX];  
+    } rst_reason[RST_REASON_COUNT] = 
+    {
+        { RCC_FLAG_BORRST, "POR/PDR or BOR" },
+        { RCC_FLAG_PINRST, "Pin" },
+        { RCC_FLAG_PORRST, "POR/PDR" },
+        { RCC_FLAG_SFTRST, "Software" },
+        { RCC_FLAG_IWDGRST, "Independent Watchdog" }, 
+        { RCC_FLAG_WWDGRST, "Window Watchdog" },
+        { RCC_FLAG_LPWRRST, "Low Power" }
+    };
+
+    for (uint8_t i = 0; i < RST_REASON_COUNT; i++)
+    {
+        if (__HAL_RCC_GET_FLAG(rst_reason[i].flag))
+        {
+            DBG_WRN(MAIN_MODULE, "Device reset reason - %s", rst_reason[i].str);
+        }
+    }
+
+    __HAL_RCC_CLEAR_RESET_FLAGS();
 }
 
 /* USER CODE END 4 */

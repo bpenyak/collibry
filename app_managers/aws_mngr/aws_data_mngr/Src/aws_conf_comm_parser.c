@@ -1826,11 +1826,7 @@ RV_t cmd_set_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   if ((cmd_storage->command_data.telemetry_conf.telemetry_collect_type < DRS_TELEMETRY_COLLECTION_COUNT)
     && (cmd_storage->command_data.telemetry_conf.telemetry_conf_data <= DRS_MAX_TELEMETRY_CONF_TIME))
   {
-    if (cmd_storage->command_data.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)
-    {
-      cmd_storage->command_data.telemetry_conf.telemetry_conf_data = cmd_storage->command_data.telemetry_conf.telemetry_conf_data; 
-    }
-    
+  
     status = flash_set_drs_collection_data(&cmd_storage->command_data.telemetry_conf);
 
     strcat(responce, cmd_storage->command_in_str);
@@ -1859,10 +1855,6 @@ RV_t cmd_get_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
 
   if (RV_SUCCESS == status)
   {
-    if (cmd_storage->command_data.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)
-    {
-      cmd_storage->command_data.telemetry_conf.telemetry_conf_data = cmd_storage->command_data.telemetry_conf.telemetry_conf_data;
-    }
     sprintf(responce, CMD_PARSER_DEVICE_GET_COLLECT_CONF_RESP,  cmd_storage->command_data.telemetry_conf.telemetry_collect_type,
                                                                 cmd_storage->command_data.telemetry_conf.telemetry_conf_data,
                                                                 CMD_PARSER_DEVICE_RESP_OK);

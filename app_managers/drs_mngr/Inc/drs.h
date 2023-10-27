@@ -42,18 +42,13 @@ extern "C" {
 #define DRS_MIN_RM_TIMEOUT_S            60
 #define DRS_MAX_RM_TIMEOUT_S            600
 #define DRS_DUMP_BUFFER_SIZE            1048576
-#if DATA_COMPRESSING_USE_COMPRESSION
-#define MAX_LEN_DATA_SEND               ((128 * 1024)) //max value for AWS MQTT = 128kb
-#else
-#define MAX_LEN_DATA_SEND               (60 * 1024) //max value for AWS MQTT = 128kb
-#endif //DATA_COMPRESSING_USE_COMPRESSION
-#define DATA_RECORD_SIZE                (sizeof(data_record_t))
-#define MAX_DATA_RECORDS_TO_SEND        (MAX_LEN_DATA_SEND / DATA_RECORD_SIZE)
-#define DRS_SEGMENT_DEFAULT             (1)
+
+#define ENABLE_PRINT_DRS_COL_STAT       0
 
 typedef enum
 {
     DRS_DATA_DUMP_IDLE = 0,
+    DRS_DATA_DUMP_PREPARE,
     DRS_DATA_DUMP_READY,
     DRS_DATA_DUMP_SENDING,
     DRS_DATA_DUMP_SENT,
@@ -116,22 +111,31 @@ typedef struct
 {
   uint8_t state;
   uint32_t curr_time;
-  uint8_t start_tim;
-} rapid_mode_ctx_t;typedef struct
-{
-  uint8_t segments_of_dump;
-  uint8_t target_segment;
-  uint16_t size_of_last_segment;
-  uint32_t addr_each_segment[(DRS_DUMP_BUFFER_SIZE / MAX_LEN_DATA_SEND)];
+  uint32_t last_dump_ticks;
+} rapid_mode_ctx_t;
 
+typedef struct
+{
+  uint32_t segments_of_dump;
+  uint32_t records_in_segment;
+  uint32_t target_segment;
 } dump_buf_status_t;
+
+typedef struct 
+{
+    bool need_to_dump;
+    uint32_t last_dump_ticks;
+    uint32_t records_to_dump;
+    uint32_t records_left;
+} drs_dump_ctx_t;
 
 typedef struct
 {    drs_telemetry_conf_t  telemetry_conf;
 
     // Status fields
-    drs_data_dump_state_t dump_state;
+    drs_dump_ctx_t        dump_ctx;
     rapid_mode_ctx_t      rm_state;
+    drs_data_dump_state_t dump_state;
 
     // dump string fields
     uint8_t               *dump_buf;
@@ -146,7 +150,7 @@ osMessageQueueId_t get_data_record_queue_hndlr(void);
 
 RV_t drs_init(void);
 void drs_deinit(void);
-uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump_buf_size, char *compr_buf, uint32_t compr_buf_size);
+uint32_t drs_dump_segment_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump_buf_size, char *compr_buf, uint32_t compr_buf_size);
 drs_data_dump_state_t drs_get_data_dump_state(void);
 void drs_set_data_dump_state(drs_data_dump_state_t state);
 RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag);

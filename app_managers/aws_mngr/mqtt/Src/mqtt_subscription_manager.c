@@ -82,13 +82,6 @@ void SubscriptionManager_DispatchHandler( MQTTContext_t * pContext,
                                &matchStatus ) == MQTTSuccess ) &&
             ( matchStatus == true ) )
         {
-        	DBG_LOG(MQTT_MNGR,"Invoking subscription callback of matching topic filter: "
-                       "TopicFilter=%s, TopicName=%s",
-                       callbackRecordList[ listIndex ].topicFilterLength,
-                       callbackRecordList[ listIndex ].pTopicFilter,
-                       pPublishInfo->topicNameLength,
-                       pPublishInfo->pTopicName );
-
             /* Invoke the callback associated with the record as the topics match. */
             callbackRecordList[ listIndex ].callback( pContext, pPublishInfo );
         }

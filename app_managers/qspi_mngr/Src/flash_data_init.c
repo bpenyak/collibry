@@ -5,7 +5,7 @@
 #include "can_control_mngr.h"
 #include "cli_mngr.h"
 #include "aws_mqtt_mngr.h"
-
+#include "can_comm_otwc.h"
 
 void flash_data_init(void)
 {
@@ -22,6 +22,5 @@ void flash_data_init(void)
   aws_upload_cert_from_flash(CLI_UPK_MODE);
   init_drs_nvm_cfg();
   otwc_init_flash_data();
-
   topic_data_init();
 }

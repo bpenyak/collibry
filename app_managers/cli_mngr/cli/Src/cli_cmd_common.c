@@ -1271,3 +1271,132 @@ int cli_config_otwc_settings(int argc, char **argv)
   }
 	return 0;
 }
+
+
+int cli_telemetry_conf(int argc, char **argv)
+{
+  drs_telemetry_conf_t  telemetry_conf = {0};
+  RV_t status = RV_FAILURE;
+  
+  if(3 == argc) 
+  { //should be 3 parameters in cmd
+    if(!strcmp(argv[0], "SET")) 
+    {
+      if (isNumeric(argv[1]) && (strlen(argv[1]) > 0))
+      {
+        telemetry_conf.telemetry_collect_type = strtol(argv[1], NULL, 10);
+      }
+      else
+      {
+        cli_printf("Telemetry sending type incorrect\n");
+        return -1;
+      }
+      if (isNumeric(argv[2]) && (strlen(argv[2]) > 0))
+      {
+        telemetry_conf.telemetry_conf_data = strtol(argv[2], NULL, 10);
+      }
+      else
+      {
+        cli_printf("Telemetry frequency or num of records incorrect\n");
+        return -1;
+      }
+
+        if ((telemetry_conf.telemetry_collect_type < DRS_TELEMETRY_COLLECTION_COUNT)
+          && (telemetry_conf.telemetry_conf_data <= DRS_MAX_TELEMETRY_CONF_TIME))
+        {
+          status = flash_set_drs_collection_data(&telemetry_conf);
+          if (RV_SUCCESS != status)
+          {
+            cli_printf("Set telemetry config error\n");
+            return -1;
+          }
+        }
+        else
+        {
+          cli_printf("Telemetry data out of range\n");
+          return -1;
+        }
+    }
+  } 
+  else if (1 == argc)
+  {
+    if(!strcmp(argv[0], "GET")) 
+    {
+      status = get_drs_collection_data(&telemetry_conf);
+      if (RV_SUCCESS == status)
+      {
+        cli_printf("Telemetry collection type: %d, config data: %d\n", telemetry_conf.telemetry_collect_type, telemetry_conf.telemetry_conf_data);
+      }
+      else
+      {
+        cli_printf("Get telemetry data error\n");
+        return -1;
+      }
+    }
+  }
+  else
+  {
+    return -1;
+  }
+	return 0;
+}
+
+
+int cli_rapid_mode_conf(int argc, char **argv)
+{
+  drs_rapid_mode_t  rm_data = {0};
+  RV_t status = RV_FAILURE;
+  
+  if(3 == argc) 
+  { //should be 3 parameters in cmd
+    if(!strcmp(argv[0], "SET")) 
+    {
+      if (isNumeric(argv[1]) && (strlen(argv[1]) > 0))
+      {
+        rm_data.rapid_mode_freq = strtol(argv[1], NULL, 10);
+      }
+      else
+      {
+        cli_printf("Rapid mode frequency incorrect\n");
+        return -1;
+      }
+      if (isNumeric(argv[2]) && (strlen(argv[2]) > 0))
+      {
+        rm_data.rapid_mode_timeout = strtol(argv[2], NULL, 10);
+      }
+      else
+      {
+        cli_printf("Rapid mode timeout incorrect\n");
+        return -1;
+      }
+
+        status = drs_set_rapid_mode(rm_data);
+        if (RV_SUCCESS != status)
+        {
+          cli_printf("Set Rapid mode error\n");
+          return -1;
+        }
+    }
+  } 
+  else if (1 == argc)
+  {
+    if(!strcmp(argv[0], "GET")) 
+    {
+      status = drs_get_rapid_mode(&rm_data);
+      if (RV_SUCCESS == status)
+      {
+        cli_printf("Rapid mode freq: %d, timeout: %d\n", rm_data.rapid_mode_freq, rm_data.rapid_mode_timeout);
+      }
+      else
+      {
+        cli_printf("Get Rapid mode data error\n");
+        return -1;
+      }
+    }
+  }
+  else
+  {
+    return -1;
+  }
+	return 0;
+}
