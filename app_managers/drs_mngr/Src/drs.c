@@ -9,18 +9,42 @@
 #include "cli_mngr.h"
 #include "lte_gps_control.h"
 #include "mem_helper.h"
+#include "sys_evt_mngr.h"
 
-#define DRS_TASK_DELAY                  1
-#define DRS_CIRC_BUFFER_SIZE            150000
-#define DRS_MAX_DUMP_RECORDS_NUM		50000
+#define DRS_TASK_DELAY                     1
+#define DRS_CIRC_BUFFER_SIZE               150000
+#define DRS_MAX_DUMP_RECORDS_NUM		   50000
 
-#define DRS_TEST_RECORDS_TO_DUMP_COUNT  100
+#define DRS_TEST_RECORDS_TO_DUMP_COUNT     100
 
 #define DRS_DEFAULT_TELEMETRY_COLLECT_TYPE DRS_TELEMETRY_COLLECTION_BY_NUMBER
 #define DRS_DEFAULT_TELEMETRY_CONF_SIZE    1000
 #define DRS_DEFAULT_TELEMETRY_CONF_TIME    300
 
-#define DRS_MODULE    "DRSM"
+#if DATA_COMPRESSING_USE_COMPRESSION
+// This value is manually calculated based on miniz compression algorithm
+// Must be reviewed and changed in case of changing the compression algorithm or data dump format
+#define ESTIMATED_COMPRESSION_RATIO        (8)
+#else
+#define ESTIMATED_COMPRESSION_RATIO        (1)
+#endif
+
+// WARNING: In case of changing of format of DR dump these values must be reviewed! 
+#define SINGLE_DATA_RECORD_MAX_SIZE        70 
+#define DATA_RECORD_HEADER_MAX_SIZE        100
+#define DATA_RECORD_TAIL_MAX_SIZE          60
+
+#define MAX_LEN_DATA_SEND                  ((128 * 1024) - 1024) // MAX value for AWS MQTT = 128KB. 1KB is reserved
+
+#define MAX_DATA_RECORDS_TO_SEND           (((MAX_LEN_DATA_SEND - DATA_RECORD_HEADER_MAX_SIZE - DATA_RECORD_TAIL_MAX_SIZE) / SINGLE_DATA_RECORD_MAX_SIZE) * ESTIMATED_COMPRESSION_RATIO)
+#define DRS_SEGMENT_DEFAULT                (1)
+
+#if ENABLE_PRINT_DRS_COL_STAT
+#define PRINT_DRS_COL_STAT_TIMEOUT         (20 * configTICK_RATE_HZ)
+#define PRINT_DRS_STAT_STR_MAX_LEN         200
+#endif
+
+#define DRS_MODULE                         "DRSM"
 
 static uint16_t device_id = TM_DEVICE_ID_DEF;
 static drs_rapid_mode_t rapid_mode_data = {0};
@@ -84,6 +108,7 @@ static size_t circular_buf_get_blob(cbuf_handle_t me, size_t num, data_record_t 
 static int circular_buf_erase_records(cbuf_handle_t me);
 /// Abord erasing of circular buffer (clear need_to_delete variable)
 static int circular_buf_abort_erasing(cbuf_handle_t me);
+
 // These functions are not used so covered with #if 0
 #if 0
 /// Put Version 2 rejects new data if the buffer is full
@@ -188,12 +213,13 @@ static void data_record_task(void *arg)
     cbuf_handle_t cbuf = circular_buf_get_handle();
     DBG_LOG(DRS_MODULE, "Data Record task started!");
     static RV_t is_power_on = RV_FAILURE;
-    
-    bool need_to_dump = false;
-    uint32_t records_to_dump = 0;
-    static uint32_t last_time_based_dump = 0;
-    uint32_t current_ticks = 0; 
-    static uint64_t watchdog_prev_time = 0;
+
+    uint32_t ticks = 0; 
+    uint32_t watchdog_prev_time = 0;
+
+#if ENABLE_PRINT_DRS_COL_STAT
+    uint32_t drs_col_stat_last_ticks = 0;
+#endif
 
     // These functions are designed for testing purposes only
     // cmp_test();
@@ -202,18 +228,20 @@ static void data_record_task(void *arg)
 
     for (;;)
     {
-      #if USING_IWDT
-      if (watchdog_prev_time > pdTICKS_TO_MS(xTaskGetTickCount()))
-      {
-        watchdog_prev_time = 0; 
-      }
-      
-      if ((watchdog_prev_time + IWDT_DELAY_MS) <= (pdTICKS_TO_MS(xTaskGetTickCount())))
-      {
-        watchdog_prev_time = pdTICKS_TO_MS(xTaskGetTickCount());
-        pet_watchdog();
-      }      
-      #endif
+        ticks = xTaskGetTickCount();
+
+#if USING_IWDT
+        if (watchdog_prev_time > pdTICKS_TO_MS(ticks))
+        {
+            watchdog_prev_time = 0; 
+        }
+
+        if ((watchdog_prev_time + IWDT_DELAY_MS) <= (pdTICKS_TO_MS(ticks)))
+        {
+            watchdog_prev_time = pdTICKS_TO_MS(ticks);
+            pet_watchdog();
+        }      
+#endif
 
         if (RV_FAILURE == is_power_on)
         {
@@ -228,22 +256,41 @@ static void data_record_task(void *arg)
             sd_card_data_record_handler(new_data_record);
         }
 
+#if ENABLE_PRINT_DRS_COL_STAT
+        if ((ticks - drs_col_stat_last_ticks) >= PRINT_DRS_COL_STAT_TIMEOUT)
+        {
+            drs_col_stat_last_ticks = ticks;
+
+            size_t circ_buf_size = circular_buf_size(cbuf);
+            DBG_LOG(DRS_MODULE, "Circ buf size - %d", circ_buf_size);
+
+            // Print statistics based on current mode
+            if (drs_status.rm_state.state)
+            {
+                // TODO: додати вивід статистики по RM
+            }
+            else if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)
+            {
+
+                uint32_t sec_to_dump = ((drs_status.telemetry_conf.telemetry_conf_data * configTICK_RATE_HZ) - (ticks - drs_status.dump_ctx.last_dump_ticks)) / configTICK_RATE_HZ;
+                DBG_LOG(DRS_MODULE, "Sec to dump = %d", sec_to_dump);
+            }
+        }
+#endif
+
         switch (drs_status.dump_state)
         {
             case DRS_DATA_DUMP_IDLE:
             {
-                current_ticks = xTaskGetTickCount();
-
-                // Rapid mode part
                 if (drs_status.rm_state.state)
                 {
-                    if (current_ticks < last_time_based_dump)
+                    if (ticks < drs_status.rm_state.last_dump_ticks)
                     {
-                        last_time_based_dump = 0;
+                        drs_status.rm_state.last_dump_ticks = 0;
                     }
-                    if ((current_ticks - last_time_based_dump) >= (rapid_mode_data.rapid_mode_freq * configTICK_RATE_HZ))
+                    if ((ticks - drs_status.rm_state.last_dump_ticks) >= (rapid_mode_data.rapid_mode_freq * configTICK_RATE_HZ))
                     {
-                        last_time_based_dump = current_ticks;
+                        drs_status.rm_state.last_dump_ticks = ticks;
                         drs_status.rm_state.curr_time += rapid_mode_data.rapid_mode_freq;
                         if (drs_status.rm_state.curr_time >= rapid_mode_data.rapid_mode_timeout)
                         {
@@ -254,10 +301,10 @@ static void data_record_task(void *arg)
                             DBG_LOG(DRS_MODULE, "Rapid mode disabled");
                         }
 
-                        records_to_dump = circular_buf_size(cbuf);
-                        if (records_to_dump > 0)
+                        drs_status.dump_ctx.records_to_dump = circular_buf_size(cbuf);
+                        if (drs_status.dump_ctx.records_to_dump > 0)
                         {
-                            need_to_dump = true;
+                            drs_status.dump_ctx.need_to_dump = true;
                         }
                     }
                 }
@@ -268,46 +315,76 @@ static void data_record_task(void *arg)
                     {
                         if (drs_status.telemetry_conf.telemetry_conf_data <= circular_buf_size(cbuf))
                         {
-                            records_to_dump = drs_status.telemetry_conf.telemetry_conf_data;
-                            need_to_dump = true;
+                            drs_status.dump_ctx.last_dump_ticks = ticks;
+                            drs_status.dump_ctx.records_to_dump = drs_status.telemetry_conf.telemetry_conf_data;
+                            drs_status.dump_ctx.records_left = drs_status.dump_ctx.records_to_dump;
+                            drs_status.dump_ctx.need_to_dump = true;
                         }
                     }
                     else if (drs_status.telemetry_conf.telemetry_collect_type == DRS_TELEMETRY_COLLECTION_BY_TIME)
                     {
-                        
-                        if (current_ticks < last_time_based_dump)
+                        if (ticks < drs_status.dump_ctx.last_dump_ticks)
                         {
-                            last_time_based_dump = 0;
+                            drs_status.dump_ctx.last_dump_ticks = 0;
                         }
-                        if ((current_ticks - last_time_based_dump) >= (drs_status.telemetry_conf.telemetry_conf_data * configTICK_RATE_HZ))
+                        if ((ticks - drs_status.dump_ctx.last_dump_ticks) >= (drs_status.telemetry_conf.telemetry_conf_data * configTICK_RATE_HZ))
                         {
-                            last_time_based_dump = current_ticks;
-                            records_to_dump = circular_buf_size(cbuf);
-                            if (records_to_dump > 0)
+                            drs_status.dump_ctx.last_dump_ticks = ticks;
+                            drs_status.dump_ctx.records_to_dump = circular_buf_size(cbuf);
+                            drs_status.dump_ctx.records_left = drs_status.dump_ctx.records_to_dump;
+                            if (drs_status.dump_ctx.records_to_dump > 0)
                             {
-                                need_to_dump = true;
+                                drs_status.dump_ctx.need_to_dump = true;
                             }
                         }
                     }
                 }
 
                 // Preparing data records if necessary
-                if (need_to_dump)
+                if (drs_status.dump_ctx.need_to_dump)
                 {
-                    DBG_LOG(DRS_MODULE, "Time to dump data records...");
+                    DBG_LOG(DRS_MODULE, "Time to prepare data records...");
 
-                    if (records_to_dump >= DRS_MAX_DUMP_RECORDS_NUM)
+                    drs_status.dump_buf_status.target_segment = 0;
+                    if (drs_status.dump_ctx.records_to_dump > MAX_DATA_RECORDS_TO_SEND)
                     {
-                        records_to_dump = DRS_MAX_DUMP_RECORDS_NUM;
+                        drs_status.dump_buf_status.segments_of_dump = drs_status.dump_ctx.records_to_dump / MAX_DATA_RECORDS_TO_SEND;
+                        if (drs_status.dump_ctx.records_to_dump % MAX_DATA_RECORDS_TO_SEND)
+                        {
+                            drs_status.dump_buf_status.segments_of_dump++;
+                        }
+                        drs_status.dump_buf_status.records_in_segment = drs_status.dump_ctx.records_to_dump / drs_status.dump_buf_status.segments_of_dump;
+                    }
+                    else
+                    {
+                        drs_status.dump_buf_status.segments_of_dump = 1;
+                        drs_status.dump_buf_status.records_in_segment = drs_status.dump_ctx.records_to_dump;
                     }
 
-                    drs_status.dump_str_len = drs_dump_prepare(records_to_dump, drs_status.dump_buf, drs_status.dump_buf_size, drs_status.compr_buf, drs_status.compr_buf_size);
-                    drs_status.dump_state = DRS_DATA_DUMP_READY;
+                    drs_status.dump_ctx.need_to_dump = false;
 
-                    DBG_LOG(DRS_MODULE, "Dump is ready");
-
-                    need_to_dump = false;
+                    drs_status.dump_state = DRS_DATA_DUMP_PREPARE;
                 }
+            }
+            break;
+
+            case DRS_DATA_DUMP_PREPARE:
+            {
+                uint32_t records_to_prepare = 0;
+                if (drs_status.dump_buf_status.records_in_segment > drs_status.dump_ctx.records_left)
+                {
+                    records_to_prepare = drs_status.dump_ctx.records_left;
+                }
+                else
+                {
+                    records_to_prepare = drs_status.dump_buf_status.records_in_segment;
+                }
+
+                drs_status.dump_str_len = drs_dump_segment_prepare(records_to_prepare, drs_status.dump_buf, drs_status.dump_buf_size, drs_status.compr_buf, drs_status.compr_buf_size);
+                
+                drs_status.dump_state = DRS_DATA_DUMP_READY;
+
+                DBG_LOG(DRS_MODULE, "Dump is ready");
             }
             break;
 
@@ -325,20 +402,49 @@ static void data_record_task(void *arg)
 
             case DRS_DATA_DUMP_SENT:
             {
-
                 if (0 != circular_buf_erase_records(cbuf))
                 {
                     DBG_ERR(DRS_MODULE, "Failed to clear cbuf after successfull data dump");
                 }
 
-                // Network task job is done. We can go to IDLE state;
-                DBG_LOG(DRS_MODULE, "Dump buffer is sent.");
-                drs_status.dump_state = DRS_DATA_DUMP_IDLE;
+                if (drs_status.dump_ctx.records_left >= drs_status.dump_buf_status.records_in_segment)
+                {
+                    drs_status.dump_ctx.records_left -= drs_status.dump_buf_status.records_in_segment;
+                }
+                else
+                {
+                    // This was the last one
+                    drs_status.dump_ctx.records_left = 0;
+                }
+                 
+                drs_status.dump_buf_status.target_segment++;
+
+                if ((drs_status.dump_buf_status.target_segment < drs_status.dump_buf_status.segments_of_dump) &&
+                	(drs_status.dump_ctx.records_left > 0))
+                {
+                    DBG_LOG(DRS_MODULE, "Dump buffer segment %d is sent.", drs_status.dump_buf_status.target_segment);
+
+                    drs_status.dump_state = DRS_DATA_DUMP_PREPARE;
+                }
+                else
+                {
+                    DBG_LOG(DRS_MODULE, "Dump buffer is sent.");
+
+                    drs_status.dump_buf_status.segments_of_dump = 0;
+                    drs_status.dump_buf_status.records_in_segment = 0;
+                    drs_status.dump_buf_status.target_segment = 0;
+
+                    drs_status.dump_state = DRS_DATA_DUMP_IDLE;
+                }
             }
             break;
 
             case DRS_DATA_DUMP_FAILED:
             {
+                drs_status.dump_buf_status.segments_of_dump = 0;
+                drs_status.dump_buf_status.records_in_segment = 0;
+                drs_status.dump_buf_status.target_segment = 0;
+
                 circular_buf_abort_erasing(cbuf);
 
                 // Network task job is failed. Will try next time
@@ -358,8 +464,6 @@ static void data_record_task(void *arg)
     }
 }
 
-uint32_t drs_dump_segment_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump_buf_size, char *compr_buf, uint32_t compr_buf_size);
-
 RV_t drs_get_dump_buf_status(dump_buf_status_t **dump_buf_status)
 {
 	assert_param(dump_buf_status != NULL);
@@ -367,61 +471,6 @@ RV_t drs_get_dump_buf_status(dump_buf_status_t **dump_buf_status)
 	*dump_buf_status = &drs_status.dump_buf_status;
 
 	return RV_SUCCESS;
-}
-
-// NOTE: buf should be a huge size
-uint32_t drs_dump_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump_buf_size, char *compr_buf, uint32_t compr_buf_size)
-{
-    assert_param(num_of_records > 0);
-    assert_param(dump_buf != NULL);
-    assert_param(dump_buf_size > 0);
-    assert_param(compr_buf != NULL);
-    assert_param(compr_buf_size > 0);
-
-    uint32_t total_dump_len = 0;
-
-    if (MAX_DATA_RECORDS_TO_SEND < num_of_records)
-    {
-        uint32_t tmp_compr_buf_size = compr_buf_size;
-        uint32_t tmp_dump_buf_size = dump_buf_size;
-        uint32_t shift_compr_buf = 0;
-
-        drs_status.dump_buf_status.segments_of_dump = num_of_records / MAX_DATA_RECORDS_TO_SEND;
-        drs_status.dump_buf_status.size_of_last_segment = num_of_records % MAX_DATA_RECORDS_TO_SEND;
-        drs_status.dump_buf_status.segments_of_dump += ((drs_status.dump_buf_status.size_of_last_segment)? 1 : 0);
-
-        uint32_t i = 0;
-
-        for(i = 0; i < drs_status.dump_buf_status.segments_of_dump ;i++)
-        {
-            uint32_t tmp_num_of_records = ( (i+DRS_SEGMENT_DEFAULT) == drs_status.dump_buf_status.segments_of_dump)
-                                           ? drs_status.dump_buf_status.size_of_last_segment : MAX_DATA_RECORDS_TO_SEND;
-
-            drs_status.dump_buf_status.addr_each_segment[i] = (uint32_t)(dump_buf + total_dump_len);
-
-            total_dump_len += drs_dump_segment_prepare(tmp_num_of_records, (dump_buf + total_dump_len), tmp_dump_buf_size - total_dump_len, 
-                                                  compr_buf + shift_compr_buf, tmp_compr_buf_size);
-        
-            shift_compr_buf += (MAX_DATA_RECORDS_TO_SEND * DATA_RECORD_SIZE);
-            tmp_compr_buf_size -= shift_compr_buf;
-        }
-        drs_status.dump_buf_status.addr_each_segment[i] = (uint32_t)(dump_buf + total_dump_len);
-
-        DBG_LOG(DRS_MODULE, "Total dump length before build string -> %d", (num_of_records * sizeof(data_record_t)));
-
-        DBG_LOG(DRS_MODULE, "Total dump length after build string -> %d", total_dump_len);
-
-    }
-    else
-    {
-        drs_status.dump_buf_status.segments_of_dump = DRS_SEGMENT_DEFAULT;
-        drs_status.dump_buf_status.target_segment = DRS_SEGMENT_DEFAULT;
-        drs_status.dump_buf_status.size_of_last_segment = 0;
-
-        total_dump_len = drs_dump_segment_prepare(num_of_records, dump_buf, dump_buf_size, compr_buf, compr_buf_size);
-    }
-
-    return total_dump_len;
 }
 
 uint32_t drs_dump_segment_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump_buf_size, char *compr_buf, uint32_t compr_buf_size)

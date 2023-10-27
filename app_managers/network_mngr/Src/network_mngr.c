@@ -286,37 +286,16 @@ static void network_task(void *param)
 
                     if (g_server_found)
                     {
-
-                    	dump_buf_status_t *dump_buf_status = NULL;
-
-                    	drs_get_dump_buf_status(&dump_buf_status);
-
-                        if (dump_buf_status->segments_of_dump > DRS_SEGMENT_DEFAULT)
-                        {
-							data_dump_buf = (uint8_t*)dump_buf_status->addr_each_segment[(dump_buf_status->target_segment - DRS_SEGMENT_DEFAULT)];
-							data_dump_str_len = (uint32_t)((uint8_t*)dump_buf_status->addr_each_segment[(dump_buf_status->target_segment)] - data_dump_buf);
-                        }
-                        else
-                        {
-                        	drs_get_data_dump_str_buffer(&data_dump_buf, &data_dump_str_len);
-                        }
+                        drs_get_data_dump_str_buffer(&data_dump_buf, &data_dump_str_len);
 
                         if (true == mqtt_send_data(aws_get_mqtt_telemetry_data_topic_ptr(), strlen(aws_get_mqtt_telemetry_data_topic_ptr()), (char *)data_dump_buf, data_dump_str_len))
                         {
                             DBG_LOG(NETWORK_MODULE, "Telemetry dump sending complete");
 
-                            if(dump_buf_status->target_segment == dump_buf_status->segments_of_dump)
-                            {
-                            	dump_buf_status->target_segment = DRS_SEGMENT_DEFAULT;
-								drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
+                            drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
 
-								telemetry_failed = false;
-								telemetry_retry_count = 0;
-                            }
-                            else
-                            {
-                            	dump_buf_status->target_segment++;
-                            }
+                            telemetry_failed = false;
+                            telemetry_retry_count = 0;
                         }
                         else
                         {
@@ -360,7 +339,6 @@ static void network_task(void *param)
                     }
                 }
 #endif
-
                 mqtt_loop();
 
                 osDelay(REQUEST_POST_DELAY);
