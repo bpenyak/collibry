@@ -416,7 +416,7 @@ void network_init(void)
   network_task_handle = osThreadNew(network_task, NULL, &network_task_attributes);
   if (network_task_handle == NULL)
   {
-	  for(;;)
+    for(;;)
     {
       // error
     }

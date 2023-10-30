@@ -64,14 +64,15 @@
 #define MODULE_WRITE_AT_CMD_CGPSINFO   "AT+CGPSINFO="
 #define MODULE_WRITE_AT_CMD_CGPSAUTO   "AT+CGPSAUTO="
 #define MODULE_WRITE_AT_CMD_IRP        "AT+IPR=%d"
-#define MODULE_WRITE_AT_CMD_CGTCONT        MODULE_TEST_AT MODULE_CHECK_REGISTERED_IN_NETWORK//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
+#define MODULE_WRITE_AT_CMD_CGTCONT    MODULE_TEST_AT MODULE_CHECK_REGISTERED_IN_NETWORK//"AT+CGDCONT=1,\"IP\",\"internet\"" //Enable internet mode
 #define MODULE_WRITE_AT_CMD_CMG        "AT+CMGF=%d"     //text mode
 #define MODULE_WRITE_AT_CMD_CMGS       "AT+CMGS=\"%s\"" //send number of phone
 #define MODULE_WRITE_END_TXT_MSG       0x1A             //last simbol sms msg
 #define MODULE_WAIT_FOR_WRITE_MSG      "\r\n>"
+#define MODULE_WRITE_DELETE_ALL_SMS    "AT+CMGD=1,4"    //clear all sms message
 
 #define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD" 
-#define MODULE_WRITE_DISABLE_PPP_INTERNET  "ATH0"                   //Close PPP connect
+#define MODULE_WRITE_DISABLE_PPP_INTERNET  "ATH0"       //Close PPP connect
 
 #define MODULE_WRITE_SWITCH_AT_MODE        "+++"
 #define MODULE_WRITE_SWITCH_DATA_MODE      "ATO"
