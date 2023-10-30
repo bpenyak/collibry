@@ -339,6 +339,16 @@ RV_t cmd_set_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   {
     lte_gps_sms_item sms_data = {0};
 
+    for (int i=0; i< strlen(cmd_storage->command_data.sms_data.sms_msg_str); i++) 
+    {
+      if (cmd_storage->command_data.sms_data.sms_msg_str[i] > 127)
+      {
+        strcat(responce, cmd_storage->command_in_str);
+        strcat(responce, "SYMBOLS IS NOT CORRECT CHECK YOUR MESSAGE TEXT. "CMD_PARSER_EXEC_CMD_RESP_ERR);
+        return RV_FAILURE;
+      }
+    }
+
     sprintf (sms_data.phone_number, "%s", cmd_storage->command_data.sms_data.sms_number_str);
     sprintf (sms_data.data_message, "%s", cmd_storage->command_data.sms_data.sms_msg_str);
 
