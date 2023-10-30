@@ -101,59 +101,32 @@ RV_t init_gpio_mngr_setting_from_flash(void)
       break; 
     }
 
-    for (size_t i = GPIO_OUT_0; i <= GPIO_OUT_3; i++)
-    {
-      status = gpio_hndlr_data_output_validator(temp_gpio_hndlr_data[i]);
-      if (RV_SUCCESS != status)
-      {
-        break;
-      }
-      else
-      {
-        status = RV_SUCCESS;
-      }
-    }
+    // for (size_t i = GPIO_OUT_0; i <= GPIO_OUT_3; i++)
+    // {
+    //   status = gpio_hndlr_data_output_validator(temp_gpio_hndlr_data[i]);
+    //   if (RV_SUCCESS != status)
+    //   {
+    //     status |= RV_FAILURE;
+    //   }
+    // }
 
-    if (RV_SUCCESS != status)
-    {
-      break;
-    }
-    
-    for (size_t i = GPIO_IN_0; i <= GPIO_IN_3; i++)
-    {
-      status = gpio_hndlr_data_input_validator(temp_gpio_hndlr_data[i]);
-      if (RV_SUCCESS != status)
-      {
-        break;
-      }
-      else
-      {
-        status = RV_SUCCESS;
-      }
-    }
+    // for (size_t i = GPIO_IN_0; i <= GPIO_IN_3; i++)
+    // {
+    //   status = gpio_hndlr_data_input_validator(temp_gpio_hndlr_data[i]);
+    //   if (RV_SUCCESS != status)
+    //   {
+    //     status |= RV_FAILURE;
+    //   }
+    // }
 
-    if (RV_SUCCESS != status)
-    {
-      break;
-    }
-
-    for (size_t i = GPIO_ADC_0; i <= GPIO_ADC_3; i++)
-    {
-      status = gpio_hndlr_data_adc_validator(temp_gpio_hndlr_data[i]);
-      if (RV_SUCCESS != status)
-      {
-        break;
-      }
-      else
-      {
-        status = RV_SUCCESS;
-      }
-    }
-
-    if (RV_SUCCESS != status)
-    {
-      break;
-    }
+    // for (size_t i = GPIO_ADC_0; i <= GPIO_ADC_3; i++)
+    // {
+    //   status = gpio_hndlr_data_adc_validator(temp_gpio_hndlr_data[i]);
+    //   if (RV_SUCCESS != status)
+    //   {
+    //     status |= RV_FAILURE;
+    //   }
+    // }
 
     sdrammemcpy(gpio_hndlr_data, temp_gpio_hndlr_data, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
 
