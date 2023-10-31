@@ -36,7 +36,7 @@
 #define RETRY_TIMES 10
 #define RETRY_TIMEAUT_MS_WAIT 3000
 
-#define DELETE_SMS_PERIOD_MIN (30)//period which calculate tikcs for wait delete sms from internal memory
+#define DELETE_SMS_PERIOD_MIN (30) //period which calculate tikcs for wait delete sms from internal memory
 
 #define SMS_QUEUE_LENGTH 10
 
@@ -667,7 +667,10 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
 
 static bool at_handler(modem_status_t *modem_status_handle)
 {
+    TickType_t ticks = 0;
     bool status = false;
+    
+    static TickType_t delete_sms_last_ticks = 0;
 
 #if NETWORK_DEBUG_LOGS
     DBG_WRN(LTE_GPS_MODEM, "network_work_permission_take");
@@ -686,9 +689,6 @@ static bool at_handler(modem_status_t *modem_status_handle)
 
     if(lte_module_switch_to_AT_mode())
     {
-        static TickType_t start_ticks = 0;
-        static TickType_t ticks_in_progres = 0;
-
         modem_status_handle->modem_mode = MODEM_AT_MODE;
 
         request_GPS_data();
@@ -698,22 +698,21 @@ static bool at_handler(modem_status_t *modem_status_handle)
         state_check_SMS(modem_status_handle);
 
         // calculate ticks for delete sms
-        if(start_ticks == 0)
+        ticks = xTaskGetTickCount();
+
+        if (delete_sms_last_ticks > ticks)
         {
-        	start_ticks = xTaskGetTickCount();
+            delete_sms_last_ticks = 0;
         }
-        ticks_in_progres = xTaskGetTickCount();
 
         // wait some time for delete sms
-        if(ticks_in_progres > (start_ticks + pdMS_TO_TICKS(DELETE_SMS_PERIOD_MIN * (60 * 1000))))
+        if (ticks > (delete_sms_last_ticks + pdMS_TO_TICKS(DELETE_SMS_PERIOD_MIN * (60 * 1000))))
         {
-            start_ticks = 0;
-            if(lte_module_delete_all_sms()){
-            	DBG_LOG(LTE_GPS_MODEM, "Delete all sms messages is OK !");
-            }
-            else
+            delete_sms_last_ticks = ticks;
+
+            if (false == lte_module_delete_all_sms())
             {
-            	DBG_ERR(LTE_GPS_MODEM, "Delete all sms messages is FAIL !");
+            	  DBG_ERR(LTE_GPS_MODEM, "Delete all sms messages is FAIL !");
             }
         }
 
