@@ -1404,12 +1404,7 @@ void mqtt_loop(void)
         {
             DBG_ERR( AWS_OTA_MNGR, "MQTT_ProcessLoop returned with status = %s.",
                         MQTT_Status_strerror( mqttStatus ));
-
-            //flag_shutdown_ota = true;
-
-            //OTA_Shutdown( 1000, 1);
-            //agentShutdownCleanup();
-
+                        
             /* Disconnect from broker and close connection. */
             mqtt_disconnect();
 

@@ -36,6 +36,8 @@
 #define RETRY_TIMES 10
 #define RETRY_TIMEAUT_MS_WAIT 3000
 
+#define DELETE_SMS_PERIOD_MIN (30)//period which calculate tikcs for wait delete sms from internal memory
+
 #define SMS_QUEUE_LENGTH 10
 
 #define LTE_GPS_MODEM "LGMM"
@@ -166,6 +168,7 @@ static bool lte_module_end_call_internet(void);
 static bool lte_module_internet_is_registered(void);
 static void modem_task(void *argument);
 static RV_t flash_get_internet_number(uint8_t  *data);
+static bool lte_module_delete_all_sms(void);
 
 static bool lte_module_send_sms(char* phone_number, char* text_message );
 bool read_sms_from_queue(lte_gps_sms_item *sms_item);
@@ -683,6 +686,9 @@ static bool at_handler(modem_status_t *modem_status_handle)
 
     if(lte_module_switch_to_AT_mode())
     {
+        static TickType_t start_ticks = 0;
+        static TickType_t ticks_in_progres = 0;
+
         modem_status_handle->modem_mode = MODEM_AT_MODE;
 
         request_GPS_data();
@@ -690,6 +696,26 @@ static bool at_handler(modem_status_t *modem_status_handle)
         update_rtc_from_gps(gps_data);
 
         state_check_SMS(modem_status_handle);
+
+        // calculate ticks for delete sms
+        if(start_ticks == 0)
+        {
+        	start_ticks = xTaskGetTickCount();
+        }
+        ticks_in_progres = xTaskGetTickCount();
+
+        // wait some time for delete sms
+        if(ticks_in_progres > (start_ticks + pdMS_TO_TICKS(DELETE_SMS_PERIOD_MIN * (60 * 1000))))
+        {
+            start_ticks = 0;
+            if(lte_module_delete_all_sms()){
+            	DBG_LOG(LTE_GPS_MODEM, "Delete all sms messages is OK !");
+            }
+            else
+            {
+            	DBG_ERR(LTE_GPS_MODEM, "Delete all sms messages is FAIL !");
+            }
+        }
 
         status = true;
     }
@@ -1401,6 +1427,22 @@ static bool lte_module_send_sms(char* phone_number, char* text_message )
   return ret_val;
 }
 
+static bool lte_module_delete_all_sms(void)
+{
+    bool ret_val = false;
+    char result[MAX_MESSAGE_LENGTH] = {0};
+    uint16_t result_size = 0;
+
+    if (send_response_at_cmd(MODULE_WRITE_DELETE_ALL_SMS TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+    {
+        if (strstr(result, MODULE_RESPONSE_OK) != NULL)
+        {
+            ret_val = true;
+        }
+    }
+
+    return ret_val;
+}
 
 // Commented for future use
 #if 0
