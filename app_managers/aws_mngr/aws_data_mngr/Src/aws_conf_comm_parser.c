@@ -362,7 +362,6 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
     case AWS_COMMAND_TYPE_SET:
       for (; (command_string->command_data[id_idx] != AWS_DATA_MSG_ARG_SEPARATOR); id_idx++)
       {
-        id_idx ++;
         find_cnt ++;
         if (find_cnt >= AWS_DATA_MAX_FIND_SEPARATOR_SIZE)
         {
@@ -371,8 +370,8 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
         }
       }
       id_idx++;
-      id_idx = 0;
-      for (size_t i = 0; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
+      size_t i = 0;
+      for (; command_string->command_data[id_idx] != AWS_DATA_MSG_STR_TERMINATOR; i++)
       {
         num_str[i] = command_string->command_data[id_idx];
         id_idx ++;
@@ -384,7 +383,7 @@ RV_t cmd_parse_gps_freq(aws_config_command_string_t *command_string, aws_config_
         }
       }
 
-      if ((id_idx != 0)
+      if ((i != 0)
           && (isNumeric(num_str)))
       {
         cmd_storage->command_data.gps_freq = atoi(num_str);
@@ -751,7 +750,15 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
       }
       //find index of start data
       //set ADC number data
-      cmd_storage->command_data.gpio.io_pin = atoi(data_str) + (GPIO_IN_3 + 1);
+      if (isNumeric(data_str) && (i > 0))
+      {
+        cmd_storage->command_data.gpio.io_pin = atoi(data_str) + (GPIO_IN_3 + 1);
+      }
+      else
+      {
+        cmd_storage->command_data.gpio.io_pin = GPIO_IO_MAX_VAL;
+      }
+      
       data_idx++;
       //set ADC collection type pin state
       i = 0;
@@ -767,7 +774,17 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
           break;
         }
       }
-      cmd_storage->command_data.gpio.gpio_bhwr = (gpio_behavior_t)atoi(data_str);
+
+      if (isNumeric(data_str) && (i > 0))
+      {
+        cmd_storage->command_data.gpio.gpio_bhwr = (gpio_behavior_t)atoi(data_str);
+      }
+      else
+      {
+        cmd_storage->command_data.gpio.gpio_bhwr = GPIO_BHWR_MAX_VAL;
+      }
+      
+      
       data_idx++;
       //set ADC timeout
       i = 0;
@@ -783,10 +800,16 @@ RV_t cmd_parse_adc(aws_config_command_string_t *command_string, aws_config_comma
           break;
         }
       }
-      cmd_storage->command_data.gpio.timeout = atoi(data_str); // convert seconds to milliseconds 
-      data_idx++;
-      //set ADC treshold
-      //TODO:
+
+      if (isNumeric(data_str) && (i > 0))
+      {
+        cmd_storage->command_data.gpio.timeout = atoi(data_str); // convert seconds to milliseconds 
+      }
+      else
+      {
+        cmd_storage->command_data.gpio.timeout = GPIO_MNGR_MAX_ADC_TIMEOUT_MS + 1;
+      }
+      
       break;
 
     default:
@@ -1226,6 +1249,7 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
               cmd_storage->command_data.otwc_data.request_descr.msg_data[i] = strtol(data_str, NULL, 16);
               data_idx ++;
             }
+
           }
           else
           {
@@ -1263,11 +1287,15 @@ RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config
         else
         {
           cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+          status = RV_SUCCESS;
+          return status;
         }
       }
       else
       {
         cmd_storage->command_data.otwc_data.is_init = OTWC_SLOT_NOT_INIT;
+        status = RV_SUCCESS;
+        return status;
       }
       
       break;
@@ -1962,6 +1990,10 @@ RV_t cmd_get_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
       }
       
     }
+  }
+  else
+  {
+	  strcat(responce, CMD_PARSER_DEVICE_RESP_ERR);
   }
   return status;
 }

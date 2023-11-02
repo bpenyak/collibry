@@ -84,6 +84,11 @@ static RV_t otwc_slot_setting_validator(otwc_record_cfg_descr_t settings)
     status |= RV_FAILURE;
   }
 
+  if ((settings.responce_id > CAN_2_ID_END) || (settings.responce_id < CAN_2_ID_START))
+  {
+    status |= RV_FAILURE;
+  }
+   
   return status;
 } 
 

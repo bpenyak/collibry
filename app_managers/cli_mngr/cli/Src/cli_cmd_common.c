@@ -71,7 +71,7 @@ int cli_can_dataslot_filter(int argc, char **argv)
           if(!strcmp(argv[6], "T"))
           {
             datasettings.collection_type = CAN_CTRL_COLLECT_BY_TIME;
-            datasettings.frequency_ms = (uint16_t)atoi(argv[7]);
+            datasettings.frequency_ms = (uint32_t)atoi(argv[7]);
           }
           else if (!strcmp(argv[6], "C"))
           {
@@ -116,7 +116,16 @@ int cli_can_dataslot_filter(int argc, char **argv)
   {
     if(2 == argc) 
     { //should be 2 parameters in cmd
-      int16_t slot_nm = atoi(argv[1]);
+      int16_t slot_nm = 0;
+      if (isNumeric(argv[1]))
+      {
+        slot_nm = atoi(argv[1]);
+      }
+      else
+      {
+        return -1;
+      }
+            
       if ((slot_nm >= 0) && (slot_nm < CAN_CTRL_SLOT_LENGH))
       {
         status = can_ctrl_delete_settings_from_slot((uint16_t)slot_nm);
@@ -460,14 +469,21 @@ int cli_delete_all_flash(int argc, char **argv)
 {
   RV_t status = RV_FAILURE;
 
-  status = qspi_mngr_erase_all();
-  if (RV_SUCCESS == status)
+  if(0 == argc)
   {
-    cli_printf("Flash erasing OK \n");
+    status = qspi_mngr_erase_all();
+    if (RV_SUCCESS == status)
+    {
+      cli_printf("Flash erasing OK \n");
+    }
+    else
+    {
+      cli_printf("Flash erasing error \n");
+    }
   }
-  else
+  else 
   {
-    cli_printf("Flash erasing error \n");
+    return -1;
   }
   
 	return 0;
@@ -618,7 +634,7 @@ int cli_configure_dig_input(int argc, char **argv)
 
   if(!strcmp(argv[0], "SET"))
   {
-    if(4 >= argc)
+    if((3 <= argc) && (4 >= argc))
     { 
       gpio_handler_data_t gpio_data = {0};
       gpio_data.pin_type = GPIO_PIN_WORK_AS_INPUT;
@@ -670,6 +686,10 @@ int cli_configure_dig_input(int argc, char **argv)
         cli_printf("GPIO data is wrong \n");
         return -1;
       }
+    }
+    else
+    {
+    	return -1;
     }
   } 
   // else if(!strcmp(argv[0], "GET"))
@@ -1052,12 +1072,17 @@ int cli_config_otwc_settings(int argc, char **argv)
         {
           if (0 == isxdigit(argv[3][i]))
           {
-            cli_printf("OTWC request msg ID not a digit\n");
+            cli_printf("OTWC request msg ID not hex digit\n");
             return -1;
           }
         }
+
+        if (((strtol(argv[3], NULL, 16)) > CAN_1_ID_END))
+        {
+          cli_printf("OTWC request msg ID out of range\n");
+          return -1;
+        }
         otwc_config.request_descr.msg_id = (uint32_t)strtol(argv[3], NULL, 16);
-        
       }
       else
       {
@@ -1071,9 +1096,15 @@ int cli_config_otwc_settings(int argc, char **argv)
         {
           if (0 == isxdigit(argv[4][i]))
           {
-            cli_printf("OTWC responce msg ID not a digit\n");
+            cli_printf("OTWC responce msg ID not hex data\n");
             return -1;
           }
+        }
+        if (((strtol(argv[4], NULL, 16)) > CAN_1_ID_END))
+        {
+               
+          cli_printf("OTWC responce msg ID out of range\n");
+          return -1;
         }
         otwc_config.responce_id = (uint32_t)strtol(argv[4], NULL, 16);
       }
@@ -1131,6 +1162,11 @@ int cli_config_otwc_settings(int argc, char **argv)
         }
         
       }  
+      else
+      {
+    	 cli_printf("OTWC responce data incorrect\n");
+    	 return -1;
+      }
 
       // set data to dataslot
       RV_t status = otwc_set_settings_to_slot_for_number(otwc_config.slot_id, otwc_config);
@@ -1302,7 +1338,8 @@ int cli_telemetry_conf(int argc, char **argv)
       }
 
         if ((telemetry_conf.telemetry_collect_type < DRS_TELEMETRY_COLLECTION_COUNT)
-          && (telemetry_conf.telemetry_conf_data <= DRS_MAX_TELEMETRY_CONF_TIME))
+          && (telemetry_conf.telemetry_conf_data <= DRS_MAX_TELEMETRY_CONF_TIME)
+          && (telemetry_conf.telemetry_conf_data >= DRS_MIN_TELEMETRY_CONF_TIME))
         {
           status = flash_set_drs_collection_data(&telemetry_conf);
           if (RV_SUCCESS != status)

@@ -249,17 +249,20 @@ RV_t gpio_hndlr_data_input_validator(gpio_handler_data_t gpio_data)
       break;
     }
 
-    if ((gpio_data.timeout > GPIO_MNGR_MAX_GPIO_TIMEOUT_MS)
-       || (gpio_data.timeout < GPIO_MNGR_MIN_GPIO_TIMEOUT_MS))
+    if (gpio_data.gpio_bhwr == GPIO_BHWR_BY_TIME)
     {
-      break;
-    }
+      if ((gpio_data.timeout > GPIO_MNGR_MAX_GPIO_TIMEOUT_MS)
+        || (gpio_data.timeout < GPIO_MNGR_MIN_GPIO_TIMEOUT_MS))
+      {
+        break;
+      }
 
-    if (gpio_data.timeout % GPIO_MNGR_MIN_GPIO_TIMEOUT_MS)
-    {
-      break;
+      if (gpio_data.timeout % GPIO_MNGR_MIN_GPIO_TIMEOUT_MS)
+      {
+        break;
+      }
     }
-    
+        
     status = RV_SUCCESS;  
   } while (0);
 
@@ -292,17 +295,19 @@ RV_t gpio_hndlr_data_output_validator(gpio_handler_data_t gpio_data)
       break;
     }
 
-    if ((gpio_data.timeout > GPIO_MNGR_MAX_GPIO_TIMEOUT_MS)
-       || (gpio_data.timeout < GPIO_MNGR_MIN_GPIO_TIMEOUT_MS))
+    if (gpio_data.gpio_bhwr == GPIO_BHWR_BY_TIME)
     {
-      break;
-    }
+      if ((gpio_data.timeout > GPIO_MNGR_MAX_GPIO_TIMEOUT_MS)
+        || (gpio_data.timeout < GPIO_MNGR_MIN_GPIO_TIMEOUT_MS))
+      {
+        break;
+      }
 
-    if (gpio_data.timeout % GPIO_MNGR_MIN_GPIO_TIMEOUT_MS)
-    {
-      break;
-    }
-    
+      if (gpio_data.timeout % GPIO_MNGR_MIN_GPIO_TIMEOUT_MS)
+      {
+        break;
+      }
+    } 
     
     status = RV_SUCCESS;  
   } while (0);
