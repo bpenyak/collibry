@@ -766,11 +766,12 @@ RV_t can_set_speed(can_settings_t can_setting)
   switch (can_setting.can_id)
   {
   case CAN_1:
-    HAL_CAN_DeInit(&hcan1);
+
     for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
     {
       if (can_speed_settings[i].speed == can_setting.can_speed)
       {
+    	HAL_CAN_DeInit(&hcan1);
         can_1_init_with_speed(can_speed_settings[i]);
         sdrammemcpy(&can_1_setting, &can_setting, sizeof(can_settings_t));
         status = RV_SUCCESS;
@@ -780,11 +781,12 @@ RV_t can_set_speed(can_settings_t can_setting)
     break;
 
   case CAN_2:
-    HAL_CAN_DeInit(&hcan2);
+
     for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
     {
       if (can_speed_settings[i].speed == can_setting.can_speed)
       {
+    	HAL_CAN_DeInit(&hcan2);
         can_2_init_with_speed(can_speed_settings[i]);
         sdrammemcpy(&can_2_setting, &can_setting, sizeof(can_settings_t));
         status = RV_SUCCESS;
