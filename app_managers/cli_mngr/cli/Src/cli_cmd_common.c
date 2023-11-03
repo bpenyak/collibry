@@ -1152,15 +1152,18 @@ int cli_config_otwc_settings(int argc, char **argv)
       //check resp state data
       if (isNumeric(argv[arg_counter]))
       {
-        otwc_config.check_responce = atoi(argv[arg_counter]);
+        uint8_t value = 0;
+        value = atoi(argv[arg_counter]);
 
-        if ((otwc_config.check_responce != 0)
-            && (otwc_config.check_responce != 1))
+        if ((value == 0) || (value == 1))
+        {
+          otwc_config.check_responce = (bool)value;
+        }
+        else
         {
           cli_printf("OTWC check responce state data incorrect\n");
           return -1;
-        }
-        
+        }        
       }  
       else
       {
