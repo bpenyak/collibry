@@ -302,6 +302,7 @@ static void data_record_task(void *arg)
                         }
 
                         drs_status.dump_ctx.records_to_dump = circular_buf_size(cbuf);
+                        drs_status.dump_ctx.records_left = drs_status.dump_ctx.records_to_dump;
                         if (drs_status.dump_ctx.records_to_dump > 0)
                         {
                             drs_status.dump_ctx.need_to_dump = true;
