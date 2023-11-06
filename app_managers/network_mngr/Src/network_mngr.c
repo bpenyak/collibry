@@ -27,7 +27,7 @@
 #define REQUEST_POST_DELAY                  100
 #define REGULAR_MODE_TASK_DELAY             100
 
-#define SIZE_IP_ADDR			            16
+#define SIZE_IP_ADDR			                  16
 
 #define SERVER_IP_LINK  TM_WEBSERVER_IP_LINK
 #define SERVER_IP       TM_WEBSERVER_IP
@@ -288,7 +288,7 @@ static void network_task(void *param)
                     {
                         drs_get_data_dump_str_buffer(&data_dump_buf, &data_dump_str_len);
 
-                        if (true == mqtt_send_data(aws_get_mqtt_telemetry_data_topic_ptr(), strlen(aws_get_mqtt_telemetry_data_topic_ptr()), (char *)data_dump_buf, data_dump_str_len))
+                        if (true == mqtt_send_data(aws_get_mqtt_telemetry_data_topic_name(), strlen(aws_get_mqtt_telemetry_data_topic_name()), (char *)data_dump_buf, data_dump_str_len))
                         {
                             DBG_LOG(NETWORK_MODULE, "Telemetry dump sending complete");
 
@@ -332,7 +332,7 @@ static void network_task(void *param)
                     remote_logs_prepare_data(&remote_logs_dump_str, &remote_logs_dump_str_len);
                     if (remote_logs_dump_str_len > 0)
                     {
-                        if (false == mqtt_send_data(aws_get_mqtt_debug_logs_topic_ptr(), strlen(aws_get_mqtt_debug_logs_topic_ptr()), remote_logs_dump_str, remote_logs_dump_str_len))
+                        if (false == mqtt_send_data(aws_get_mqtt_debug_logs_topic_name(), strlen(aws_get_mqtt_debug_logs_topic_name()), remote_logs_dump_str, remote_logs_dump_str_len))
                         {
                             DBG_ERR(NETWORK_MODULE, "Debug logs sending failure");
                         }

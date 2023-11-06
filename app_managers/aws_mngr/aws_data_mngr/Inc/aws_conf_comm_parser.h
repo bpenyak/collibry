@@ -46,36 +46,36 @@ RV_t cmd_parse_rapid_mode(aws_config_command_string_t *command_string, aws_confi
 RV_t cmd_parse_otwc_data(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 
 
-RV_t cmd_set_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_gps_freq_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_gps_freq_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_gps_freq_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_gps_freq_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_rapid_mode_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
 
-RV_t cmd_set_can_slot_setting_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_can_slot_setting_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_can_slot_setting_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_can_slot_setting_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_gpi_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_gpi_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_gpi_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_gpi_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_adc_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_adc_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_adc_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_adc_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
 #ifdef __cplusplus
 }

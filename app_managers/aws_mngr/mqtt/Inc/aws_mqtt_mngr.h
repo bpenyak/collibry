@@ -23,6 +23,7 @@
 #ifndef AWS_MQTT_MNGR_H_
 #define AWS_MQTT_MNGR_H_
 
+#include <stdint.h>
 #include "device_cfg.h"
 
 /**************************************************/
@@ -81,28 +82,20 @@
 
 #define MQTT_TOPIC_MAX_LEN                       100
 
-//#define MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC     CLIENT_IDENTIFIER "/configuration_commands/command_set"
 #define MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC     "/configuration_commands/command_set"
-uint8_t* aws_get_mqtt_comm_set_data_sub_topic_ptr(void);
+uint8_t* aws_get_mqtt_comm_set_data_sub_topic_name(void);
 
-// #define MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC       CLIENT_IDENTIFIER "/command_responce"
-#define MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC       "/command_responce"
-uint8_t* aws_get_mqtt_comm_get_data_pub_topic_ptr(void);
+#define MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC       "/command_response"
+uint8_t* aws_get_mqtt_comm_get_data_pub_topic_name(void);
 
-//#define MQTT_EXAMPLE_SUBSCRIBE_TOPIC             CLIENT_IDENTIFIER "/example/topic_recv"
-
-// #define MQTT_EXAMPLE_PUBLISH_TOPIC               CLIENT_IDENTIFIER "/example/topic_data"
 #define MQTT_EXAMPLE_PUBLISH_TOPIC                "/example/topic_data"
-uint8_t* aws_get_mqtt_comm_example_pub_topic_ptr(void);
+uint8_t* aws_get_mqtt_comm_example_pub_topic_name(void);
 
-//#define MQTT_EXAMPLE_FILTER_TOPIC                 CLIENT_IDENTIFIER 
-
-// #define MQTT_TELEMETRY_DATA_TX_TOPIC              CLIENT_IDENTIFIER "/telemetry_data"
 #define MQTT_TELEMETRY_DATA_TX_TOPIC              "/telemetry_data"
-uint8_t* aws_get_mqtt_telemetry_data_topic_ptr(void);
+uint8_t* aws_get_mqtt_telemetry_data_topic_name(void);
 
 #define MQTT_DEBUG_LOGS_TOPIC                     "/debug_logs"
-uint8_t* aws_get_mqtt_debug_logs_topic_ptr(void);
+uint8_t* aws_get_mqtt_debug_logs_topic_name(void);
 
 /**
  * @brief The common prefix for all OTA topics.

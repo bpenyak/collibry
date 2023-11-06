@@ -54,4 +54,5 @@
     "pkiobject.h": "c",
     "mqtt_subscription_manager.h": "c",
 },
+"C_Cpp.errorSquiggles": "disabled",
 }

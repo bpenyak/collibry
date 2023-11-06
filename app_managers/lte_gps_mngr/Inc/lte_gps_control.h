@@ -11,23 +11,20 @@
 #include "common_types.h"
 #include "device_cfg.h"
 
-//#define LTE_LOG_ENABLE  1
-#define DBG_AT_CMD 			0 //0 - disable, 1 - enable.
-#define CONNECT_TO_INTERNET 1 //0 - disable, 1 - enable.
+#define DBG_AT_CMD 			       0     // 0 - disable, 1 - enable.
+#define CONNECT_TO_INTERNET    1     // 0 - disable, 1 - enable.
 
 #define MODEM_TASK_STACK_SIZE  (1024 * 12)
 #define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityRealtime
 #define MODEM_TASK_NAME        "modemTask"
 
-#define MAX_MESSAGE_LENGTH 100 * 3
-//#define MAX_MESSAGE_LENGTH 160
-#define MAX_NMEA_MESSAGE_LENGTH 100 * 2
-//#define MAX_NMEA_MESSAGE_LENGTH 160
-#define NUMBER_OF_ATTEMPTS_WAIT_RESPONCE 10
-#define MODULE_HW_RESET_DELAY_MS 100
+#define MAX_MESSAGE_LENGTH             (100 * 3)
+#define MAX_NMEA_MESSAGE_LENGTH        (100 * 2)
+#define NUMBER_OF_ATTEMPTS_WAIT_RESPONSE 10
+#define MODULE_HW_RESET_DELAY_MS       100
 
-#define MODULE_RESP_TERMINATOR      "\r\nOK\r\n"
-#define TERMINATOR                   "\r\n"
+#define MODULE_RESP_TERMINATOR         "\r\nOK\r\n"
+#define TERMINATOR                     "\r\n"
 #define MODULE_TOKEN_BETWEEN_VALUE     ":,"
 
 /******** TEST CMD ************/
@@ -122,26 +119,26 @@
 #define GPS_MIN_SEND_DATARECORD_DELAY_MS  5000
 #define GPS_MAX_SEND_DATARECORD_DELAY_MS  60000
 
-#define GPS_HOUR_UPDATE_ENABLE 13
-#define GPS_MINUTE_UPDATE_ENABLE 25
+#define GPS_HOUR_UPDATE_ENABLE      13
+#define GPS_MINUTE_UPDATE_ENABLE    25
 
-#define GPS_HOUR_UPDATE_DISABLE 13
-#define GPS_MINUTE_UPDATE_DISABLE 30
+#define GPS_HOUR_UPDATE_DISABLE     13
+#define GPS_MINUTE_UPDATE_DISABLE   30
 
-#define LTE_MODULE_SIM_LENGHT     4
-#define LTE_MODULE_SIM_MIN        0
-#define LTE_MODULE_SIM_MAX        9999
+#define LTE_MODULE_SIM_LENGHT       4
+#define LTE_MODULE_SIM_MIN          0
+#define LTE_MODULE_SIM_MAX          9999
 
-#define LTE_MODULE_IMEI_LEN       20
+#define LTE_MODULE_IMEI_LEN         20
 
 #define LTE_INTERNET_NUMBER_CHECK_PART_1  '*'
 #define LTE_INTERNET_NUMBER_CHECK_PART_2  '#'
 
-#define LTE_MODULE_MAX_SMS_LENGTH 160
+#define LTE_MODULE_MAX_SMS_LENGTH   160
 #define LTE_MODULE_MAX_NUMBER_LENGTH 20
 
-#define MAX_NUMBER_SIMBOLS 13
-#define MIN_NUMBER_SIMBOLS 10
+#define MAX_NUMBER_SIMBOLS          13
+#define MIN_NUMBER_SIMBOLS          10
 
 typedef struct {
   uint8_t phone_number[LTE_MODULE_MAX_NUMBER_LENGTH];

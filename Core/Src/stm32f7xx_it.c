@@ -319,7 +319,7 @@ void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
   }
   else if (huart->Instance == USART3)
   {
-    //TODO: rework UART3 to make transmission with IT API
+    // Future improvement: rework UART3 to make transmission with IT API
   }
 }
 /* USER CODE END 1 */

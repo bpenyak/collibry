@@ -2,18 +2,8 @@
 /**
   ******************************************************************************
   * @file    can.c
-  * @brief   This file provides code for the configuration
+  * @brief   This file provides code for the configuration and basic management
   *          of the CAN instances.
-  ******************************************************************************
-  * @attention
-  *
-  * Copyright (c) 2023 STMicroelectronics.
-  * All rights reserved.
-  *
-  * This software is licensed under terms that can be found in the LICENSE file
-  * in the root directory of this software component.
-  * If no LICENSE file comes with this software, it is provided AS-IS.
-  *
   ******************************************************************************
   */
 /* USER CODE END Header */
@@ -25,41 +15,39 @@
 #include "string.h"
 #include "flash_common.h"
 #include "mem_helper.h"
-/* define functions prototypes*/
 
-extern osMessageQueueId_t qspiQueueHandle;
-
+/* define static functions prototypes*/
 static RV_t can_queue_init(void);
 static void can_queue_deinit(void);
 static RV_t flash_get_can_speed(can_number_t can_id, can_settings_t *can_setting);
 static void can_1_init_with_speed(can_speed_settings_t speed_setting);
 static void can_2_init_with_speed(can_speed_settings_t speed_setting);
 
-static can_speed_settings_t can_speed_settings[CAN_SPEED_MAX_VAL] = {
-        CAN_SPEED_SETTINGS_INIT(50, 120, CAN_BS1_4TQ, CAN_BS2_4TQ), //50kb
-        CAN_SPEED_SETTINGS_INIT(80, 75, CAN_BS1_4TQ, CAN_BS2_4TQ),  //80kb
-        CAN_SPEED_SETTINGS_INIT(100, 60, CAN_BS1_4TQ, CAN_BS2_4TQ),  //100kb
-        CAN_SPEED_SETTINGS_INIT(125, 48, CAN_BS1_4TQ, CAN_BS2_4TQ),  //125kb
-        CAN_SPEED_SETTINGS_INIT(150, 40, CAN_BS1_4TQ, CAN_BS2_4TQ),  //150kb
-        CAN_SPEED_SETTINGS_INIT(175, 103, CAN_BS1_1TQ, CAN_BS2_1TQ), //175kb 	//  174757kbps - need to testing
-        CAN_SPEED_SETTINGS_INIT(200, 30, CAN_BS1_4TQ, CAN_BS2_4TQ),  //200kb
-        CAN_SPEED_SETTINGS_INIT(225, 30, CAN_BS1_3TQ, CAN_BS2_4TQ),  //225kb
-        CAN_SPEED_SETTINGS_INIT(250, 24, CAN_BS1_4TQ, CAN_BS2_4TQ),  //250kb
-        CAN_SPEED_SETTINGS_INIT(275, 49, CAN_BS1_1TQ, CAN_BS2_2TQ),  //275kb   //  275510kbps - need to testing
-        CAN_SPEED_SETTINGS_INIT(300, 20, CAN_BS1_4TQ, CAN_BS2_4TQ),  //300kb
-        CAN_SPEED_SETTINGS_INIT(500, 12, CAN_BS1_4TQ, CAN_BS2_4TQ),  //500kb
-        CAN_SPEED_SETTINGS_INIT(1000, 6, CAN_BS1_4TQ, CAN_BS2_4TQ),   //1000kb
+static can_speed_settings_t can_speed_settings[CAN_SPEED_MAX_VAL] = 
+{
+  CAN_SPEED_SETTINGS_INIT(50, 120, CAN_BS1_4TQ, CAN_BS2_4TQ), //50kb
+  CAN_SPEED_SETTINGS_INIT(80, 75, CAN_BS1_4TQ, CAN_BS2_4TQ),  //80kb
+  CAN_SPEED_SETTINGS_INIT(100, 60, CAN_BS1_4TQ, CAN_BS2_4TQ),  //100kb
+  CAN_SPEED_SETTINGS_INIT(125, 48, CAN_BS1_4TQ, CAN_BS2_4TQ),  //125kb
+  CAN_SPEED_SETTINGS_INIT(150, 40, CAN_BS1_4TQ, CAN_BS2_4TQ),  //150kb
+  CAN_SPEED_SETTINGS_INIT(175, 103, CAN_BS1_1TQ, CAN_BS2_1TQ), //175kb 	//  174757kbps - need to testing
+  CAN_SPEED_SETTINGS_INIT(200, 30, CAN_BS1_4TQ, CAN_BS2_4TQ),  //200kb
+  CAN_SPEED_SETTINGS_INIT(225, 30, CAN_BS1_3TQ, CAN_BS2_4TQ),  //225kb
+  CAN_SPEED_SETTINGS_INIT(250, 24, CAN_BS1_4TQ, CAN_BS2_4TQ),  //250kb
+  CAN_SPEED_SETTINGS_INIT(275, 49, CAN_BS1_1TQ, CAN_BS2_2TQ),  //275kb   //  275510kbps - need to testing
+  CAN_SPEED_SETTINGS_INIT(300, 20, CAN_BS1_4TQ, CAN_BS2_4TQ),  //300kb
+  CAN_SPEED_SETTINGS_INIT(500, 12, CAN_BS1_4TQ, CAN_BS2_4TQ),  //500kb
+  CAN_SPEED_SETTINGS_INIT(1000, 6, CAN_BS1_4TQ, CAN_BS2_4TQ),   //1000kb
 };
 
 static can_settings_t can_1_setting = {0};
 static can_settings_t can_2_setting = {0};
 
-/* end define functions prototypes*/
-
-/* Definitions for CAN TX  queue*/
+/* Definitions for CAN Speed  queue*/
 static osMessageQueueId_t canSpeedQueueHandle;
 
-const osMessageQueueAttr_t canSpeedQueue_attributes = {
+const osMessageQueueAttr_t canSpeedQueue_attributes = 
+{
   .name = "canSpeedQueue"
 };
 
@@ -71,7 +59,8 @@ osMessageQueueId_t get_canSpeedQueueHandler(void)
 /* Definitions for CAN TX  queue*/
 static osMessageQueueId_t canTxQueueHandle;
 
-const osMessageQueueAttr_t canTxQueue_attributes = {
+const osMessageQueueAttr_t canTxQueue_attributes = 
+{
   .name = "canTxQueue"
 };
 
@@ -81,7 +70,8 @@ osMessageQueueId_t get_canTxQueueHandler(void)
 }
 
 /* Definitions for CAN1 RX queue*/
-const osMessageQueueAttr_t can1RxQueue_attributes = {
+const osMessageQueueAttr_t can1RxQueue_attributes = 
+{
   .name = "can1RxQueue"
 };
 
@@ -93,7 +83,8 @@ osMessageQueueId_t get_can1RxQueueHandler(void)
 }
 
 /* Definitions for CAN2 RX queue*/
-const osMessageQueueAttr_t can2RxQueue_attributes = {
+const osMessageQueueAttr_t can2RxQueue_attributes = 
+{
   .name = "can2RxQueue"
 };
 
@@ -115,42 +106,42 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)
   {
-      can_rx_data.can_id = CAN_1;
-      can_rx_data.msg_id = RxHeader.StdId;
-      can_rx_data.msg_len = RxHeader.DLC;
+    can_rx_data.can_id = CAN_1;
+    can_rx_data.msg_id = RxHeader.StdId;
+    can_rx_data.msg_len = RxHeader.DLC;
 
-      sdrammemcpy(can_rx_data.msg_data, RxData, can_rx_data.msg_len);
-      get_datetime(&datetime);
-      sdrammemcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
+    sdrammemcpy(can_rx_data.msg_data, RxData, can_rx_data.msg_len);
+    get_datetime(&datetime);
+    sdrammemcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
-      can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
-      xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
-      portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
+    can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
+    xQueueSendToFrontFromISR(get_can1RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
+    portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
   }
 }
 
 void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-	  can_data_t            can_rx_data = {0};
-	  CAN_RxHeaderTypeDef   RxHeader;
-	  uint8_t               RxData[CAN_MAX_DATA_LEN] = {0};
-    BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
-    rtc_datetime_t        datetime = {0};
+  can_data_t            can_rx_data = {0};
+  CAN_RxHeaderTypeDef   RxHeader;
+  uint8_t               RxData[CAN_MAX_DATA_LEN] = {0};
+  BaseType_t            xHigherPriorityTaskWoken = pdFALSE;
+  rtc_datetime_t        datetime = {0};
 
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO1, &RxHeader, RxData) == HAL_OK)
   {
-      can_rx_data.can_id = CAN_2;
-      can_rx_data.msg_id = RxHeader.StdId;
-      can_rx_data.msg_len = RxHeader.DLC;
+    can_rx_data.can_id = CAN_2;
+    can_rx_data.msg_id = RxHeader.StdId;
+    can_rx_data.msg_len = RxHeader.DLC;
 
-      sdrammemcpy(can_rx_data.msg_data, RxData, can_rx_data.msg_len);
-      get_datetime(&datetime);
-      sdrammemcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
+    sdrammemcpy(can_rx_data.msg_data, RxData, can_rx_data.msg_len);
+    get_datetime(&datetime);
+    sdrammemcpy(&can_rx_data.datetime, &datetime, sizeof(rtc_datetime_t));
 
-      can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
+    can_rx_data.epoch_time = RTC_ToEpoch(&datetime.time, &datetime.date);
 
-      xQueueSendToFrontFromISR(get_can2RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
-      portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
+    xQueueSendToFrontFromISR(get_can2RxQueueHandler(), &can_rx_data, &xHigherPriorityTaskWoken);
+    portEND_SWITCHING_ISR(xHigherPriorityTaskWoken);
   }
 }
 
@@ -162,7 +153,6 @@ CAN_HandleTypeDef hcan2;
 /* CAN1 init function */
 void MX_CAN1_Init(void)
 {
-
   /* USER CODE BEGIN CAN1_Init 0 */
 
   /* USER CODE END CAN1_Init 0 */
@@ -203,24 +193,23 @@ void MX_CAN1_Init(void)
     Error_Handler();
   }
 
-	/* Start the CAN peripheral */
-	if (HAL_CAN_Start(&hcan1) != HAL_OK)
-	{
-	  Error_Handler();
-	}
-  
-  /* Activated CAN RX notification */
-	if (HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING) != HAL_OK)
-	{
-		Error_Handler();
-	}
-  /* USER CODE END CAN1_Init 2 */
+  /* Start the CAN peripheral */
+  if (HAL_CAN_Start(&hcan1) != HAL_OK)
+  {
+    Error_Handler();
+  }
 
+  /* Activated CAN RX notification */
+  if (HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE END CAN1_Init 2 */
 }
+
 /* CAN2 init function */
 void MX_CAN2_Init(void)
 {
-
   /* USER CODE BEGIN CAN2_Init 0 */
 
   /* USER CODE END CAN2_Init 0 */
@@ -260,19 +249,18 @@ void MX_CAN2_Init(void)
     Error_Handler();
   }
 
-	/* Start the CAN peripheral */
-	if (HAL_CAN_Start(&hcan2) != HAL_OK)
-	{
-	  Error_Handler();
-	}
-  
-  /* Activated CAN RX notification */
-	if (HAL_CAN_ActivateNotification(&hcan2, CAN_IT_RX_FIFO1_MSG_PENDING) != HAL_OK)
-	{
-		Error_Handler();
-	}
-  /* USER CODE END CAN2_Init 2 */
+  /* Start the CAN peripheral */
+  if (HAL_CAN_Start(&hcan2) != HAL_OK)
+  {
+    Error_Handler();
+  }
 
+  /* Activated CAN RX notification */
+  if (HAL_CAN_ActivateNotification(&hcan2, CAN_IT_RX_FIFO1_MSG_PENDING) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE END CAN2_Init 2 */
 }
 
 static uint32_t HAL_RCC_CAN1_CLK_ENABLED=0;
@@ -528,45 +516,55 @@ RV_t can_data_xmtr_deinit(void)
 RV_t can_data_xmtr_send(can_data_t tx_data)
 {
   RV_t status;
+  
   status = set_msg_to_queue(get_canTxQueueHandler(), &tx_data, CAN_QUEUE_MSG_PRIOR, CAN_TX_QUEUE_MSG_TIMEOUT);
+  
   return status;
 }
 
 RV_t get_msg_from_queue(osMessageQueueId_t mq_id, void *msg_ptr, uint8_t *msg_prio, uint32_t timeout)
 {
-  RV_t status;
   assert_param(msg_ptr);
+  
+  RV_t status;
 
 	status = osMessageQueueGet(mq_id, msg_ptr, msg_prio, timeout);
+  
   return status;
 }
 
 RV_t set_msg_to_queue(osMessageQueueId_t mq_id, const void *msg_ptr, uint8_t msg_prio, uint32_t timeout)
 {
-  RV_t status;
   assert_param(msg_ptr);
 
+  RV_t status;
+
 	status = osMessageQueuePut(mq_id, msg_ptr, msg_prio, timeout);
+  
   return status;
 }
 
 RV_t can_transmite_message(CAN_HandleTypeDef *hcan, const CAN_TxHeaderTypeDef *pHeader,const uint8_t aData[], uint32_t *pTxMailbox)
 {
-  RV_t status;
   assert_param(aData);
   assert_param(pHeader);
   assert_param(hcan);
 
+  RV_t status;
+
   status = HAL_CAN_AddTxMessage(hcan, pHeader, aData, pTxMailbox);
+  
   return status;
 }
 
 uint32_t get_tx_mailboxes_level(const CAN_HandleTypeDef *hcan)
 {
-  uint32_t level = 0;
   assert_param(hcan);
 
+  uint32_t level = 0;
+
   level = HAL_CAN_GetTxMailboxesFreeLevel(hcan);
+  
   return level;
 }
 
@@ -712,11 +710,10 @@ static RV_t flash_set_can_speed(can_settings_t *can_setting)
       break;
     }
   }
-  
+
   data.len = sizeof(can_set);
   data.data = (uint8_t*)can_set;
   data.address = FLASH_ADDR_CAN_SPEED;
-  //xQueueSend(qspiQueueHandle, &data, pdMS_TO_TICKS(100));
   status = qspi_mngr_set_data(&data);
 
   return status;
@@ -726,34 +723,34 @@ static RV_t flash_get_can_speed(can_number_t can_id, can_settings_t *can_setting
 {
   RV_t status = RV_FAILURE;
   static can_settings_t can_set[CAN_MAX_VAL - 1] = {0};
- 
+
   status = qspi_mngr_get_data((uint8_t*)can_set, FLASH_ADDR_CAN_SPEED, sizeof(can_set));
 
   if (RV_SUCCESS == status)
   {
     switch (can_id)
     {
-    case CAN_1:
-      sdrammemcpy(can_setting, &can_set[0], sizeof(can_settings_t));
-      if(RV_SUCCESS != can_check_speed_setting(can_setting->can_speed))
-      {
-    	  can_setting->can_id = CAN_1;
-        can_setting->can_speed = CAN1_SPEED_DEF;
-      }
-      break;
+      case CAN_1:
+        sdrammemcpy(can_setting, &can_set[0], sizeof(can_settings_t));
+        if(RV_SUCCESS != can_check_speed_setting(can_setting->can_speed))
+        {
+          can_setting->can_id = CAN_1;
+          can_setting->can_speed = CAN1_SPEED_DEF;
+        }
+        break;
 
-    case CAN_2:
-      sdrammemcpy(can_setting, &can_set[1], sizeof(can_settings_t));
-      if(RV_SUCCESS != can_check_speed_setting(can_setting->can_speed))
-      {
-        can_setting->can_id = CAN_2;
-        can_setting->can_speed = CAN2_SPEED_DEF;
-      }
-      break;
+      case CAN_2:
+        sdrammemcpy(can_setting, &can_set[1], sizeof(can_settings_t));
+        if(RV_SUCCESS != can_check_speed_setting(can_setting->can_speed))
+        {
+          can_setting->can_id = CAN_2;
+          can_setting->can_speed = CAN2_SPEED_DEF;
+        }
+        break;
 
-    default:
-      status = RV_FAILURE;
-      break;
+      default:
+        status = RV_FAILURE;
+        break;
     }
   }
   return status;
@@ -765,46 +762,43 @@ RV_t can_set_speed(can_settings_t can_setting)
 
   switch (can_setting.can_id)
   {
-  case CAN_1:
-
-    for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
-    {
-      if (can_speed_settings[i].speed == can_setting.can_speed)
+    case CAN_1:
+      for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
       {
-    	HAL_CAN_DeInit(&hcan1);
-        can_1_init_with_speed(can_speed_settings[i]);
-        sdrammemcpy(&can_1_setting, &can_setting, sizeof(can_settings_t));
-        status = RV_SUCCESS;
-        break;
+        if (can_speed_settings[i].speed == can_setting.can_speed)
+        {
+          HAL_CAN_DeInit(&hcan1);
+          can_1_init_with_speed(can_speed_settings[i]);
+          sdrammemcpy(&can_1_setting, &can_setting, sizeof(can_settings_t));
+          status = RV_SUCCESS;
+          break;
+        }
       }
-    }
-    break;
+      break;
 
-  case CAN_2:
-
-    for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
-    {
-      if (can_speed_settings[i].speed == can_setting.can_speed)
+    case CAN_2:
+      for (size_t i = 0; i < CAN_SPEED_MAX_VAL; i++)
       {
-    	HAL_CAN_DeInit(&hcan2);
-        can_2_init_with_speed(can_speed_settings[i]);
-        sdrammemcpy(&can_2_setting, &can_setting, sizeof(can_settings_t));
-        status = RV_SUCCESS;
-        break;
+        if (can_speed_settings[i].speed == can_setting.can_speed)
+        {
+          HAL_CAN_DeInit(&hcan2);
+          can_2_init_with_speed(can_speed_settings[i]);
+          sdrammemcpy(&can_2_setting, &can_setting, sizeof(can_settings_t));
+          status = RV_SUCCESS;
+          break;
+        }
       }
-    }
-    break;
+      break;
 
-  default:
-    status = RV_FAILURE;
-    break;
+    default:
+      status = RV_FAILURE;
+      break;
   }
   
-  if(RV_SUCCESS == status)
+  if (RV_SUCCESS == status)
   {
 	  flash_set_can_speed(&can_setting);
   }
-
 
   return status;
 }
@@ -821,28 +815,30 @@ RV_t can_check_speed_setting(uint16_t can_speed)
       break;
     }
   }
+
   return status;
 }
 
 RV_t can_get_speed(can_settings_t *can_setting)
 {
+  assert_param(can_setting != NULL);
+
   RV_t status = RV_FAILURE;
-  assert_param(can_setting);
 
   switch (can_setting->can_id)
   {
-  case CAN_1:
-    can_setting->can_speed = can_1_setting.can_speed;
-    status = RV_SUCCESS;
-    break;
+    case CAN_1:
+      can_setting->can_speed = can_1_setting.can_speed;
+      status = RV_SUCCESS;
+      break;
 
-  case CAN_2:
-    can_setting->can_speed = can_2_setting.can_speed;
-    status = RV_SUCCESS;
-    break;
+    case CAN_2:
+      can_setting->can_speed = can_2_setting.can_speed;
+      status = RV_SUCCESS;
+      break;
 
-  default:
-    break;
+    default:
+      break;
   }
 
   return status;

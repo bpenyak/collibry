@@ -51,7 +51,7 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_2_TX_TEST_ID	  0x333
 
 #define OTWC_REQUEST_ID  0x7E0
-#define OTWC_RESPONCE_ID 0x7E8
+#define OTWC_RESPONSE_ID 0x7E8
 #define OTWC_CAN_ID      CAN_1
 
 #define CAN_1_ID_START	  0x0

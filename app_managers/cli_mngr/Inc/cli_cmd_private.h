@@ -8,7 +8,7 @@
 /******************************************************************************/ 
 /*                              DEFINES                                       */ 
 /******************************************************************************/
-#define CLI_CMD_CAUNT (sizeof(cmd) / sizeof(cli_cmd_t))
+#define CLI_CMD_COUNT (sizeof(cmd) / sizeof(cli_cmd_t))
 #define CLI_CMD_SET(cmd, cb, hlp) \
   { \
     .command = cmd, \

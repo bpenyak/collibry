@@ -33,20 +33,20 @@ RV_t cmd_parse_set_dbg_log(aws_config_command_string_t *command_string, aws_conf
 RV_t cmd_parse_send_otwc_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_enable_rm(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 
-RV_t cmd_set_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_send_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_resp_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_send_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_resp_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
-RV_t cmd_set_rm_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
-RV_t cmd_get_rm_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce);
+RV_t cmd_set_rm_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response);
+RV_t cmd_get_rm_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response);
 
 #ifdef __cplusplus
 }
