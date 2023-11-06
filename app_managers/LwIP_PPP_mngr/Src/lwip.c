@@ -194,6 +194,8 @@ static void ppp_link_status_cb(ppp_pcb *pcb, int err_code, void *ctx)
       setup_static_dns_servers();
 
       network_task_resume();
+
+      network_set_dns_flag(true);
     }
     break;
 

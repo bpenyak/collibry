@@ -225,9 +225,7 @@ static void modem_state_machine(void)
         }
         else
         {
-        	// TODO: Skiped check CONNECT NETWORK
-            //current_state = STATE_CONNECT_NETWORK;
-        	current_state = STATE_CHECK_GPS;
+          current_state = STATE_CONNECT_NETWORK;
         }
         break;
 
@@ -487,50 +485,52 @@ static bool state_connect_lte_network(modem_status_t * status_handle)
 
 static bool state_connect_internet(modem_status_t * status_handle)
 {
-    static bool initial_setup = false;
-    bool ret_val = false;
+  static bool lwip_initial_setup = false;
+  static bool network_mngr_initial_setup = false;
+  bool ret_val = false;
 
-    lte_gsm_connect_to_internet();
-    
-    usart_switch_rx_buf(UART_RX_BUF_PPP);
+  lte_gsm_connect_to_internet();
+  
+  usart_switch_rx_buf(UART_RX_BUF_PPP);
 
-    osDelay(INITIAL_INTERNET_CONNECT_DELAY);
+  osDelay(INITIAL_INTERNET_CONNECT_DELAY);
 
-    if (false == initial_setup)
-    {
-        // initialize LwIP stack...
-        MX_LWIP_Init();
-    }
-    else
-    {
-        // initialize PPP only...
-        pppConnect();
-    }
+  if (false == lwip_initial_setup)
+  {
+    // initialize LwIP stack...
+    MX_LWIP_Init();
+    lwip_initial_setup = true;
+  }
+  else
+  {
+    // initialize PPP only...
+    pppConnect();
+  }
 
-    osDelay(INITIAL_INTERNET_CONNECT_DELAY);
+  osDelay(INITIAL_INTERNET_CONNECT_DELAY);
 
-    if (get_ppp_is_connect_internet())
-    {
-        if (false == initial_setup)
-        {
-        	network_init();
-            initial_setup = true;
-        }
-        status_handle->internet_connected = true;
-        ret_val = true;
-    }
-    else
-    {
-        DBG_ERR(LTE_GPS_MODEM, "Connect to Internet is failed!");
-    }
+  if (false == network_mngr_initial_setup)
+  {
+    network_init();
+    network_mngr_initial_setup = true;
+  }
+  
+  if (get_ppp_is_connect_internet())
+  {
+    status_handle->internet_connected = true;
+    ret_val = true;
+  }
+  else
+  {
+    DBG_ERR(LTE_GPS_MODEM, "Connect to Internet is failed!");
+  }
 
-    return ret_val;
+  return ret_val;
 }
 
 static bool state_reconnect_internet(modem_status_t * status_handle)
 {
     bool ret_val = false;
-//TODO: added lwip_ppp_task_resume();
     if(lwip_ppp_task_is_suspend())
     {
     	lwip_ppp_task_resume();
@@ -831,10 +831,7 @@ static modem_state_t state_error(modem_status_t * status_handle)
         {
             m_reconnect_retry_count = 0;
 
-            if (true == status_handle->internet_connected)
-            {
-              pppDisconnect();
-            }
+            pppDisconnect();
             
             // reboot modem to do a full reinitialization
             lte_gps_hw_reboot();

@@ -39,6 +39,8 @@
 #define DEBUG_LOGS_DUMP_TIMEOUT_TICKS       (30 * configTICK_RATE_HZ)
 #endif
 
+static bool need_to_check_dns = false;
+
 static ip_addr_t g_ping_addr;
 static bool g_ping_state = false;
 
@@ -123,20 +125,16 @@ bool get_ip_addr(char * ip_addr)
   return true;
 }
 
-void init_dns(void)
-{
-  dns_init();
-  dns_tmr();
-}
-
 void get_ip_to_connect(const char *site)
 {
   if(site == NULL)
   {
   	return;
   }
-  
+
   ip_addr_t resolved;
+
+  dns_tmr();
   
   switch(dns_gethostbyname(site, &resolved, ip_found, NULL))
   {
@@ -202,6 +200,16 @@ static void network_task(void *param)
     for(;;)
     {
         ticks = xTaskGetTickCount();
+
+        if (true == need_to_check_dns)
+        {
+          need_to_check_dns = false;
+#if MQTT_MODE
+          get_ip_to_connect(AWS_IOT_ENDPOINT); //get IP from AWS IoT Core broker
+#else
+          get_ip_to_connect(SERVER_IP_LINK);
+#endif
+        }
 
         if (true == g_server_found)
         {
@@ -421,13 +429,6 @@ void network_init(void)
       // error
     }
   }
-
-  init_dns();
-#if MQTT_MODE
-  get_ip_to_connect(AWS_IOT_ENDPOINT); //get IP from AWS IoT Core broker
-#else
-  get_ip_to_connect(SERVER_IP_LINK);
-#endif
 }
 
 void network_task_suspend(void)
@@ -502,4 +503,9 @@ bool network_work_permission_get_state(void)
     }
 
     return status;
+}
+
+void network_set_dns_flag(bool flag)
+{
+  need_to_check_dns = flag;
 }
