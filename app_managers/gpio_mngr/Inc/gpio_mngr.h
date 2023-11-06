@@ -20,11 +20,13 @@ extern "C" {
 #include "main.h"
 
 /* USER CODE BEGIN Includes */
+#include <stdbool.h>
+#include <stdint.h>
+#include "device_cfg.h"
 #include "common_types.h"
 #include "cmsis_os.h"
 #include "queue.h"
 #include "rtc.h"
-#include <stdbool.h>
 #include "logs.h"
 #include "gpio.h"
 
@@ -144,7 +146,13 @@ typedef struct
   uint32_t        timeout;
   uint64_t        input_start_time;
   float           adc_val;
-}gpio_handler_data_t;
+} gpio_handler_data_t;
+
+typedef struct
+{
+  gpio_handler_data_t gpio_handler_data[GPIO_IO_MAX_VAL];
+  uint32_t            magic_number;
+} gpio_nvm_data_t;
 
 typedef struct
 {

@@ -23,6 +23,7 @@
 #ifndef AWS_MQTT_MNGR_H_
 #define AWS_MQTT_MNGR_H_
 
+#include <stdint.h>
 #include "device_cfg.h"
 
 /**************************************************/

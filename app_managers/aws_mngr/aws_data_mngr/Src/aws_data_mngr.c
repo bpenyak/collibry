@@ -551,9 +551,9 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
 RV_t check_command_integrity(uint8_t *command_string, uint8_t *subcommand_string)
 {
   RV_t status = RV_FAILURE;
-  uint16_t addres_substr = 0;
+  uint32_t addres_substr = 0;
 
-  addres_substr = strstr(command_string, subcommand_string);
+  addres_substr = (uint32_t)strstr(command_string, subcommand_string);
   addres_substr += strlen(subcommand_string);
   addres_substr++;
 

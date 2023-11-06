@@ -123,12 +123,10 @@ void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
   /* Infinite loop */
-  static bool is_send = false;
 #if MEASURE_FREERTOS_HEAP
   uint32_t free_heap = 0;
 #endif
 
-  //check update status
   otaPal_EarlyInit();
 
   for(;;)
@@ -142,12 +140,6 @@ void StartDefaultTask(void *argument)
     free_heap = xPortGetFreeHeapSize();
     DBG_LOG("DFLT", "Free heap - %lu", free_heap);
 #endif
-
-    if (!is_send)
-    {
-      is_send = true;
-      //otwc_requested_data(0);
-    }
   }
   /* USER CODE END StartDefaultTask */
 }

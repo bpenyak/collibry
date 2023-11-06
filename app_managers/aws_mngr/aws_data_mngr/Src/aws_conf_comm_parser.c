@@ -295,7 +295,7 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
         }
       }
       id_idx--;
-      if (isNumeric(command_string->command_data[id_idx]))
+      if (isNumeric(&command_string->command_data[id_idx]))
       {
         cmd_storage->command_data.can_setting.can_id = (can_number_t)atoi(&command_string->command_data[id_idx]);
       }

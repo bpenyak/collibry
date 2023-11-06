@@ -15,7 +15,7 @@
 
 static void gpio_mngr_task(void *arg);
 static RV_t flash_set_gpio_settings(gpio_handler_data_t *gpio_settings);
-static RV_t flash_get_gpio_settings(gpio_handler_data_t *gpio_settings);
+static RV_t flash_get_gpio_settings(gpio_nvm_data_t *gpio_nvm_data);
 static void init_gpio_state_after_start(gpio_handler_data_t *gpio_settings);
 static RV_t get_msg_from_gpio_queue(gpio_handler_data_t *msg_ptr);
 static void gpio_mngr_update_data(gpio_handler_data_t data);
@@ -57,32 +57,31 @@ static RV_t flash_set_gpio_settings(gpio_handler_data_t *gpio_settings)
 {
   RV_t status = RV_FAILURE;
   qspi_data_t data = {0};
-  gpio_handler_data_t temp_gpio_hndlr_data[GPIO_IO_MAX_VAL] = GPIO_HNDLR_DATA_INIT;
+  gpio_nvm_data_t temp_gpio_nvm_data = { 0 };
 
-  sdrammemcpy(temp_gpio_hndlr_data, gpio_settings, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
+  sdrammemcpy(temp_gpio_nvm_data.gpio_handler_data, gpio_settings, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
 
+  // clear input start time for all pins
   for (size_t i = 0; i < GPIO_IO_MAX_VAL; i++)
   {
-    temp_gpio_hndlr_data[i].input_start_time = 0;
+    temp_gpio_nvm_data.gpio_handler_data[i].input_start_time = 0;
   }
-  
-  uint16_t size = 0;
+
+  temp_gpio_nvm_data.magic_number = NVM_MAGIC_NUMBER;
   
   data.len = sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL;
-  data.data = (uint8_t*)temp_gpio_hndlr_data;
+  data.data = (uint8_t*)&temp_gpio_nvm_data;
   data.address = FLASH_ADDR_GPIO_STATUS;
   status = qspi_mngr_set_data(&data);
 
   return status;
 }
 
-static RV_t flash_get_gpio_settings(gpio_handler_data_t *gpio_settings)
+static RV_t flash_get_gpio_settings(gpio_nvm_data_t *gpio_nvm_data)
 {
   RV_t status = RV_FAILURE;
 
-  uint16_t size = 0;
-
-  status = qspi_mngr_get_data((uint8_t*)gpio_settings, FLASH_ADDR_GPIO_STATUS, (sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL));
+  status = qspi_mngr_get_data((uint8_t*)gpio_nvm_data, FLASH_ADDR_GPIO_STATUS, sizeof(gpio_nvm_data_t));
 
   return status;
 }
@@ -91,8 +90,9 @@ RV_t init_gpio_mngr_setting_from_flash(void)
 {
   RV_t status = RV_FAILURE;
 
-  gpio_handler_data_t temp_gpio_hndlr_data[GPIO_IO_MAX_VAL] = GPIO_HNDLR_DATA_INIT;
-  status = flash_get_gpio_settings(temp_gpio_hndlr_data);
+  gpio_nvm_data_t temp_gpio_nvm_data;
+  
+  status = flash_get_gpio_settings(&temp_gpio_nvm_data);
 
   do
   {
@@ -101,35 +101,15 @@ RV_t init_gpio_mngr_setting_from_flash(void)
       break; 
     }
 
-    // for (size_t i = GPIO_OUT_0; i <= GPIO_OUT_3; i++)
-    // {
-    //   status = gpio_hndlr_data_output_validator(temp_gpio_hndlr_data[i]);
-    //   if (RV_SUCCESS != status)
-    //   {
-    //     status |= RV_FAILURE;
-    //   }
-    // }
+    if (temp_gpio_nvm_data.magic_number != NVM_MAGIC_NUMBER)
+    {
+      // Data is not valid. Work with default values
+      break;
+    }
 
-    // for (size_t i = GPIO_IN_0; i <= GPIO_IN_3; i++)
-    // {
-    //   status = gpio_hndlr_data_input_validator(temp_gpio_hndlr_data[i]);
-    //   if (RV_SUCCESS != status)
-    //   {
-    //     status |= RV_FAILURE;
-    //   }
-    // }
+    sdrammemcpy(gpio_hndlr_data, temp_gpio_nvm_data.gpio_handler_data, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
 
-    // for (size_t i = GPIO_ADC_0; i <= GPIO_ADC_3; i++)
-    // {
-    //   status = gpio_hndlr_data_adc_validator(temp_gpio_hndlr_data[i]);
-    //   if (RV_SUCCESS != status)
-    //   {
-    //     status |= RV_FAILURE;
-    //   }
-    // }
-
-    sdrammemcpy(gpio_hndlr_data, temp_gpio_hndlr_data, sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL);
-
+    // clear input start time for all pins
     for (size_t i = 0; i < GPIO_IO_MAX_VAL; i++)
     {
       gpio_hndlr_data[i].input_start_time = 0;
@@ -251,8 +231,8 @@ RV_t gpio_hndlr_data_input_validator(gpio_handler_data_t gpio_data)
 
     if (gpio_data.gpio_bhwr == GPIO_BHWR_BY_TIME)
     {
-      if ((gpio_data.timeout > GPIO_MNGR_MAX_GPIO_TIMEOUT_MS)
-        || (gpio_data.timeout < GPIO_MNGR_MIN_GPIO_TIMEOUT_MS))
+      if ((gpio_data.timeout > GPIO_MNGR_MAX_GPIO_TIMEOUT_MS) ||
+          (gpio_data.timeout < GPIO_MNGR_MIN_GPIO_TIMEOUT_MS))
       {
         break;
       }
@@ -717,9 +697,6 @@ static void indicate_internet_state(void)
 
 static void gpio_mngr_task(void *arg)
 {
-  // Test settings initialization
-  //flash_set_gpio_settings(gpio_hndlr_data);
-
   init_gpio_state_after_start(gpio_hndlr_data);
 
   osDelay(1000);

@@ -1,28 +1,26 @@
-#include <stdint.h>
-
 #define TM_FW_VERSION_MAJOR             0
 #define TM_FW_VERSION_MINOR             3
 #define TM_FW_VERSION_BUILD             4
 
 #if 1
-#define TM_DEVICE_NAME					"colibri_"
+#define TM_DEVICE_NAME                  "colibri_"
 #else
 #error "Device name should be set according to AWS configuration"
 #define TM_DEVICE_NAME         ""
 #endif
 
-#define AWS_DEVICE_NAME					TM_DEVICE_NAME
+#define AWS_DEVICE_NAME                 TM_DEVICE_NAME
 
 #define USING_IWDT                      1
 #define IWDT_DELAY_MS                   1000
 
-#define MQTT_TEST 					    0
+#define MQTT_TEST                       0
 
 #define COM_PROTOCOL_VER_MAJOR          0
 #define COM_PROTOCOL_VER_MINOR          0
 #define COM_PROTOCOL_VER_PATCH          0
 
-#define TM_WEBSERVER_IP_LINK			"colibri1.uat.link"
+#define TM_WEBSERVER_IP_LINK            "colibri1.uat.link"
 #define TM_WEBSERVER_IP                 "185.95.21.12" // not used for now, please enter correct link in TM_WEBSERVER_IP_LINK
 #define TM_WEBSERVER_PORT               8001
 #define TM_SIM_CARD_PIN_DEF             "5924"
@@ -51,12 +49,15 @@
 
 #define GPIO_MNGR_LOG_ENABLE            0
 #define SD_CARD_LOG_ENABLE              0
-#define MEASURE_FREERTOS_HEAP			0
-#define NETWORK_DEBUG_LOGS				0
+#define MEASURE_FREERTOS_HEAP           0
+#define NETWORK_DEBUG_LOGS              0
 #define ENABLE_AWS_OTA_DBG_STAT         0
+#define CAN_CTRL_LOG_ENABLE             0
 
 #ifndef pdTICKS_TO_MS
-	#define pdTICKS_TO_MS( xTicks )   ( ( uint32_t ) ( xTicks ) * 1000 / configTICK_RATE_HZ )
+	#define pdTICKS_TO_MS( xTicks )       ( ( uint32_t ) ( xTicks ) * 1000 / configTICK_RATE_HZ )
 #endif
+
+#define NVM_MAGIC_NUMBER                0xDEADBEEF
 
 #define PACKED __attribute__((packed, aligned(1)))

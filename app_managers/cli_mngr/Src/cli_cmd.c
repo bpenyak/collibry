@@ -42,7 +42,7 @@ const cli_cmd_t * cli_cmd_get_list(void)
 
 size_t cli_cmd_get_count(void)
 {
-  return CLI_CMD_CAUNT;
+  return CLI_CMD_COUNT;
 }
 
 /******************************************************************************/ 

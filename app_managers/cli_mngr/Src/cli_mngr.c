@@ -254,27 +254,25 @@ void cli_set_mode(cli_mngr_mode_t mode)
 void usb_cdc_write_str(const char *str)
 {
   HAL_UART_Transmit_IT(&huart3, str, strlen (str));
-  osDelay (10);
+  osDelay(20);
 }
 
 void cli_init(const cli_cmd_t *cmd, size_t count)
 {
   cli_cmd = cmd;
   cmd_count = count;
-  microrl_init (&rl, usb_cdc_write_str);
-  microrl_set_execute_callback (&rl, cli_execute_cb);
-
+  microrl_init(&rl, usb_cdc_write_str);
+  microrl_set_execute_callback(&rl, cli_execute_cb);
 }
 
 void cli_printf(char *str, ...)
 {
-    char buff[CLI_STR_LENGTH] = {0};
-    va_list args;
-    va_start(args, str);
-    vsnprintf(buff, CLI_STR_LENGTH, str, args);
-    va_end(args);
-    usb_cdc_write_str(buff);
-
+  char buff[CLI_STR_LENGTH] = {0};
+  va_list args;
+  va_start(args, str);
+  vsnprintf(buff, CLI_STR_LENGTH, str, args);
+  va_end(args);
+  usb_cdc_write_str(buff);
 }
 
 void cli_uart_ll_rx_cb(UART_HandleTypeDef *huart)
