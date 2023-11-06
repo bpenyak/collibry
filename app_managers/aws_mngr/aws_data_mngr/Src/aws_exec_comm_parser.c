@@ -328,7 +328,7 @@ RV_t cmd_parse_enable_rm(aws_config_command_string_t *command_string, aws_config
   return status;
 }
 
-RV_t cmd_set_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_set_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
   //TODO: transmit sms func
@@ -343,8 +343,8 @@ RV_t cmd_set_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
     {
       if (cmd_storage->command_data.sms_data.sms_msg_str[i] > 127)
       {
-        strcat(responce, cmd_storage->command_in_str);
-        strcat(responce, "SYMBOLS IS NOT CORRECT CHECK YOUR MESSAGE TEXT. "CMD_PARSER_EXEC_CMD_RESP_ERR);
+        strcat(response, cmd_storage->command_in_str);
+        strcat(response, "SYMBOLS IS NOT CORRECT CHECK YOUR MESSAGE TEXT. "CMD_PARSER_EXEC_CMD_RESP_ERR);
         return RV_FAILURE;
       }
     }
@@ -358,19 +358,19 @@ RV_t cmd_set_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
     }
   }
 
-  strcat(responce, cmd_storage->command_in_str);
+  strcat(response, cmd_storage->command_in_str);
   if (RV_SUCCESS == status)
   {
-    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_OK);
+    strcat(response, CMD_PARSER_EXEC_CMD_RESP_OK);
   }
   else
   {
-    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_ERR);
+    strcat(response, CMD_PARSER_EXEC_CMD_RESP_ERR);
   }
   return status;
 }
 
-RV_t cmd_get_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_get_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
  
@@ -378,13 +378,13 @@ RV_t cmd_get_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   //TODO: get sms func
   if (RV_SUCCESS == status)
   {
-    sprintf(responce, CMD_PARSER_EXEC_CMD_GET_SMS_RESP, 1,
+    sprintf(response, CMD_PARSER_EXEC_CMD_GET_SMS_RESP, 1,
                                                         "SMS_RESP_TEST_OK",
                                                         CMD_PARSER_EXEC_CMD_RESP_OK);
   }
   else
   {
-    sprintf(responce, CMD_PARSER_EXEC_CMD_GET_SMS_RESP, 1,
+    sprintf(response, CMD_PARSER_EXEC_CMD_GET_SMS_RESP, 1,
                                                         "SMS_RESP_TEST_ERR",
                                                         CMD_PARSER_EXEC_CMD_RESP_ERR);
   }
@@ -392,25 +392,25 @@ RV_t cmd_get_sms_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   return status;
 }
 
-RV_t cmd_set_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_set_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
 
   status = can_data_xmtr_send(cmd_storage->command_data.can_exec_data);
 
-  strcat(responce, cmd_storage->command_in_str);
+  strcat(response, cmd_storage->command_in_str);
   if (RV_SUCCESS == status)
   {
-    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_OK);
+    strcat(response, CMD_PARSER_EXEC_CMD_RESP_OK);
   }
   else
   {
-    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_ERR);
+    strcat(response, CMD_PARSER_EXEC_CMD_RESP_ERR);
   }
   return status;
 }
 
-RV_t cmd_get_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_get_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
 
@@ -419,19 +419,19 @@ RV_t cmd_get_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
  
   if (RV_SUCCESS == status)
   {
-    sprintf(responce, CMD_PARSER_EXEC_CMD_CAN_LOG_RESP, cmd_storage->command_data.can_exec_data.can_id,
+    sprintf(response, CMD_PARSER_EXEC_CMD_CAN_LOG_RESP, cmd_storage->command_data.can_exec_data.can_id,
                                                         CMD_PARSER_EXEC_CMD_RESP_OK);
   }
   else
   {
-    sprintf(responce, CMD_PARSER_EXEC_CMD_CAN_LOG_RESP, cmd_storage->command_data.can_exec_data.can_id,
+    sprintf(response, CMD_PARSER_EXEC_CMD_CAN_LOG_RESP, cmd_storage->command_data.can_exec_data.can_id,
                                                         CMD_PARSER_EXEC_CMD_RESP_ERR);
   }
 
   return status;
 }
 
-RV_t cmd_set_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_set_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
 
@@ -442,19 +442,19 @@ RV_t cmd_set_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
     status = RV_SUCCESS;
   }
 
-  strcat(responce, cmd_storage->command_in_str);
+  strcat(response, cmd_storage->command_in_str);
   if (RV_SUCCESS == status)
   {
-    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_OK);
+    strcat(response, CMD_PARSER_EXEC_CMD_RESP_OK);
   }
   else
   {
-    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_ERR);
+    strcat(response, CMD_PARSER_EXEC_CMD_RESP_ERR);
   }
   return status;
 }
 
-RV_t cmd_get_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_get_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
   uint8_t dbg_log_stat = 0;
@@ -469,19 +469,19 @@ RV_t cmd_get_dbg_log_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
   
   if (RV_SUCCESS == status)
   {
-    sprintf(responce, CMD_PARSER_EXEC_CMD_DBG_LOG_RESP, dbg_log_stat,
+    sprintf(response, CMD_PARSER_EXEC_CMD_DBG_LOG_RESP, dbg_log_stat,
                                                         CMD_PARSER_EXEC_CMD_RESP_OK);
   }
   else
   {
-    sprintf(responce, CMD_PARSER_EXEC_CMD_DBG_LOG_RESP, dbg_log_stat,
+    sprintf(response, CMD_PARSER_EXEC_CMD_DBG_LOG_RESP, dbg_log_stat,
                                                         CMD_PARSER_EXEC_CMD_RESP_ERR);
   }
 
   return status;
 }
 
-RV_t cmd_send_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_send_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
   if (cmd_storage->command_data.otwc_data.slot_id < OTWC_CFG_LENGHT)
@@ -489,27 +489,27 @@ RV_t cmd_send_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
     status = otwc_requested_data(cmd_storage->command_data.otwc_data.slot_id);
   }
 
-  strcat(responce, cmd_storage->command_in_str);
+  strcat(response, cmd_storage->command_in_str);
   if (RV_SUCCESS == status)
   {
-    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_OK);
+    strcat(response, CMD_PARSER_EXEC_CMD_RESP_OK);
   }
   else
   {
-    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_ERR);
+    strcat(response, CMD_PARSER_EXEC_CMD_RESP_ERR);
   }
   
   return status;
 }
 
-RV_t cmd_resp_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_resp_otwc_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
     RV_t status = RV_FAILURE;
 
     return status;
 }
 
-RV_t cmd_set_rm_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_set_rm_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
 
@@ -520,19 +520,19 @@ RV_t cmd_set_rm_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
     status = RV_SUCCESS;
   }
 
-  strcat(responce, cmd_storage->command_in_str);
+  strcat(response, cmd_storage->command_in_str);
   if (RV_SUCCESS == status)
   {
-    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_OK);
+    strcat(response, CMD_PARSER_EXEC_CMD_RESP_OK);
   }
   else
   {
-    strcat(responce, CMD_PARSER_EXEC_CMD_RESP_ERR);
+    strcat(response, CMD_PARSER_EXEC_CMD_RESP_ERR);
   }
   return status;
 }
 
-RV_t cmd_get_rm_msg_cb(aws_config_command_t *cmd_storage, uint8_t *responce)
+RV_t cmd_get_rm_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
     RV_t status = RV_FAILURE;
 

@@ -24,13 +24,13 @@
 
 
 /* Standard includes. */
-#include "aws_mqtt_mngr.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
-/* Include Demo Config as the first non-system header. */
+/* Library-specific includes */
+#include "aws_mqtt_mngr.h"
 #include "core_mqtt.h"
 #include "core_mqtt_state.h"
 #include "core_mqtt_default_logging.h"
@@ -41,6 +41,7 @@
 /*Include backoff algorithm header for retry logic.*/
 #include "backoff_algorithm.h"
 
+/* Project-specific includes */
 #include "logs.h"
 #include "cmsis_os2.h"
 #include "root_cert.h"
@@ -48,13 +49,11 @@
 #include "client_private_key.h"
 #include "mqtt_subscription_manager.h"
 #include "aws_data_mngr.h"
-
 #include "device_cfg.h"
 #include "semaphore.h"
 #include "ota.h"
 #include "ota_os_freertos.h"
 #include "ota_pal.h"
-
 #include "mem_helper.h"
 
 #define AWS_CERT_LENGHT CLI_BUFF_SIZE
@@ -361,7 +360,7 @@ static OtaEventData_t eventBuffer[ otaconfigMAX_NUM_OTA_DATA_BUFFERS ];
 /**
  * @brief App dat buffer.
  */
-static aws_data_mngr_t rx_data = {0};
+static aws_data_msg_t rx_data = {0};
 /*-----------------------------------------------------------*/
 /* Callbacks used to handle different events. */
 
@@ -1042,7 +1041,7 @@ static void mqttDataRecvCallback( MQTTContext_t * pContext,
 
   DBG_LOG(AWS_MQTT_CLIENT, "Received message callback, size = %d.",pPublishInfo->payloadLength);
   
-  memset(&rx_data, 0, sizeof(aws_data_mngr_t));
+  memset(&rx_data, 0, sizeof(aws_data_msg_t));
   
   if (RV_SUCCESS == aws_data_mngr_check_topic_name(pPublishInfo->pTopicName))
   {
@@ -1050,6 +1049,7 @@ static void mqttDataRecvCallback( MQTTContext_t * pContext,
     rx_data.topic_name_length = pPublishInfo->topicNameLength;
     sdrammemcpy(&rx_data.payload, pPublishInfo->pPayload, pPublishInfo->payloadLength);
     rx_data.payload_length = pPublishInfo->payloadLength;
+    rx_data.dir = AWS_DATA_MSG_DIR_INCOMING;
     aws_data_set_to_queue(rx_data);
   }
 }
@@ -1355,8 +1355,7 @@ void mqtt_loop(void)
 
       DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection is Success !");
 
-      //OtaMqttStatus_t mqtt_status = mqttSubscribe( MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC, strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC), 0);
-      OtaMqttStatus_t mqtt_status = mqttSubscribe( aws_get_mqtt_comm_set_data_sub_topic_ptr(), strlen(aws_get_mqtt_comm_set_data_sub_topic_ptr()), 0);
+      OtaMqttStatus_t mqtt_status = mqttSubscribe( aws_get_mqtt_comm_set_data_sub_topic_name(), strlen(aws_get_mqtt_comm_set_data_sub_topic_name()), 0);
 
       DBG_LOG(AWS_MQTT_CLIENT, "GET Subscribe status = %d", mqtt_status);
 
@@ -1427,9 +1426,9 @@ void mqtt_loop(void)
   }
 }
 
-// This is test data. will be removed later
-// In case of huge buffers it should be declared in global memory to avoid stackoverflow
-__attribute__((section("sdram_block")))  static char mqtt_test_send_data[200 * 1024];
+// This is test data
+// In case of huge buffers it should be declared in global memory (ideally in SDRAM) to avoid memory overflow
+__attribute__((section("sdram_block")))  static char mqtt_test_send_data[100 * 1024];
 
 void test_periodic_send_data(void)
 {
@@ -1442,8 +1441,7 @@ void test_periodic_send_data(void)
 
     DBG_LOG(AWS_MQTT_CLIENT, "Publish message with len %d", size_data_send);
 
-    //OtaMqttStatus_t mqtt_status = mqttPublish( MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC), mqtt_test_send_data, size_data_send, 0 );
-    OtaMqttStatus_t mqtt_status = mqttPublish( aws_get_mqtt_comm_example_pub_topic_ptr(), strlen(aws_get_mqtt_comm_example_pub_topic_ptr()), mqtt_test_send_data, size_data_send, 0 );
+    OtaMqttStatus_t mqtt_status = mqttPublish( aws_get_mqtt_comm_example_pub_topic_name(), strlen(aws_get_mqtt_comm_example_pub_topic_name()), mqtt_test_send_data, size_data_send, 0 );
 
     DBG_LOG(AWS_MQTT_CLIENT, "Get Publish status = %d", mqtt_status);
 

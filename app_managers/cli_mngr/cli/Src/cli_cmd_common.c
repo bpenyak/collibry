@@ -1089,28 +1089,28 @@ int cli_config_otwc_settings(int argc, char **argv)
         cli_printf("OTWC request msg ID not valid\n");
         return -1;
       }
-      //check msg responce ID is digit
+      //check msg response ID is digit
       if (strlen(argv[4]) > 0)
       {
         for (size_t i = 0; i < strlen(argv[4]); i++)
         {
           if (0 == isxdigit(argv[4][i]))
           {
-            cli_printf("OTWC responce msg ID not hex data\n");
+            cli_printf("OTWC response msg ID not hex data\n");
             return -1;
           }
         }
         if (((strtol(argv[4], NULL, 16)) > CAN_1_ID_END))
         {
                
-          cli_printf("OTWC responce msg ID out of range\n");
+          cli_printf("OTWC response msg ID out of range\n");
           return -1;
         }
-        otwc_config.responce_id = (uint32_t)strtol(argv[4], NULL, 16);
+        otwc_config.response_id = (uint32_t)strtol(argv[4], NULL, 16);
       }
       else
       {
-        cli_printf("OTWC responce msg ID not valid\n");
+        cli_printf("OTWC response msg ID not valid\n");
         return -1;
       }
       //check msg payload lenght is digit
@@ -1157,17 +1157,17 @@ int cli_config_otwc_settings(int argc, char **argv)
 
         if ((value == 0) || (value == 1))
         {
-          otwc_config.check_responce = (bool)value;
+          otwc_config.check_response = (bool)value;
         }
         else
         {
-          cli_printf("OTWC check responce state data incorrect\n");
+          cli_printf("OTWC check response state data incorrect\n");
           return -1;
         }        
       }  
       else
       {
-    	 cli_printf("OTWC responce data incorrect\n");
+    	 cli_printf("OTWC response data incorrect\n");
     	 return -1;
       }
 
@@ -1213,14 +1213,14 @@ int cli_config_otwc_settings(int argc, char **argv)
           cli_printf("OTW slot ID: %d\n", otwc_config.slot_id);
           cli_printf("OTW CAN number:%d\n", otwc_config.request_descr.can_id);
           cli_printf("OTW request msg ID: %X\n", otwc_config.request_descr.msg_id);
-          cli_printf("OTW response msg ID: %X\n", otwc_config.responce_id);
+          cli_printf("OTW response msg ID: %X\n", otwc_config.response_id);
           cli_printf("OTW request data len: %X\n", otwc_config.request_descr.msg_len);
 
           for (size_t i = 0; i < otwc_config.request_descr.msg_len; i++)
           {
             cli_printf("OTW request data: %X\n", otwc_config.request_descr.msg_data[i]);
           }
-          cli_printf("OTW check response status: %X\n", otwc_config.check_responce);
+          cli_printf("OTW check response status: %X\n", otwc_config.check_response);
           cli_printf("**************************\n");
         }
       }
@@ -1240,14 +1240,14 @@ int cli_config_otwc_settings(int argc, char **argv)
             cli_printf("OTW slot ID: %d\n", otwc_config.slot_id);
             cli_printf("OTW CAN number:%d\n", otwc_config.request_descr.can_id);
             cli_printf("OTW request msg ID: %X\n", otwc_config.request_descr.msg_id);
-            cli_printf("OTW response msg ID: %X\n", otwc_config.responce_id);
+            cli_printf("OTW response msg ID: %X\n", otwc_config.response_id);
             cli_printf("OTW request data len: %X\n", otwc_config.request_descr.msg_len);
 
             for (size_t i = 0; i < otwc_config.request_descr.msg_len; i++)
             {
               cli_printf("OTW request data: %X\n", otwc_config.request_descr.msg_data[i]);
             }
-            cli_printf("OTW check response status: %X\n", otwc_config.check_responce);
+            cli_printf("OTW check response status: %X\n", otwc_config.check_response);
 
           }
         }

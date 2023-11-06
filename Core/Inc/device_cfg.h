@@ -23,6 +23,7 @@
 #define TM_WEBSERVER_IP_LINK            "colibri1.uat.link"
 #define TM_WEBSERVER_IP                 "185.95.21.12" // not used for now, please enter correct link in TM_WEBSERVER_IP_LINK
 #define TM_WEBSERVER_PORT               8001
+
 #define TM_SIM_CARD_PIN_DEF             "5924"
 
 #define TM_CALL_INTERNET_NUMBER_DEF     "*99***1#"
@@ -53,6 +54,7 @@
 #define NETWORK_DEBUG_LOGS              0
 #define ENABLE_AWS_OTA_DBG_STAT         0
 #define CAN_CTRL_LOG_ENABLE             0
+#define LTE_LOG_ENABLE                  0
 
 #ifndef pdTICKS_TO_MS
 	#define pdTICKS_TO_MS( xTicks )       ( ( uint32_t ) ( xTicks ) * 1000 / configTICK_RATE_HZ )

@@ -20,10 +20,10 @@ void cann_comm_otwc_cb(void *p_context)
    //:TODO handling otwc data
 
   #ifdef OTWC_LOGS_ENABLE
-      DBG_LOG(OTWC_MODULE, "OTWC Responce ID: %x, Responce data:", state->responce_data.msg_id);
-      for (size_t i = 0; i <state->responce_data.msg_len; i++)
+      DBG_LOG(OTWC_MODULE, "OTWC Response ID: %x, Response data:", state->response_data.msg_id);
+      for (size_t i = 0; i <state->response_data.msg_len; i++)
       {
-        DBG_LOG(OTWC_MODULE, "[%d]: %x", i, state->responce_data.msg_data[i])
+        DBG_LOG(OTWC_MODULE, "[%d]: %x", i, state->response_data.msg_data[i])
       }
   #endif
 
@@ -32,12 +32,12 @@ void cann_comm_otwc_cb(void *p_context)
   sprintf(otwc_response_buffer, OTWC_DATA_COMMAND_GET_START_STR, state->config_data->slot_id);
 
   len = strlen(otwc_response_buffer);
-  snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X,", state->responce_data.msg_id);
+  snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X,", state->response_data.msg_id);
 
-  for (size_t i = 0; i < state->responce_data.msg_len; i++)
+  for (size_t i = 0; i < state->response_data.msg_len; i++)
   {
     len = strlen(otwc_response_buffer);
-    snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X,", state->responce_data.msg_data[i]);
+    snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X,", state->response_data.msg_data[i]);
   }
   len = strlen(otwc_response_buffer);
   snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%s", OTWC_DATA_COMMAND_GET_END_STR);
@@ -84,7 +84,7 @@ static RV_t otwc_slot_setting_validator(otwc_record_cfg_descr_t settings)
     status |= RV_FAILURE;
   }
 
-  if ((settings.responce_id > CAN_2_ID_END) || (settings.responce_id < CAN_2_ID_START))
+  if ((settings.response_id > CAN_2_ID_END) || (settings.response_id < CAN_2_ID_START))
   {
     status |= RV_FAILURE;
   }
@@ -103,9 +103,9 @@ static RV_t otwc_request_hndlr(void)
   status = can_data_xmtr_send(otwc_handle.config_data->request_descr);
   if (status == RV_SUCCESS) // Request transmited successful
   {
-    otwc_handle.otwc_status = OTWC_RESPONCE_ALLOW;
+    otwc_handle.otwc_status = OTWC_RESPONSE_ALLOW;
     get_datetime(&datetime);
-    otwc_handle.responce_data.epoch_time = (RTC_ToEpoch(&datetime.time, &datetime.date) * 1000);
+    otwc_handle.response_data.epoch_time = (RTC_ToEpoch(&datetime.time, &datetime.date) * 1000);
     status = RV_SUCCESS;
 
     #ifdef OTWC_LOGS_ENABLE
@@ -116,7 +116,7 @@ static RV_t otwc_request_hndlr(void)
       }
     #endif
 
-    if (!otwc_handle.config_data->check_responce)
+    if (!otwc_handle.config_data->check_response)
     {
       externall_calback(&otwc_handle);
     }
@@ -126,17 +126,17 @@ static RV_t otwc_request_hndlr(void)
  return status;
 }
 
-static RV_t otwc_responce_hndlr(can_data_t responce_data)
+static RV_t otwc_response_hndlr(can_data_t response_data)
 {
   RV_t status = RV_FAILURE; 
 
-  if (OTWC_RESPONCE_ALLOW == otwc_handle.otwc_status)
+  if (OTWC_RESPONSE_ALLOW == otwc_handle.otwc_status)
   {
-    if (otwc_handle.config_data->check_responce)
+    if (otwc_handle.config_data->check_response)
     {
-      if (responce_data.msg_id == otwc_handle.config_data->responce_id)
+      if (response_data.msg_id == otwc_handle.config_data->response_id)
       {
-        memcpy(&otwc_handle.responce_data, &responce_data, sizeof(can_data_t));
+        memcpy(&otwc_handle.response_data, &response_data, sizeof(can_data_t));
         externall_calback(&otwc_handle);
         otwc_handle.otwc_status = OTWC_NO_OPERATIONS;
       }
@@ -158,9 +158,9 @@ static void otwc_wait_data_hndlr(void)
   get_datetime(&datetime);
   epoch_time = (RTC_ToEpoch(&datetime.time, &datetime.date) * 1000);
 
-  uint32_t test_time = epoch_time - otwc_handle.responce_data.epoch_time;
-  if ((OTWC_RESPONCE_ALLOW == otwc_handle.otwc_status)
-      && (OTWC_WAIT_TIME_MS < ((epoch_time - otwc_handle.responce_data.epoch_time))))
+  uint32_t test_time = epoch_time - otwc_handle.response_data.epoch_time;
+  if ((OTWC_RESPONSE_ALLOW == otwc_handle.otwc_status)
+      && (OTWC_WAIT_TIME_MS < ((epoch_time - otwc_handle.response_data.epoch_time))))
   {
     otwc_handle.otwc_status = OTWC_NO_OPERATIONS;
     externall_calback(&otwc_handle);
@@ -199,7 +199,7 @@ static RV_t flash_get_otwc_setting(otwc_record_cfg_descr_t *otwc_settings)
 void otwc_comm_handler(can_data_t data)
 {
   otwc_request_hndlr();
-  otwc_responce_hndlr(data);
+  otwc_response_hndlr(data);
   otwc_wait_data_hndlr();
 }
 
@@ -237,8 +237,8 @@ RV_t otwc_init(can_comm_otwc_cb callback)
     // settings_get.request_descr.msg_data[6] = 0x00;
     // settings_get.request_descr.msg_data[7] = 0x00;
     // settings_get.request_descr.msg_len = 8;
-    // settings_get.responce_id = 0x7E8;
-    // settings_get.check_responce = true;
+    // settings_get.response_id = 0x7E8;
+    // settings_get.check_response = true;
      // settings_set.slot_id = 0;
 
     // otwc_record_cfg_descr_t settings_set = OTWC_CFG_INIT;
@@ -253,8 +253,8 @@ RV_t otwc_init(can_comm_otwc_cb callback)
     // settings_set.request_descr.msg_data[6] = 0x34;
     // settings_set.request_descr.msg_data[7] = 0x56;
     // settings_set.request_descr.msg_len = 8;
-    // settings_set.responce_id = 0x7E8;
-    // settings_set.check_responce = false;
+    // settings_set.response_id = 0x7E8;
+    // settings_set.check_response = false;
     // settings_set.slot_id = 1;
 
     //flash_get_otwc_setting(otwc_config);
@@ -308,7 +308,7 @@ RV_t otwc_get_settings_from_slot(uint16_t setting_idx, otwc_record_cfg_descr_t *
   return status;
 }
 
-RV_t otwc_check_responce_id(uint32_t msg_id)
+RV_t otwc_check_response_id(uint32_t msg_id)
 {
   RV_t status = RV_FAILURE;
 
@@ -316,7 +316,7 @@ RV_t otwc_check_responce_id(uint32_t msg_id)
   {
     if(OTWC_SLOT_INIT == otwc_config[i].is_init)
     {
-      if (msg_id == otwc_config[i].responce_id)
+      if (msg_id == otwc_config[i].response_id)
       {
         status = RV_SUCCESS;
         break;
@@ -410,8 +410,8 @@ RV_t otwc_requested_data(uint8_t config_idx)
     if (OTWC_NO_OPERATIONS == otwc_handle.otwc_status)
     {
       memcpy(otwc_handle.config_data, &otwc_settings, sizeof(otwc_record_cfg_descr_t));
-      //OTWC_RESP_DATA_CLEAR(otwc_handle.responce_data);
-      memset(&otwc_handle.responce_data, 0, sizeof(can_data_t));
+      //OTWC_RESP_DATA_CLEAR(otwc_handle.response_data);
+      memset(&otwc_handle.response_data, 0, sizeof(can_data_t));
       otwc_handle.otwc_record_idx = config_idx;
       otwc_handle.otwc_status = OTWC_REQUEST_ALLOW;
       status = RV_SUCCESS;

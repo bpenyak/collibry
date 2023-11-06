@@ -7,22 +7,24 @@
 #include "mem_helper.h"
 #include "can_comm_otwc.h"
 
+#define AWS_DATA_MODULE     "AWSD"
+
 static void AwsDataMngrTaskHndlr(void *argument);
 static RV_t aws_data_get_from_queue(void *msg_ptr);
 static uint16_t get_number_for_start_addres(uint8_t *str, uint16_t index);
-static RV_t aws_command_to_device_hndlr(aws_data_mngr_t *aws_dat);
-static aws_data_msg_type_t get_msg_type(aws_data_mngr_t *msg);
-static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_string_t *command_string);
+static RV_t aws_command_to_device_hndlr(aws_data_msg_t *aws_dat);
+static aws_data_msg_type_t get_msg_type(aws_data_msg_t *msg);
+static RV_t aws_command_str_cut(aws_data_msg_t *aws_dat, aws_config_command_string_t *command_string);
 static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws_config_command_t *command_storage);
 static void init_subcommand_data_storage(void);
-static RV_t aws_response_data_to_cloud(uint8_t *responce_data);
-static RV_t aws_exec_command_hndlr(aws_data_mngr_t *aws_dat);
+static RV_t aws_response_data_to_cloud(uint8_t *response_data);
+static RV_t aws_exec_command_hndlr(aws_data_msg_t *aws_dat);
 
 static uint8_t mqtt_comm_set_data_sub_topic[MQTT_TOPIC_MAX_LEN] = {0};
 static uint8_t mqtt_comm_get_data_pub_topic[MQTT_TOPIC_MAX_LEN] = {0};
-static uint8_t mqtt_comm_example_pub_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
-static uint8_t mqtt_telemetry_data_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
-static uint8_t mqtt_debug_logs_topic_ptr[MQTT_TOPIC_MAX_LEN] = {0};
+static uint8_t mqtt_comm_example_pub_topic[MQTT_TOPIC_MAX_LEN] = {0};
+static uint8_t mqtt_telemetry_data_topic[MQTT_TOPIC_MAX_LEN] = {0};
+static uint8_t mqtt_debug_logs_topic[MQTT_TOPIC_MAX_LEN] = {0};
 
 /* Definitions for AwsDataTaskHandle */
 const osThreadAttr_t AwsDataTask_attributes = {
@@ -37,7 +39,7 @@ osThreadId_t AwsDataTaskHandle;
 static QueueHandle_t xAwsDataQueue;                 
 static StaticQueue_t xDataBuffer;
 
-static __attribute__((section("sdram_block"))) uint8_t awsDataGetBuf[AWS_DATA_MNGR_QUEUE_LENGHT * sizeof(aws_data_mngr_t)];
+static __attribute__((section("sdram_block"))) uint8_t awsDataGetBuf[AWS_DATA_MNGR_QUEUE_LENGHT * sizeof(aws_data_msg_t)];
 
 static __attribute__((section("sdram_block"))) aws_config_command_t command_data_storage[AWS_DATA_COMMAND_STORAGE_MAX_SIZE] = {SET_COMMAND_STORAGE_TO_DEF};
 static __attribute__((section("sdram_block"))) aws_config_command_string_t command_data_string[AWS_DATA_COMMAND_STORAGE_MAX_SIZE] = {SET_COMMAND_STRING_TO_DEF};
@@ -47,106 +49,64 @@ static __attribute__((section("sdram_block"))) uint8_t aws_get_command_data_buf[
 static uint8_t dbg_log_status = 0;
 /*****************************************/
 
-uint8_t* aws_get_mqtt_comm_set_data_sub_topic_ptr(void)
+uint8_t* aws_get_mqtt_comm_set_data_sub_topic_name(void)
 {
   return mqtt_comm_set_data_sub_topic;
 }
 
 static void init_comm_set_data_sub_topic_name(void)
 {
-  uint8_t temp_buff[MQTT_TOPIC_MAX_LEN] = {0};
-
-  memcpy(temp_buff, MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC, strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC));
-  memcpy(mqtt_comm_set_data_sub_topic, get_device_name_ptr(), strlen(get_device_name_ptr()));
-
-  uint16_t counter = strlen(mqtt_comm_set_data_sub_topic);
-
-  for (size_t i = 0; i < strlen(MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC); i++)
-  {
-    mqtt_comm_set_data_sub_topic[counter++] = temp_buff[i];
-  }
-  
+  snprintf(mqtt_comm_set_data_sub_topic, MQTT_TOPIC_MAX_LEN, "%s%s", get_device_name_ptr(), MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC);
 }
 
 
-uint8_t* aws_get_mqtt_comm_get_data_pub_topic_ptr(void)
+uint8_t* aws_get_mqtt_comm_get_data_pub_topic_name(void)
 {
   return mqtt_comm_get_data_pub_topic;
 }
 
 static void init_comm_get_data_pub_topic_name(void)
 {
-  uint8_t temp_buff[MQTT_TOPIC_MAX_LEN] = {0};
-
-  memcpy(temp_buff, MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC, strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC));
-  memcpy(mqtt_comm_get_data_pub_topic, get_device_name_ptr(), strlen(get_device_name_ptr()));
-
-  uint16_t counter = strlen(mqtt_comm_get_data_pub_topic);
-
-  for (size_t i = 0; i < strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC); i++)
-  {
-    mqtt_comm_get_data_pub_topic[counter++] = temp_buff[i];
-  }
-  
+  snprintf(mqtt_comm_get_data_pub_topic, MQTT_TOPIC_MAX_LEN, "%s%s", get_device_name_ptr(), MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC);
 }
 
-uint8_t* aws_get_mqtt_comm_example_pub_topic_ptr(void)
+uint8_t* aws_get_mqtt_comm_example_pub_topic_name(void)
 {
-  return mqtt_comm_example_pub_topic_ptr;
+  return mqtt_comm_example_pub_topic;
 }
 
-static void init_comm_get_example_pub_topic_ptr(void)
+static void init_comm_get_example_pub_topic_name(void)
 {
-  uint8_t temp_buff[MQTT_TOPIC_MAX_LEN] = {0};
-
-  memcpy(temp_buff, MQTT_EXAMPLE_PUBLISH_TOPIC, strlen(MQTT_EXAMPLE_PUBLISH_TOPIC));
-  memcpy(mqtt_comm_example_pub_topic_ptr, get_device_name_ptr(), strlen(get_device_name_ptr()));
-
-  uint16_t counter = strlen(mqtt_comm_example_pub_topic_ptr);
-
-  for (size_t i = 0; i < strlen(MQTT_EXAMPLE_PUBLISH_TOPIC); i++)
-  {
-    mqtt_comm_example_pub_topic_ptr[counter++] = temp_buff[i];
-  }
+  snprintf(mqtt_comm_example_pub_topic, MQTT_TOPIC_MAX_LEN, "%s%s", get_device_name_ptr(), MQTT_EXAMPLE_PUBLISH_TOPIC);
 }
 
-uint8_t* aws_get_mqtt_telemetry_data_topic_ptr(void)
+uint8_t* aws_get_mqtt_telemetry_data_topic_name(void)
 {
-  return mqtt_telemetry_data_topic_ptr;
+  return mqtt_telemetry_data_topic;
 }
 
-static void init_comm_telemetry_data_topic_ptr(void)
+static void init_comm_telemetry_data_topic_name(void)
 {
-  uint8_t temp_buff[MQTT_TOPIC_MAX_LEN] = {0};
-
-  memcpy(temp_buff, MQTT_TELEMETRY_DATA_TX_TOPIC, strlen(MQTT_TELEMETRY_DATA_TX_TOPIC));
-  memcpy(mqtt_telemetry_data_topic_ptr, get_device_name_ptr(), strlen(get_device_name_ptr()));
-
-  uint16_t counter = strlen(mqtt_telemetry_data_topic_ptr);
-
-  for (size_t i = 0; i < strlen(MQTT_TELEMETRY_DATA_TX_TOPIC); i++)
-  {
-    mqtt_telemetry_data_topic_ptr[counter++] = temp_buff[i];
-  }
+  snprintf(mqtt_telemetry_data_topic, MQTT_TOPIC_MAX_LEN, "%s%s", get_device_name_ptr(), MQTT_TELEMETRY_DATA_TX_TOPIC);
 }
 
-uint8_t* aws_get_mqtt_debug_logs_topic_ptr(void)
+uint8_t* aws_get_mqtt_debug_logs_topic_name(void)
 {
-  return mqtt_debug_logs_topic_ptr;
+  return mqtt_debug_logs_topic;
 }
 
-static void init_comm_debug_logs_topic_ptr(void)
+static void init_comm_debug_logs_topic_name(void)
 {
-  snprintf(mqtt_debug_logs_topic_ptr, MQTT_TOPIC_MAX_LEN, "%s%s", get_device_name_ptr(), MQTT_DEBUG_LOGS_TOPIC);
+  snprintf(mqtt_debug_logs_topic, MQTT_TOPIC_MAX_LEN, "%s%s", get_device_name_ptr(), MQTT_DEBUG_LOGS_TOPIC);
 }
 
 void topic_data_init(void)
 {
   init_comm_set_data_sub_topic_name();
   init_comm_get_data_pub_topic_name();
-  init_comm_get_example_pub_topic_ptr();
-  init_comm_telemetry_data_topic_ptr();
-  init_comm_debug_logs_topic_ptr();
+  init_comm_get_example_pub_topic_name();
+  init_comm_telemetry_data_topic_name();
+  init_comm_debug_logs_topic_name();
 }
 
 void aws_data_mngr_dbg_lod_stat_set(uint8_t status)
@@ -175,7 +135,7 @@ RV_t aws_data_mngr_init(void)
     init_subcommand_data_storage();
     
     AwsDataTaskHandle = osThreadNew(AwsDataMngrTaskHndlr, NULL, &AwsDataTask_attributes);
-    xAwsDataQueue = xQueueCreateStatic(AWS_DATA_MNGR_QUEUE_LENGHT, sizeof(aws_data_mngr_t), awsDataGetBuf, &xDataBuffer);
+    xAwsDataQueue = xQueueCreateStatic(AWS_DATA_MNGR_QUEUE_LENGHT, sizeof(aws_data_msg_t), awsDataGetBuf, &xDataBuffer);
 
     if ((NULL == xAwsDataQueue) 
       ||(NULL == AwsDataTaskHandle))
@@ -187,10 +147,6 @@ RV_t aws_data_mngr_init(void)
       status = RV_SUCCESS;
     }
   } while (0);
-
-  #ifdef AWS_DATA_MNGR_LOG_ENABLE
-  DBG_LOG(CAN_CTRL_MODULE, "CAN Control init completed");
-  #endif
 
   return status;
 }
@@ -216,7 +172,7 @@ RV_t aws_data_mngr_deinit(void)
   return status;
 }
 
-RV_t aws_data_set_to_queue(aws_data_mngr_t aws_data)
+RV_t aws_data_set_to_queue(aws_data_msg_t aws_data)
 {
   RV_t status;
   status = set_msg_to_queue((osMessageQueueId_t)xAwsDataQueue, &aws_data, AWS_DATA_QUEUE_MSG_PRIOR, AWS_DATA_TX_QUEUE_MSG_TIMEOUT);
@@ -228,14 +184,14 @@ RV_t aws_data_mngr_check_topic_name(const uint8_t *data)
   RV_t status = RV_FAILURE;
 
   //if (NULL != strstr(data, MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC))
-  if (NULL != strstr(data, aws_get_mqtt_comm_set_data_sub_topic_ptr()))
+  if (NULL != strstr(data, aws_get_mqtt_comm_set_data_sub_topic_name()))
   {
     status = RV_SUCCESS;
   }
   return status;
 }
 
-RV_t aws_data_mngr_check_msg_integrity(aws_data_mngr_t *msg)
+RV_t aws_data_mngr_check_msg_integrity(aws_data_msg_t *msg)
 {
   RV_t status = RV_FAILURE;
 
@@ -352,7 +308,7 @@ static uint16_t get_number_for_start_addres(uint8_t *str, uint16_t index)
   return digit;
 }
 
-static aws_data_msg_type_t get_msg_type(aws_data_mngr_t *msg)
+static aws_data_msg_type_t get_msg_type(aws_data_msg_t *msg)
 {
   aws_data_msg_type_t msg_type = AWS_DATA_MSG_TYPE_MAX_SIZE;
   
@@ -368,7 +324,7 @@ static aws_data_msg_type_t get_msg_type(aws_data_mngr_t *msg)
   return msg_type;
 }
 
-static RV_t aws_command_str_cut(aws_data_mngr_t *aws_dat, aws_config_command_string_t *command_string)
+static RV_t aws_command_str_cut(aws_data_msg_t *aws_dat, aws_config_command_string_t *command_string)
 {
   RV_t status = RV_SUCCESS;
   uint16_t comm_start_idx = 0;
@@ -594,16 +550,13 @@ static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws
     {
       if (NULL != strstr(command_string[i].command_data, subcommand_data_storage[j].subcommand_in_str))
       {
-        // if (check_command_integrity(command_string[i].command_data, subcommand_data_storage[j].subcommand_in_str))
-        // {
-          command_storage[i].command_module = subcommand_data_storage[j].command_module;
-          status = parsing_command_arg(&command_string[i],&command_storage[i]);
-          if (RV_SUCCESS == status)
-          {
-            command_storage[i].is_init = true;
-          }
-          break;
-        // }
+        command_storage[i].command_module = subcommand_data_storage[j].command_module;
+        status = parsing_command_arg(&command_string[i],&command_storage[i]);
+        if (RV_SUCCESS == status)
+        {
+          command_storage[i].is_init = true;
+        }
+        break;
       }
     } 
   }
@@ -644,34 +597,32 @@ static RV_t aws_exec_command_parsing(aws_config_command_string_t *command_string
   return status;
 }
 
-static RV_t aws_response_data_to_cloud(uint8_t *responce_data)
+static RV_t aws_response_data_to_cloud(uint8_t *response_data)
 {
   RV_t status = RV_FAILURE;
-  aws_data_mngr_t aws_data = {0};
+  aws_data_msg_t aws_data = {0};
 
-  // sdrammemcpy(aws_data.topic_name, MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC, strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC));
-  sdrammemcpy(aws_data.topic_name, aws_get_mqtt_comm_get_data_pub_topic_ptr(), strlen(aws_get_mqtt_comm_get_data_pub_topic_ptr()));
-  // aws_data.topic_name_length = strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC);
-  aws_data.topic_name_length = strlen(aws_get_mqtt_comm_get_data_pub_topic_ptr());
-  sdrammemcpy(aws_data.payload, responce_data, strlen(responce_data));
-  aws_data.payload_length = strlen(responce_data);
+  sdrammemcpy(aws_data.topic_name, aws_get_mqtt_comm_get_data_pub_topic_name(), strlen(aws_get_mqtt_comm_get_data_pub_topic_name()));
+  aws_data.topic_name_length = strlen(aws_get_mqtt_comm_get_data_pub_topic_name());
+  sdrammemcpy(aws_data.payload, response_data, strlen(response_data));
+  aws_data.payload_length = strlen(response_data);
+  aws_data.dir = AWS_DATA_MSG_DIR_OUTCOMING;
 
   status = aws_data_set_to_queue(aws_data);
 
   return status;
 }
 
-RV_t aws_response_data_to_otwc_topic(uint8_t *responce_data)
+RV_t aws_response_data_to_otwc_topic(uint8_t *response_data)
 {
   RV_t status = RV_FAILURE;
-  aws_data_mngr_t aws_data = {0};
+  aws_data_msg_t aws_data = {0};
 
-  // sdrammemcpy(aws_data.topic_name, MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC, strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC));
-  sdrammemcpy(aws_data.topic_name, aws_get_mqtt_comm_get_data_pub_topic_ptr(), strlen(aws_get_mqtt_comm_get_data_pub_topic_ptr()));
-  // aws_data.topic_name_length = strlen(MQTT_COMMAND_GET_DATA_PUBLISH_TOPIC);
-  aws_data.topic_name_length = strlen(aws_get_mqtt_comm_get_data_pub_topic_ptr());
-  sdrammemcpy(aws_data.payload, responce_data, strlen(responce_data));
-  aws_data.payload_length = strlen(responce_data);
+  sdrammemcpy(aws_data.topic_name, aws_get_mqtt_comm_get_data_pub_topic_name(), strlen(aws_get_mqtt_comm_get_data_pub_topic_name()));
+  aws_data.topic_name_length = strlen(aws_get_mqtt_comm_get_data_pub_topic_name());
+  sdrammemcpy(aws_data.payload, response_data, strlen(response_data));
+  aws_data.payload_length = strlen(response_data);
+  aws_data.dir = AWS_DATA_MSG_DIR_OUTCOMING;
 
   status = aws_data_set_to_queue(aws_data);
 
@@ -697,7 +648,7 @@ static RV_t aws_command_execution(aws_config_command_t *command_storage)
     {
       if (AWS_COMMAND_TYPE_SET == command_storage[i].command_type)
       {
-        response_permission = true; // if we have SET command - set responce permission
+        response_permission = true; // if we have SET command - set response permission
         command_storage[i].data_set_cb( &command_storage[i], data_buff);
         strcat(aws_get_command_data_buf, data_buff);
         memset(data_buff, 0, sizeof(data_buff));  // cleare temp buffer
@@ -712,7 +663,7 @@ static RV_t aws_command_execution(aws_config_command_t *command_storage)
     {
       if (AWS_COMMAND_TYPE_GET == command_storage[i].command_type)
       {
-        response_permission = true; // if we have GET command - set responce permission
+        response_permission = true; // if we have GET command - set response permission
         command_storage[i].data_get_cb( &command_storage[i], data_buff);
         strcat(aws_get_command_data_buf, data_buff);
         memset(data_buff, 0, sizeof(data_buff));  // cleare temp buffer
@@ -737,33 +688,48 @@ static RV_t aws_command_execution(aws_config_command_t *command_storage)
   return status;
 }
 
-static RV_t aws_command_to_device_hndlr(aws_data_mngr_t *aws_dat)
+static RV_t aws_command_to_device_hndlr(aws_data_msg_t *aws_dat)
 {
   RV_t status = RV_FAILURE;
-  status = aws_command_str_cut(aws_dat, command_data_string);
-
-  if (RV_SUCCESS == status)
+  
+  if (AWS_DATA_MSG_DIR_INCOMING == aws_dat->dir)
   {
-    aws_command_parsing(command_data_string, command_data_storage);
-    aws_command_execution(command_data_storage);
+    status = aws_command_str_cut(aws_dat, command_data_string);
+
     if (RV_SUCCESS == status)
     {
-      //TODO: send ok to cloud
+      aws_command_parsing(command_data_string, command_data_storage);
+      aws_command_execution(command_data_storage);
+      if (RV_SUCCESS == status)
+      {
+        //TODO: send ok to cloud
+      }
+      else
+      {
+        //TODO: send error to cloud
+      }    
     }
-    else
-    {
-      //TODO: send error to cloud
-    }    
+  }
+  else
+  {
+    DBG_ERR(AWS_DATA_MODULE, "Incorrect message direction %d for topic %s", aws_dat->dir, aws_dat->topic_name);
   }
   
   return status;
 }
 
-static RV_t aws_command_from_device_hndlr(aws_data_mngr_t *aws_dat)
+static RV_t aws_command_from_device_hndlr(aws_data_msg_t *aws_dat)
 {
   RV_t status = RV_FAILURE;
 
-  mqtt_send_data(aws_dat->topic_name, aws_dat->topic_name_length, aws_dat->payload, aws_dat->payload_length);
+  if (AWS_DATA_MSG_DIR_OUTCOMING == aws_dat->dir)
+  {
+    mqtt_send_data(aws_dat->topic_name, aws_dat->topic_name_length, aws_dat->payload, aws_dat->payload_length);
+  }
+  else
+  {
+    DBG_ERR(AWS_DATA_MODULE, "Incorrect message direction flag %d for topic %s", aws_dat->dir, aws_dat->topic_name);
+  }
 
   return status;
 }
@@ -785,7 +751,7 @@ static RV_t aws_exec_command_execution(aws_config_command_t *command_storage)
   {
     if (true == command_storage[i].is_init)
     {
-        response_permission = true; // if we have SET command - set responce permission
+        response_permission = true; // if we have SET command - set response permission
         command_storage[i].data_set_cb( &command_storage[i], data_buff);
         strcat(aws_get_command_data_buf, data_buff);
         memset(data_buff, 0, sizeof(data_buff));  // cleare temp buffer
@@ -808,29 +774,37 @@ static RV_t aws_exec_command_execution(aws_config_command_t *command_storage)
   return status;
 }
 
-static RV_t aws_exec_command_hndlr(aws_data_mngr_t *aws_dat)
+static RV_t aws_exec_command_hndlr(aws_data_msg_t *aws_dat)
 {
   RV_t status = RV_FAILURE;
-  status = aws_command_str_cut(aws_dat, command_data_string);
 
-  if (RV_SUCCESS == status)
+  if (AWS_DATA_MSG_DIR_INCOMING == aws_dat->dir)
   {
-    aws_exec_command_parsing(command_data_string, command_data_storage);
-    aws_exec_command_execution(command_data_storage);
+    status = aws_command_str_cut(aws_dat, command_data_string);
+
     if (RV_SUCCESS == status)
     {
-      //TODO: send ok to claud
+      aws_exec_command_parsing(command_data_string, command_data_storage);
+      aws_exec_command_execution(command_data_storage);
+      if (RV_SUCCESS == status)
+      {
+        //TODO: send ok to cloud
+      }
+      else
+      {
+        //TODO: send error to cloud
+      }    
     }
-    else
-    {
-      //TODO: send error to claud
-    }    
+  }
+  else
+  {
+    DBG_ERR(AWS_DATA_MODULE, "Incorrect message direction %d for topic %s", aws_dat->dir, aws_dat->topic_name);
   }
   
   return status;
 }
 
-static RV_t aws_data_hndlr(aws_data_mngr_t *aws_data)
+static RV_t aws_data_hndlr(aws_data_msg_t *aws_data)
 {
   RV_t status = RV_FAILURE;
   aws_data_msg_type_t msg_type = AWS_DATA_MSG_TYPE_MAX_SIZE;
@@ -840,14 +814,14 @@ static RV_t aws_data_hndlr(aws_data_mngr_t *aws_data)
   switch (msg_type)
   {
   case AWS_TELEMETRY_DATA:
-    /* code */
+    // We should never get here
     break;
 
   case AWS_COMMAND_TO_DEVICE:
     aws_command_to_device_hndlr(aws_data);
     break;  
 
-  case AWS_COMMAND_RESPONCE:
+  case AWS_COMMAND_RESPONSE:
     aws_command_from_device_hndlr(aws_data);
     break;  
 
@@ -856,11 +830,11 @@ static RV_t aws_data_hndlr(aws_data_mngr_t *aws_data)
     break;  
 
   case AWS_DEVICE_SYS_STATUS:
-    /* code */
+    // Do not care about this case for now
     break;  
 
-  case AWS_WEBSERVER_RESPONCE:
-    /* code */
+  case AWS_WEBSERVER_RESPONSE:
+    // Do not care about this case for now
     break;  
 
   default:
@@ -872,7 +846,7 @@ static RV_t aws_data_hndlr(aws_data_mngr_t *aws_data)
 
 static void AwsDataMngrTaskHndlr(void *argument)
 {
-  aws_data_mngr_t aws_data = {0};
+  aws_data_msg_t aws_data = {0};
 
   for(;;)
   {

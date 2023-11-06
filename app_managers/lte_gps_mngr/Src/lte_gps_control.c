@@ -1926,7 +1926,7 @@ static RV_t update_rtc_from_gps(gps_parse_data_t data)
         && ((time.Minutes >= GPS_MINUTE_UPDATE_ENABLE) && (time.Minutes < GPS_MINUTE_UPDATE_DISABLE)))
     {
       rtc_update_by_time = false;
-#ifdef LTE_LOG_ENABLE
+#if LTE_LOG_ENABLE
       DBG_LOG(LTE_GPS_MODEM, "DATA Time update enable");
 #endif
       rtc_update_datetime(&time, &date);
@@ -1937,7 +1937,7 @@ static RV_t update_rtc_from_gps(gps_parse_data_t data)
         && (time.Minutes >= GPS_MINUTE_UPDATE_DISABLE))
     {
       rtc_update_by_time = true;
-#ifdef LTE_LOG_ENABLE
+#if LTE_LOG_ENABLE
       DBG_LOG(LTE_GPS_MODEM, "DATA Time update disable");
 #endif
     }
@@ -1945,7 +1945,7 @@ static RV_t update_rtc_from_gps(gps_parse_data_t data)
     if (rtc_update_by_reset)
     {
       rtc_update_by_reset = false;
-#ifdef LTE_LOG_ENABLE
+#if LTE_LOG_ENABLE
       DBG_LOG(LTE_GPS_MODEM, "DATA Time update after reset enable");
 #endif
       rtc_update_datetime(&time, &date);
