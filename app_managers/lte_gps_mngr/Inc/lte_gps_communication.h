@@ -6,17 +6,15 @@
 #include "stdbool.h"
 #include "stdint.h"
 
-#define USART_TASK_STACK_SIZE  (1024 * 4)
-#define USART_TASK_PRIORITY    (osPriority_t) osPriorityLow
-#define USART_TASK_NAME        "usart_rxTask"
-#define RX_BUFFER_SIZE	       100 * 2
+#define USART_TASK_STACK_SIZE       (1024 * 4)
+#define USART_TASK_PRIORITY         (osPriority_t) osPriorityLow
+#define USART_TASK_NAME             "usart_rxTask"
+#define RX_BUFFER_SIZE	            100 * 2
 
-#define DEFAULT_BOUDRATE       115200
-#define FAST_BOUDRATE          115200//115200//230400//460800//921600
+#define DEFAULT_BOUDRATE            115200
+#define FAST_BOUDRATE               115200//115200//230400//460800//921600
 
-#define UART_AT_RX_DEFAULT_TIMEOUT   1000
-
-//#define RX_BUFFER_SIZE	       160
+#define UART_AT_RX_DEFAULT_TIMEOUT  1000
 
 typedef enum
 {
@@ -41,8 +39,5 @@ void usart_switch_rx_buf(uart_rx_buf_type_t buf_type);
 void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart);
 void lte_gps_uart_ll_tx_cb(UART_HandleTypeDef *huart);
 void usart_change_boudrate(uint32_t baudrate);
-// void suspend_usart_task(void);
-// void resume_usart_task(void);
-// void start_uart_dma(void);
 
 #endif /* _LTE_GPS_COMMUNICATION_ */

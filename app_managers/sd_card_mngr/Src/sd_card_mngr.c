@@ -27,16 +27,16 @@ static bool reboot_status = false;
 // Definitions for SD_card data record queue
 static osMessageQueueId_t sd_card_data_record_queue_handle;
 const osMessageQueueAttr_t sd_card_data_record_queue_handle_attributes = {
-    .name = "sd_card_data_record_queue"
+  .name = "sd_card_data_record_queue"
 };
 
 // Definitions for SD card task
 osThreadId_t sd_card_task_handle;
 /* Definitions for Task */
 const osThreadAttr_t sd_card_task_attributes = {
-    .name = "sd_card_task",
-    .stack_size = SD_CARD_TASK_SIZE,
-    .priority = osPriorityIdle,
+  .name = "sd_card_task",
+  .stack_size = SD_CARD_TASK_SIZE,
+  .priority = osPriorityIdle,
 };
 
 osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void)
@@ -59,12 +59,12 @@ RV_t sd_card_cli_command_handler(int result, int argc, char ** argv)
       break;
     }
 
-    snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "T= %d:%d:%d_%d_%d_%d CMD= ",  (unsigned int)datetime.time.Hours,
-                                                                                            (unsigned int)datetime.time.Minutes,
-                                                                                            (unsigned int)datetime.time.Seconds,
-                                                                                            (unsigned int)datetime.date.Date,
-                                                                                            (unsigned int)datetime.date.Month,
-                                                                                            (unsigned int)datetime.date.Year + SD_CARD_YEAR_BASE);
+    snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "T=%d:%d:%d_%d_%d_%d CMD=",  (unsigned int)datetime.time.Hours,
+                                                                                        (unsigned int)datetime.time.Minutes,
+                                                                                        (unsigned int)datetime.time.Seconds,
+                                                                                        (unsigned int)datetime.date.Date,
+                                                                                        (unsigned int)datetime.date.Month,
+                                                                                        (unsigned int)datetime.date.Year + SD_CARD_YEAR_BASE);
     
     for (size_t i = 0; i < argc; i++)
     {
@@ -74,16 +74,16 @@ RV_t sd_card_cli_command_handler(int result, int argc, char ** argv)
     
     switch (result)
     {
-    case -1:
-      strcat(str_data.sd_data, "ERR;\r\n");
-      break;
+      case -1:
+        strcat(str_data.sd_data, "ERR;\r\n");
+        break;
 
-    case 0:
-      strcat(str_data.sd_data, "OK;\r\n");
-      break;
+      case 0:
+        strcat(str_data.sd_data, "OK;\r\n");
+        break;
 
-    default:
-      break;
+      default:
+        break;
     }
     
     status = set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &str_data, SD_CARD_QUEUE_MSG_PRIOR, SD_CARD_QUEUE_MSG_TIMEOUT);
@@ -100,40 +100,47 @@ RV_t sd_card_data_record_handler(data_record_t data_record)
   RTC_DateTypeDef date = {0};
   sd_card_data_t str_data = {0};
   
-do
-{
-  if (get_prepare_to_reboot_status())
+  do
   {
-    break;
-  }
-
-  if (RV_SUCCESS == sd_card_check_for_presenting())
-  {
-    switch (data_record.record_type)
+    if (get_prepare_to_reboot_status())
     {
-    case DATA_REC_RD_TYPE_CAN:
-      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
-      snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "d%X.c%X[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,td= %d:%d:%d_%d_%d_%d;\r\n", (unsigned int)data_record.payload.can.slot_id,
-                                                                                                                    (unsigned int)data_record.payload.can.can_id,
-                                                                                                                    (unsigned int)data_record.payload.can.msg_id,
-                                                                                                                    (unsigned int)data_record.payload.can.data[0],
-                                                                                                                    (unsigned int)data_record.payload.can.data[1],
-                                                                                                                    (unsigned int)data_record.payload.can.data[2],
-                                                                                                                    (unsigned int)data_record.payload.can.data[3],
-                                                                                                                    (unsigned int)data_record.payload.can.data[4],
-                                                                                                                    (unsigned int)data_record.payload.can.data[5],
-                                                                                                                    (unsigned int)data_record.payload.can.data[6],
-                                                                                                                    (unsigned int)data_record.payload.can.data[7],
-                                                                                                                    (unsigned int)time.Hours,
-                                                                                                                    (unsigned int)time.Minutes,
-                                                                                                                    (unsigned int)time.Seconds,
-                                                                                                                    (unsigned int)date.Date,
-                                                                                                                    (unsigned int)date.Month,
-                                                                                                                    (unsigned int)date.Year + SD_CARD_YEAR_BASE);                                                                                                                                                                                                          
       break;
-    case DATA_REC_RD_TYPE_GPS:
-      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
-      snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gps=%.7f,%.7f,%.1f,%.1f,%.1f,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gps.latitude,
+    }
+
+    if (RV_SUCCESS == sd_card_check_for_presenting())
+    {
+      switch (data_record.record_type)
+      {
+        case DATA_REC_RD_TYPE_CAN:
+        {
+          RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
+          snprintf(str_data.sd_data, SD_CARD_STRING_DATA_SIZE, "DR(%X).C(%X)[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,T=%d:%d:%d_%d_%d_%d;\r\n",
+                                                                                                                          data_record.payload.can.slot_id,
+                                                                                                                          data_record.payload.can.can_id,
+                                                                                                                          data_record.payload.can.msg_id,
+                                                                                                                          data_record.payload.can.data[0],
+                                                                                                                          data_record.payload.can.data[1],
+                                                                                                                          data_record.payload.can.data[2],
+                                                                                                                          data_record.payload.can.data[3],
+                                                                                                                          data_record.payload.can.data[4],
+                                                                                                                          data_record.payload.can.data[5],
+                                                                                                                          data_record.payload.can.data[6],
+                                                                                                                          data_record.payload.can.data[7],
+                                                                                                                          (unsigned int)time.Hours,
+                                                                                                                          (unsigned int)time.Minutes,
+                                                                                                                          (unsigned int)time.Seconds,
+                                                                                                                          (unsigned int)date.Date,
+                                                                                                                          (unsigned int)date.Month,
+                                                                                                                          (unsigned int)date.Year + SD_CARD_YEAR_BASE); 
+          status = RV_SUCCESS;
+        }                                                                                                                                                                                                        
+        break;
+
+        case DATA_REC_RD_TYPE_GPS:
+        {
+          RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
+          snprintf(str_data.sd_data, SD_CARD_STRING_DATA_SIZE, "GPS=%.7f,%.7f,%.1f,%.1f,%.1f,T=%d;\r\n",
+                                                                                              data_record.payload.gps.latitude,
                                                                                               data_record.payload.gps.longtitude,
                                                                                               data_record.payload.gps.altitude,
                                                                                               data_record.payload.gps.speed,
@@ -143,44 +150,59 @@ do
                                                                                               (unsigned int)time.Seconds,
                                                                                               (unsigned int)date.Date,
                                                                                               (unsigned int)date.Month,
-                                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE);                                                                                   
-      break;
-    case DATA_REC_RD_TYPE_GPIO:
-      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
-      snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "gpio=%d,%d,%d,%d,%d,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gpio.io_pin,
-                                                                                              data_record.payload.gpio.pin_type,
-                                                                                              data_record.payload.gpio.PinState,
-                                                                                              data_record.payload.gpio.gpio_bhwr,
-                                                                                              data_record.payload.gpio.timeout,
-                                                                                              (unsigned int)time.Hours,
-                                                                                              (unsigned int)time.Minutes,
-                                                                                              (unsigned int)time.Seconds,
-                                                                                              (unsigned int)date.Date,
-                                                                                              (unsigned int)date.Month,
-                                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE); 
-      status = RV_SUCCESS; 
-      break;    
-    case DATA_REC_RD_TYPE_ADC:
-      RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
-      snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "adc=%d,%.3f,%d,%d,td= %d:%d:%d_%d_%d_%d;\r\n",data_record.payload.gpio.io_pin,
-                                                                                              data_record.payload.gpio.adc_val,
-                                                                                              data_record.payload.gpio.gpio_bhwr,
-                                                                                              data_record.payload.gpio.timeout,
-                                                                                              (unsigned int)time.Hours,
-                                                                                              (unsigned int)time.Minutes,
-                                                                                              (unsigned int)time.Seconds,
-                                                                                              (unsigned int)date.Date,
-                                                                                              (unsigned int)date.Month,
-                                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE); 
-      status = RV_SUCCESS; 
-      break; 
-    default: 
-      break;
-    }
-    status = set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &str_data, SD_CARD_QUEUE_MSG_PRIOR, SD_CARD_QUEUE_MSG_TIMEOUT);
-  }
+                                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE);
+          status = RV_SUCCESS;
+        }                                                                 
+        break;
 
-} while (0);
+        case DATA_REC_RD_TYPE_GPIO:
+        {
+          uint8_t gpi_idx = gpio_mngr_get_io_idx(data_record.payload.gpio.io_pin, GPIO_PIN_WORK_AS_INPUT);
+          
+          RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date); 
+          snprintf(str_data.sd_data, SD_CARD_STRING_DATA_SIZE, "GPI(%X)=%X,T=%d;\r\n",
+                                                                            data_record.payload.gpio.io_pin,
+                                                                            data_record.payload.gpio.PinState,
+                                                                            (unsigned int)time.Hours,
+                                                                            (unsigned int)time.Minutes,
+                                                                            (unsigned int)time.Seconds,
+                                                                            (unsigned int)date.Date,
+                                                                            (unsigned int)date.Month,
+                                                                            (unsigned int)date.Year + SD_CARD_YEAR_BASE); 
+          status = RV_SUCCESS; 
+        }
+        break;    
+
+        case DATA_REC_RD_TYPE_ADC:
+        {
+          uint8_t adc_idx = gpio_mngr_get_io_idx(data_record.payload.gpio.io_pin, GPIO_PIN_WORK_AS_ADC);
+
+          RTC_FromEpoch((unsigned int)data_record.timestamp, &time, &date);
+          snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "ADC(%X)=%.2f,T=%d;\r\n",
+                                                                              data_record.payload.gpio.io_pin,
+                                                                              data_record.payload.gpio.adc_val,
+                                                                              (unsigned int)time.Hours,
+                                                                              (unsigned int)time.Minutes,
+                                                                              (unsigned int)time.Seconds,
+                                                                              (unsigned int)date.Date,
+                                                                              (unsigned int)date.Month,
+                                                                              (unsigned int)date.Year + SD_CARD_YEAR_BASE); 
+          status = RV_SUCCESS;
+        }
+        break; 
+
+        default:
+        {
+#if SD_CARD_LOG_ENABLE
+          DBG_ERR(SD_CARD_MODULE, "Invalid data record type - %d", data_record.record_type);
+#endif
+        } 
+        break;
+      }
+      
+      status = set_msg_to_queue(get_sd_card_data_record_queue_hndlr(), &str_data, SD_CARD_QUEUE_MSG_PRIOR, SD_CARD_QUEUE_MSG_TIMEOUT);
+    }
+  } while (0);
 
   return status;
 }
@@ -189,6 +211,7 @@ RV_t sd_card_mngr_init(void)
 {
   RV_t status = RV_FAILURE;
   static bool is_init = false;
+  
   do
   {
     if (is_init)
@@ -239,6 +262,7 @@ RV_t sd_card_mngr_deinit(void)
 {
   RV_t status = RV_FAILURE;
   static bool is_deinit = false;
+  
   do
   {
     if (is_deinit)
@@ -288,7 +312,7 @@ RV_t sd_card_internal_evt_handler(uint8_t *evt_msg)
       break;
     }
    
-    snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "T= %d:%d:%d_%d_%d_%d ",  (unsigned int)datetime.time.Hours,
+    snprintf(str_data.sd_data, DRS_TEMP_DUMP_BUFFER_SIZE, "T=%d:%d:%d_%d_%d_%d ",  (unsigned int)datetime.time.Hours,
                                                                                             (unsigned int)datetime.time.Minutes,
                                                                                             (unsigned int)datetime.time.Seconds,
                                                                                             (unsigned int)datetime.date.Date,
@@ -332,9 +356,8 @@ static RV_t sd_card_fill_file_name_table(uint16_t count, uint8_t *filename)
         status = RV_SUCCESS;
       }
     }
-   }
+  }
 
-  //DBG_LOG(SD_CARD_MODULE,"file sort out: %s\n", file_table[count].file_name);
   return status;
 }
 
@@ -391,7 +414,7 @@ static RV_t sd_card_delete_old_file(void)
   }
 
   f_closedir(&dir);
-  res= f_mount(NULL, SDPath, 1);
+  res = f_mount(NULL, SDPath, 1);
   return status;
 }
 
@@ -434,7 +457,7 @@ static uint16_t sd_card_get_free_spase_mb(void)
     tot_sect = (file_system.n_fatent - 2) * file_system.csize;
     fre_sect = fre_clust * file_system.csize;
 
-    /* Print the free space (assuming 512 bytes/sector) */
+    // Print the free space (assuming 512 bytes/sector)
     free_space = (uint16_t)(fre_sect / 2) / 1024;
 #if SD_CARD_LOG_ENABLE
     DBG_LOG(SD_CARD_MODULE, "SD card total size: %d KiB, free size %d KiB",tot_sect / 2, fre_sect / 2);
@@ -447,15 +470,14 @@ static uint16_t sd_card_get_free_spase_mb(void)
 
 static uint8_t sd_card_get_free_spase_proc(void)
 {
-
   static DWORD fre_sect;
   static DWORD tot_sect;
+  static uint32_t sys_time = 0;
+
   DWORD fre_clust;
   FRESULT  res;
   FATFS file_system;
   uint8_t free_space = 100;
-
-  static uint32_t sys_time = 0;
 
   if ((sys_time + SD_CARD_CHECK_FREE_SPACE_DELAY_MS) < xTaskGetTickCount())
   {
@@ -531,11 +553,11 @@ static RV_t sd_card_check_reason_to_storing_data(sd_card_data_t *msg_ptr)
 
 static RV_t get_msg_from_sd_card_queue(sd_card_data_t *msg_ptr)
 {
-    assert_param(msg_ptr);
+  assert_param(msg_ptr);
 
-    RV_t status = osMessageQueueGet(sd_card_data_record_queue_handle, msg_ptr, 0, 0);
-    
-    return status;
+  RV_t status = osMessageQueueGet(sd_card_data_record_queue_handle, msg_ptr, 0, 0);
+  
+  return status;
 }
 
 static RV_t sd_card_get_log_file_path(uint8_t *path)
@@ -581,109 +603,107 @@ static RV_t sd_card_data_store(sd_card_data_operation_t operation,  sd_card_data
   FRESULT res;
 
   uint8_t path[SD_CARD_FILE_NAME_MAX_LENGHT] = {'\0'};
- 
 
   switch (operation)
   {
-  case SD_CARD_STORING_START:
-    if (!is_mount_fs)
-    {
-      //get free spase in sd card
-      if (FR_OK == f_mount(&file_system, SDPath, 1))
+    case SD_CARD_STORING_START:
+      if (!is_mount_fs)
       {
-        is_mount_fs = true;
-      }
-      else
-      {
-        // try to remount sd card 
-        is_file_open = false;
-        is_mount_fs = false;
-
-        MX_FATFS_UnInit();
-        HAL_SD_DeInit(&hsd1);     
-        f_mount(NULL, SDPath, 1);  
-        HAL_Delay(10);   
-        MX_FATFS_Init();
-        HAL_Delay(10);
+        //get free spase in sd card
         if (FR_OK == f_mount(&file_system, SDPath, 1))
         {
           is_mount_fs = true;
         }
-      }
-    }
-   
-    // if file system mounted is OK, try to open file
-    if (is_mount_fs && (!is_file_open))
-    {
-      sd_card_get_log_file_path(path);
-      res = f_open(&file, (char*)path, FA_OPEN_APPEND | FA_WRITE);
-      if (FR_OK == res)
-      {
-        // If file is existing. Open tu write append
-        is_file_open = true;
-      }
-      else if (FR_OK == f_open(&file, (char*)path, FA_CREATE_NEW | FA_WRITE))
-      {
-        // If file not exist. Created file and open
-        is_file_open = true;
-      }
-      else
-      {
-        // File not possibility created
-        is_file_open = false;
-      }
-    }   
+        else
+        {
+          // try to remount sd card 
+          is_file_open = false;
+          is_mount_fs = false;
 
-    // Try to write data to file
-    if (is_mount_fs && is_file_open)
-    {   
-        // If created data string is success. Try to append data to log file
-        if (FR_OK != f_lseek(&file, f_size(&file)))
+          MX_FATFS_UnInit();
+          HAL_SD_DeInit(&hsd1);     
+          f_mount(NULL, SDPath, 1);  
+          HAL_Delay(10);   
+          MX_FATFS_Init();
+          HAL_Delay(10);
+          if (FR_OK == f_mount(&file_system, SDPath, 1))
+          {
+            is_mount_fs = true;
+          }
+        }
+      }
+    
+      // if file system mounted is OK, try to open file
+      if (is_mount_fs && (!is_file_open))
+      {
+        sd_card_get_log_file_path(path);
+        res = f_open(&file, (char*)path, FA_OPEN_APPEND | FA_WRITE);
+        if (FR_OK == res)
+        {
+          // If file is existing. Open tu write append
+          is_file_open = true;
+        }
+        else if (FR_OK == f_open(&file, (char*)path, FA_CREATE_NEW | FA_WRITE))
+        {
+          // If file not exist. Created file and open
+          is_file_open = true;
+        }
+        else
+        {
+          // File not possibility created
+          is_file_open = false;
+        }
+      }   
+
+      // Try to write data to file
+      if (is_mount_fs && is_file_open)
+      {   
+          // If created data string is success. Try to append data to log file
+          if (FR_OK != f_lseek(&file, f_size(&file)))
+          {
+            status = RV_FAILURE;
+          }
+          
+          if (FR_OK != f_write(&file, str_buf->sd_data, strlen(str_buf->sd_data), &bytes_written))
+          {
+            status = RV_FAILURE;
+          }
+          
+          if (FR_OK != f_sync(&file))
+          {
+            status = RV_FAILURE;
+          }
+
+      }
+      break;
+
+    case SD_CARD_STORING_STOP:
+      // unmount filesystem if is was mounted 
+      status = RV_SUCCESS;
+      if (is_mount_fs)
+      {
+        if (FR_OK == f_close(&file))
+        {
+          is_file_open = false;
+        }
+        else
         {
           status = RV_FAILURE;
         }
-        
-        if (FR_OK != f_write(&file, str_buf->sd_data, strlen(str_buf->sd_data), &bytes_written))
+
+        if (FR_OK == f_mount(NULL, SDPath, 1))
+        {
+          is_mount_fs = false;
+        }
+        else
         {
           status = RV_FAILURE;
         }
-        
-        if (FR_OK != f_sync(&file))
-        {
-          status = RV_FAILURE;
-        }
+      }    
+      break;
 
-    }
-
-    break;
-
-  case SD_CARD_STORING_STOP:
-    // unmount filesystem if is was mounted 
-    status = RV_SUCCESS;
-    if (is_mount_fs)
-    {
-      if (FR_OK == f_close(&file))
-      {
-        is_file_open = false;
-      }
-      else
-      {
-        status = RV_FAILURE;
-      }
-
-      if (FR_OK == f_mount(NULL, SDPath, 1))
-      {
-        is_mount_fs = false;
-      }
-      else
-      {
-        status = RV_FAILURE;
-      }
-    }    
-    break;
-
-  default:
-    break;
+    default:
+      break;
   }
   return status;
 }

@@ -55,6 +55,7 @@
 #include "ota_os_freertos.h"
 #include "ota_pal.h"
 #include "mem_helper.h"
+#include "lte_gps_control.h"
 
 #define AWS_CERT_LENGHT CLI_BUFF_SIZE
 
@@ -1363,6 +1364,8 @@ void mqtt_loop(void)
     else
     {
       DBG_ERR(AWS_MQTT_CLIENT, "MQTT connection is FAILED !");
+
+      lte_gps_register_mqtt_failure();
     }
   }
 
@@ -1581,7 +1584,7 @@ static void aws_ota_init(void)
   int16_t waitTimeoutMs = OTA_DEMO_EXIT_TIMEOUT_MS;
 
   /* Initialize semaphore for buffer operations. */
-  if( osi_sem_new( &bufferSemaphore, 0x7FFFU, 1 ) != 0 )
+  if (osi_sem_new( &bufferSemaphore, 0x7FFFU, 1 ) != 0)
   {
     DBG_ERR( AWS_OTA_MNGR, "Failed to initialize buffer semaphore, errno=%s",strerror(errno));
     returnStatus = EXIT_FAILURE;
@@ -1592,7 +1595,7 @@ static void aws_ota_init(void)
   }
 
   /* Initialize semaphore for ack. */
-  if( osi_sem_new( &ackSemaphore, 0x7FFFU, 0 ) != 0 )
+  if (osi_sem_new( &ackSemaphore, 0x7FFFU, 0 ) != 0)
   {
     DBG_ERR( AWS_OTA_MNGR, "Failed to initialize ack semaphore,errno=%s",strerror(errno));
     returnStatus = EXIT_FAILURE;
@@ -1602,7 +1605,7 @@ static void aws_ota_init(void)
     ackSemInitialized = true;
   }
 
-  if( returnStatus == EXIT_SUCCESS )
+  if (returnStatus == EXIT_SUCCESS)
   {
     /* Start OTA demo. */
     returnStatus = start_ota();
@@ -1719,61 +1722,61 @@ static void otaAppCallback( OtaJobEvent_t event,
 
     switch( event )
     {
-        case OtaJobEventActivate:
-          DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventActivate callback from OTA Agent." );
+      case OtaJobEventActivate:
+        DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventActivate callback from OTA Agent." );
 
-          /* Activate the new firmware image. */
-          OTA_ActivateNewImage();
+        /* Activate the new firmware image. */
+        OTA_ActivateNewImage();
 
-          /* Shutdown OTA Agent, if it is required that the unsubscribe operations are not
-            * performed while shutting down please set the second parameter to 0 instead of 1. */
-          OTA_Shutdown( 0, 1 );
+        /* Shutdown OTA Agent, if it is required that the unsubscribe operations are not
+          * performed while shutting down please set the second parameter to 0 instead of 1. */
+        OTA_Shutdown( 0, 1 );
 
-          /* Requires manual activation of new image.*/
-          DBG_LOG( AWS_OTA_MNGR,  "New image activation failed.");
+        /* Requires manual activation of new image.*/
+        DBG_LOG( AWS_OTA_MNGR,  "New image activation failed.");
 
-          break;
+        break;
 
-        case OtaJobEventFail:
-          DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventFail callback from OTA Agent.");
+      case OtaJobEventFail:
+        DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventFail callback from OTA Agent.");
 
-          /* Nothing special to do. The OTA agent handles it. */
-          break;
+        /* Nothing special to do. The OTA agent handles it. */
+        break;
 
-        case OtaJobEventStartTest:
-          DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventStartTest callback from OTA Agent.");
-          err = OTA_SetImageState( OtaImageStateAccepted );
+      case OtaJobEventStartTest:
+        DBG_LOG( AWS_OTA_MNGR,  "Received OtaJobEventStartTest callback from OTA Agent.");
+        err = OTA_SetImageState( OtaImageStateAccepted );
 
-          if( err != OtaErrNone ) {
-              DBG_ERR( AWS_OTA_MNGR,  " Failed to set image state as accepted." );
-          }
-          break;
+        if( err != OtaErrNone ) {
+            DBG_ERR( AWS_OTA_MNGR,  " Failed to set image state as accepted." );
+        }
+        break;
 
-        case OtaJobEventProcessed:
-          DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventProcessed callback from OTA Agent." );
+      case OtaJobEventProcessed:
+        DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventProcessed callback from OTA Agent." );
 
-          if( pData != NULL )
-          {
-              otaEventBufferFree( ( OtaEventData_t * ) pData );
-          }
+        if( pData != NULL )
+        {
+            otaEventBufferFree( ( OtaEventData_t * ) pData );
+        }
 
-          break;
+        break;
 
-        case OtaJobEventSelfTestFailed:
-          DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventSelfTestFailed callback from OTA Agent." );
+      case OtaJobEventSelfTestFailed:
+        DBG_LOG( AWS_OTA_MNGR, "Received OtaJobEventSelfTestFailed callback from OTA Agent." );
 
-          /* Requires manual activation of previous image as self-test for
-            * new image downloaded failed.*/
-          DBG_LOG( AWS_OTA_MNGR, "Self-test failed, shutting down OTA Agent." );
+        /* Requires manual activation of previous image as self-test for
+          * new image downloaded failed.*/
+        DBG_LOG( AWS_OTA_MNGR, "Self-test failed, shutting down OTA Agent." );
 
-          /* Shutdown OTA Agent, if it is required that the unsubscribe operations are not
-            * performed while shutting down please set the second parameter to 0 instead of 1. */
-          OTA_Shutdown( 0, 1 );
+        /* Shutdown OTA Agent, if it is required that the unsubscribe operations are not
+          * performed while shutting down please set the second parameter to 0 instead of 1. */
+        OTA_Shutdown( 0, 1 );
 
-          break;
+        break;
 
-        default:
-          DBG_WRN(AWS_OTA_MNGR, "Received invalid callback event from OTA Agent - %d", event);
+      default:
+        DBG_WRN(AWS_OTA_MNGR, "Received invalid callback event from OTA Agent - %d", event);
     }
 }
 

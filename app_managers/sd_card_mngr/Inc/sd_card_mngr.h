@@ -21,7 +21,6 @@
 #define SD_CARD_DATA_QUEUE_LENGHT       500
 #define SD_CARD_MAX_PROCENT_QUEUE_LEN_TO_STORING  80
 #define SD_CARD_MAX_MSG_LEN_TO_STORING  ((SD_CARD_DATA_QUEUE_LENGHT * SD_CARD_MAX_PROCENT_QUEUE_LEN_TO_STORING) / 100) // start storing data to sd card if capacity sd card data queue below the 80%
-//#define SD_CARD_MAX_MSG_LEN_TO_STORING  5 // start storing data to sd card if capacity sd card data queue below the 80%
 #define SD_CARD_MIN_MSG_LEN_TO_STORING  0
 #define SD_CARD_STRING_DATA_SIZE        200
 #define SD_CARD_FILE_NAME_MAX_LENGHT    20
@@ -72,7 +71,6 @@ RV_t sd_card_cli_command_handler(int status, int argc, char ** argv);
 void sd_card_prepare_to_reboot(bool state);
 
 osMessageQueueId_t get_sd_card_data_record_queue_hndlr(void);
-
 
 #ifdef __cplusplus
 }

@@ -69,7 +69,7 @@ static RV_t flash_set_gpio_settings(gpio_handler_data_t *gpio_settings)
 
   temp_gpio_nvm_data.magic_number = NVM_MAGIC_NUMBER;
   
-  data.len = sizeof(gpio_handler_data_t) * GPIO_IO_MAX_VAL;
+  data.len = sizeof(gpio_nvm_data_t);
   data.data = (uint8_t*)&temp_gpio_nvm_data;
   data.address = FLASH_ADDR_GPIO_STATUS;
   status = qspi_mngr_set_data(&data);
@@ -130,11 +130,11 @@ static void init_gpio_state_after_start(gpio_handler_data_t *gpio_settings)
 
 static RV_t get_msg_from_gpio_queue(gpio_handler_data_t *msg_ptr)
 {
-    assert_param(msg_ptr);
+  assert_param(msg_ptr);
 
-    RV_t status = osMessageQueueGet(gpio_data_queue_handle, msg_ptr, 0, 0);
-    
-    return status;
+  RV_t status = osMessageQueueGet(gpio_data_queue_handle, msg_ptr, 0, 0);
+  
+  return status;
 }
 
 static void gpio_mngr_update_data(gpio_handler_data_t data)
@@ -334,7 +334,6 @@ RV_t gpio_hndlr_data_adc_validator(gpio_handler_data_t gpio_data)
       break;
     }
     
-    
     status = RV_SUCCESS;  
   } while (0);
 
@@ -346,6 +345,7 @@ RV_t set_data_to_gpio_queue(gpio_handler_data_t gpio_data)
   RV_t status = RV_FAILURE;
 
   status = set_msg_to_queue(get_gpio_data_queue_hndlr(), &gpio_data, GPIO_DATA_QUEUE_MSG_PRIOR, GPIO_DATA_QUEUE_MSG_TIMEOUT);
+  
   return status;
 }
 
@@ -371,40 +371,40 @@ static RV_t update_output_pin_state(gpio_io_t gpio_pin, GPIO_PinState PinState)
 
   switch (gpio_pin)
   {
-  case GPIO_OUT_0:
-    HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
-    status = RV_SUCCESS;
+    case GPIO_OUT_0:
+      HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
+      status = RV_SUCCESS;
 #if GPIO_MNGR_LOG_ENABLE
-    DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
+      DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
 #endif
-    break;
+      break;
 
-  case GPIO_OUT_1:
-    HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
-    status = RV_SUCCESS;
+    case GPIO_OUT_1:
+      HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
+      status = RV_SUCCESS;
 #if GPIO_MNGR_LOG_ENABLE
-    DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
+      DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
 #endif
-    break;
+      break;
 
-  case GPIO_OUT_2:
-    HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
-    status = RV_SUCCESS;
+    case GPIO_OUT_2:
+      HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
+      status = RV_SUCCESS;
 #if GPIO_MNGR_LOG_ENABLE
-    DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
+      DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
 #endif
-    break;
+      break;
 
-  case GPIO_OUT_3:
-    HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
-    status = RV_SUCCESS;
+    case GPIO_OUT_3:
+      HAL_GPIO_WritePin(gpio_port_data[gpio_pin].GPIO_PORT, gpio_port_data[gpio_pin].GPIO_Pin, PinState);
+      status = RV_SUCCESS;
 #if GPIO_MNGR_LOG_ENABLE
-    DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
+      DBG_LOG(GPIO_MODULE, "DIG_OUT_%d set state: %d", gpio_pin, PinState);
 #endif
-    break;
+      break;
 
-  default:
-    break;
+    default:
+      break;
   }
   return status;
 }
@@ -428,7 +428,7 @@ static void input_pins_hndlr(void)
   {
     switch (gpio_hndlr_data[i].gpio_bhwr)
     {
-    case GPIO_BHWR_BY_TIME:
+      case GPIO_BHWR_BY_TIME:
         // timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
         timestamp = RTC_GetEpochTime();        
         if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) <= timestamp)
@@ -442,9 +442,9 @@ static void input_pins_hndlr(void)
           DBG_VRB(GPIO_MODULE, "Get input pin %d state %d by time", i - (GPIO_OUT_3 + 1), pin_state);
 #endif
         }
-      break;
+        break;
 
-    case GPIO_BHWR_BY_CHANGE:
+      case GPIO_BHWR_BY_CHANGE:
         get_input_gpio_state(i, &pin_state);
 
         if (gpio_hndlr_data[i].PinState != pin_state)
@@ -456,15 +456,14 @@ static void input_pins_hndlr(void)
           DBG_VRB(GPIO_MODULE, "Get input pin %d state %d by change", i - (GPIO_OUT_3 + 1), pin_state);
 #endif
         }
-        
-      break;
+        break;
 
-    case GPIO_BHWR_DISABLED:
-      //TODO: add functionality if necessary
-      break;
+      case GPIO_BHWR_DISABLED:
+        //TODO: add functionality if necessary
+        break;
 
-    default:
-      break;
+      default:
+        break;
     }
   }
 } 
@@ -507,7 +506,7 @@ static void output_pins_hndlr(void)
     {
       // timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
       timestamp = RTC_GetEpochTime();
-      if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) <= timestamp)
+      if ((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) <= timestamp)
       {
         gpio_hndlr_data[i].input_start_time = timestamp;
 
@@ -545,19 +544,19 @@ static void gpio_queue_data_hndlr(void)
     {     
       switch (gpio_data.pin_type)
       {
-      case GPIO_PIN_WORK_AS_INPUT:
-          gpio_mngr_update_data(gpio_data);
-          flash_set_gpio_settings(gpio_hndlr_data);
-        break;
-      case GPIO_PIN_WORK_AS_OUTPUT:
-          set_output_pin(gpio_data);
-        break;
-      case GPIO_PIN_WORK_AS_ADC:
-          gpio_mngr_update_data(gpio_data);
-          flash_set_gpio_settings(gpio_hndlr_data);
-        break;
-      default:
-        break;
+        case GPIO_PIN_WORK_AS_INPUT:
+            gpio_mngr_update_data(gpio_data);
+            flash_set_gpio_settings(gpio_hndlr_data);
+          break;
+        case GPIO_PIN_WORK_AS_OUTPUT:
+            set_output_pin(gpio_data);
+          break;
+        case GPIO_PIN_WORK_AS_ADC:
+            gpio_mngr_update_data(gpio_data);
+            flash_set_gpio_settings(gpio_hndlr_data);
+          break;
+        default:
+          break;
       }
     }
   }
@@ -570,30 +569,29 @@ static void get_val_from_adc(gpio_io_t adc_ch, float *adc_val)
 
   switch (adc_ch)
   {
-  case GPIO_ADC_0:
-    adc_v = adc_results_dma[0];
-    break;
+    case GPIO_ADC_0:
+      adc_v = adc_results_dma[0];
+      break;
 
-  case GPIO_ADC_1:
-    adc_v = adc_results_dma[1];
-    break;
-    
-  case GPIO_ADC_2:
-    adc_v = adc_results_dma[2];
-    break;
+    case GPIO_ADC_1:
+      adc_v = adc_results_dma[1];
+      break;
+      
+    case GPIO_ADC_2:
+      adc_v = adc_results_dma[2];
+      break;
 
-  case GPIO_ADC_3:
-    adc_v = adc_results_dma[3];
-    break;  
+    case GPIO_ADC_3:
+      adc_v = adc_results_dma[3];
+      break;  
 
-  default:
-    break;
+    default:
+      break;
   }
   
   input_voltage = (float)((adc_v / (float)GPIO_MNGR_ADC_12B_MAX_VAL) * GPIO_MNGR_ADC_REF_VOLTAGE);
   float r_koef = (float)(GPIO_MNGR_ADC_RES_LOW / (GPIO_MNGR_ADC_RES_LOW + GPIO_MNGR_ADC_RES_HIGHT));
   *adc_val =  (float)(input_voltage / r_koef);
-
 }
 
 static void adc_pins_hndlr(void)
@@ -608,10 +606,10 @@ static void adc_pins_hndlr(void)
   {
     switch (gpio_hndlr_data[i].gpio_bhwr)
     {
-    case GPIO_BHWR_BY_TIME:
+      case GPIO_BHWR_BY_TIME:
         // timestamp = pdTICKS_TO_MS(xTaskGetTickCount());
         timestamp = RTC_GetEpochTime();
-        if((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) <= timestamp)
+        if ((gpio_hndlr_data[i].input_start_time + (gpio_hndlr_data[i].timeout / 1000)) <= timestamp)
         {
           gpio_hndlr_data[i].input_start_time = timestamp;
           get_val_from_adc(i, &adc_v);
@@ -619,21 +617,21 @@ static void adc_pins_hndlr(void)
           set_gpio_data_to_datarecord(gpio_hndlr_data[i]);
           
 #if GPIO_MNGR_LOG_ENABLE
-            DBG_VRB(GPIO_MODULE, "Get ADC pin %d state %.2f by time, timestamp %d", i - (GPIO_IN_3 + 1), adc_v, timestamp);
+              DBG_VRB(GPIO_MODULE, "Get ADC pin %d state %.2f by time, timestamp %d", i - (GPIO_IN_3 + 1), adc_v, timestamp);
 #endif
         }
-      break;
+        break;
 
-    case GPIO_BHWR_BY_CHANGE:
-      // TODO: add functionality if necessary
-      break;
+      case GPIO_BHWR_BY_CHANGE:
+        // TODO: add functionality if necessary
+        break;
 
-    case GPIO_BHWR_DISABLED:
-      // TODO: add functionality if necessary
-      break;
+      case GPIO_BHWR_DISABLED:
+        // TODO: add functionality if necessary
+        break;
 
-    default:
-      break;
+      default:
+        break;
     }
   }
 
@@ -652,26 +650,26 @@ static RV_t set_gpio_data_to_datarecord(gpio_handler_data_t gpio_data)
 
   switch (gpio_data.pin_type)
   {
-  case GPIO_PIN_WORK_AS_OUTPUT:
-  datarecord.record_type = DATA_REC_RD_TYPE_GPIO;
-      datarecord.payload.gpio.io_pin = gpio_data.io_pin;
-      datarecord.payload.gpio.PinState = gpio_data.PinState;
-    break;
-
-  case GPIO_PIN_WORK_AS_INPUT:
+    case GPIO_PIN_WORK_AS_OUTPUT:
     datarecord.record_type = DATA_REC_RD_TYPE_GPIO;
-    datarecord.payload.gpio.io_pin = gpio_data.io_pin - (GPIO_OUT_3 + 1);
-    datarecord.payload.gpio.PinState = gpio_data.PinState;
-    break;
+        datarecord.payload.gpio.io_pin = gpio_data.io_pin;
+        datarecord.payload.gpio.PinState = gpio_data.PinState;
+      break;
 
-  case GPIO_PIN_WORK_AS_ADC:
-    datarecord.record_type = DATA_REC_RD_TYPE_ADC;
-    datarecord.payload.gpio.io_pin = gpio_data.io_pin - (GPIO_IN_3 + 1);
-    datarecord.payload.gpio.adc_val = gpio_data.adc_val;
-    break;  
+    case GPIO_PIN_WORK_AS_INPUT:
+      datarecord.record_type = DATA_REC_RD_TYPE_GPIO;
+      datarecord.payload.gpio.io_pin = gpio_data.io_pin - (GPIO_OUT_3 + 1);
+      datarecord.payload.gpio.PinState = gpio_data.PinState;
+      break;
 
-  default:
-    break;
+    case GPIO_PIN_WORK_AS_ADC:
+      datarecord.record_type = DATA_REC_RD_TYPE_ADC;
+      datarecord.payload.gpio.io_pin = gpio_data.io_pin - (GPIO_IN_3 + 1);
+      datarecord.payload.gpio.adc_val = gpio_data.adc_val;
+      break;  
+
+    default:
+      break;
   }
 
   status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, GPIO_DATA_QUEUE_MSG_PRIOR, GPIO_DATA_QUEUE_MSG_TIMEOUT);
@@ -726,30 +724,30 @@ RV_t gpio_mngr_get_gpio_settings(gpio_handler_data_t *gpio_data)
 
 uint8_t gpio_mngr_get_io_idx(gpio_io_t io, gpio_work_t type)
 {
-    assert_param(io < GPIO_IO_MAX_VAL);
-    assert_param(type < GPIO_PIN_WORK_MAX_VAL);
+  assert_param(io < GPIO_IO_MAX_VAL);
+  assert_param(type < GPIO_PIN_WORK_MAX_VAL);
 
-    uint8_t offset = 0;
+  uint8_t offset = 0;
 
-    switch (type)
-    {
-        case GPIO_PIN_WORK_AS_OUTPUT:
-        offset = 0;
-        break;
+  switch (type)
+  {
+    case GPIO_PIN_WORK_AS_OUTPUT:
+      offset = 0;
+      break;
 
-        case GPIO_PIN_WORK_AS_INPUT:
-        offset = 4;
-        break;
+    case GPIO_PIN_WORK_AS_INPUT:
+      offset = 4;
+      break;
 
-        case GPIO_PIN_WORK_AS_ADC:
-        offset = 8;
-        break;
+    case GPIO_PIN_WORK_AS_ADC:
+      offset = 8;
+      break;
 
-        default:
-        return 0;
-    }
+    default:
+      return 0;
+  }
 
-    return (io - offset);
+  return (io - offset);
 }
 
 void gpio_mngr_led_init()
@@ -763,19 +761,19 @@ void gpio_mngr_led_set_state(uint8_t led_num, led_state_t led_state)
 {
   switch (led_num)
   {
-  case 0:
-    HAL_GPIO_WritePin(LED0_GPIO_Port, LED0_Pin, led_state);
-    break;
+    case 0:
+      HAL_GPIO_WritePin(LED0_GPIO_Port, LED0_Pin, led_state);
+      break;
 
-  case 1:
-    HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, led_state);
-    break;
+    case 1:
+      HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, led_state);
+      break;
 
-  case 2:
-    HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, led_state);
-    break;  
+    case 2:
+      HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, led_state);
+      break;  
 
-  default:
-    break;
+    default:
+      break;
   }
 }

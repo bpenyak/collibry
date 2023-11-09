@@ -183,11 +183,11 @@ RV_t aws_data_mngr_check_topic_name(const uint8_t *data)
 {
   RV_t status = RV_FAILURE;
 
-  //if (NULL != strstr(data, MQTT_COMMAND_SET_DATA_SUBSCRIBE_TOPIC))
   if (NULL != strstr(data, aws_get_mqtt_comm_set_data_sub_topic_name()))
   {
     status = RV_SUCCESS;
   }
+
   return status;
 }
 
@@ -211,10 +211,11 @@ uint8_t* aws_get_subcommand_str(aws_config_command_module_t command_module)
 
 static void init_subcommand_data_storage(void)
 {
-  for (size_t i = 0; i < AWS_CONFIG_MAX_SIZE; i++)
-  {
-    memset(&subcommand_data_storage[i], 0, sizeof(aws_config_subcommand_data_t));
-  }
+  // for (size_t i = 0; i < AWS_CONFIG_MAX_SIZE; i++)
+  // {
+  //   memset(&subcommand_data_storage[i], 0, sizeof(aws_config_subcommand_data_t));
+  // }
+  memset(subcommand_data_storage, 0, sizeof(subcommand_data_storage));
   
   subcommand_data_storage[AWS_CONFIG_DATA_RECORD].command_module = AWS_CONFIG_DATA_RECORD;
   sdrammemcpy(subcommand_data_storage[AWS_CONFIG_DATA_RECORD].subcommand_in_str, "DR", strlen("DR"));
@@ -263,15 +264,16 @@ static void init_subcommand_data_storage(void)
 
   subcommand_data_storage[AWS_CONFIG_OTWC_DATA].command_module = AWS_CONFIG_OTWC_DATA;
   sdrammemcpy(subcommand_data_storage[AWS_CONFIG_OTWC_DATA].subcommand_in_str, "OTWC", strlen("OTWC"));
-  
 }
 
 static RV_t aws_data_get_from_queue(void *msg_ptr)
 {
-  RV_t status;
   assert_param(msg_ptr);
 
+  RV_t status;
+
 	status = osMessageQueueGet((osMessageQueueId_t)xAwsDataQueue, msg_ptr, 0, AWS_DATA_TX_QUEUE_MSG_TIMEOUT);
+  
   return status;
 }
 
@@ -305,6 +307,7 @@ static uint16_t get_number_for_start_addres(uint8_t *str, uint16_t index)
     temp_index++;
   }
   digit = atoi(number);
+
   return digit;
 }
 
@@ -321,6 +324,7 @@ static aws_data_msg_type_t get_msg_type(aws_data_msg_t *msg)
     index += strlen(AWS_DATA_MSG_TYPE_STR);
     msg_type = (aws_data_msg_type_t)get_number_for_start_addres(msg->payload, index);
   }
+
   return msg_type;
 }
 
@@ -388,115 +392,117 @@ static RV_t aws_command_str_cut(aws_data_msg_t *aws_dat, aws_config_command_stri
       comm_start_idx += strlen(AWS_DATA_MSG_STR_END);
       command_data_string_idx ++; 
     }
-    
   }
+
   return status;
 }
 
 static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
   RV_t status = RV_FAILURE;
-    // parsing command arg
+  
+  // parsing command arg
   switch (cmd_storage->command_module)
   {
-  case AWS_CONFIG_DATA_RECORD:
+    case AWS_CONFIG_DATA_RECORD:
       status = cmd_parse_data_record(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_can_slot_setting_cb;
-    	cmd_storage->data_get_cb = cmd_get_can_slot_setting_cb;
-    break;
+      cmd_storage->data_get_cb = cmd_get_can_slot_setting_cb;
+      break;
 
-  case AWS_CONFIG_DEVICE_ID:
+    case AWS_CONFIG_DEVICE_ID:
       status = cmd_parse_device_id(command_string, cmd_storage);
-    	cmd_storage->data_set_cb = cmd_set_device_id_cb;
-    	cmd_storage->data_get_cb = cmd_get_device_id_cb;
-    break;   
+      cmd_storage->data_set_cb = cmd_set_device_id_cb;
+      cmd_storage->data_get_cb = cmd_get_device_id_cb;
+      break;   
 
-  case AWS_CONFIG_CAN_BITRATE:
+    case AWS_CONFIG_CAN_BITRATE:
       status = cmd_parse_can_bitrate(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_can_speed_cb;
-    	cmd_storage->data_get_cb = cmd_get_can_speed_cb;
-    break;   
+      cmd_storage->data_get_cb = cmd_get_can_speed_cb;
+      break;   
 
-  case AWS_CONFIG_GET_CAN_BITRATE:
+    case AWS_CONFIG_GET_CAN_BITRATE:
       status = cmd_parse_can_bitrate(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_can_speed_cb;
-    	cmd_storage->data_get_cb = cmd_get_can_speed_cb;
-    break; 
+      cmd_storage->data_get_cb = cmd_get_can_speed_cb;
+      break; 
 
-  case AWS_CONFIG_GPS_FREQ:
+    case AWS_CONFIG_GPS_FREQ:
       status = cmd_parse_gps_freq(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_gps_freq_cb;
-    	cmd_storage->data_get_cb = cmd_get_gps_freq_cb;
-    break;  
+      cmd_storage->data_get_cb = cmd_get_gps_freq_cb;
+      break;  
 
-  case AWS_CONFIG_GPI:
-      status = cmd_parse_gpi(command_string, cmd_storage);
-      cmd_storage->data_set_cb = cmd_set_gpi_cb;
-    	cmd_storage->data_get_cb = cmd_get_gpi_cb;
-    break;  
+    case AWS_CONFIG_GPI:
+        status = cmd_parse_gpi(command_string, cmd_storage);
+        cmd_storage->data_set_cb = cmd_set_gpi_cb;
+        cmd_storage->data_get_cb = cmd_get_gpi_cb;
+      break;  
 
-  case AWS_CONFIG_GPO:
+    case AWS_CONFIG_GPO:
       status = cmd_parse_gpo(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_gpo_cb;
-    	cmd_storage->data_get_cb = cmd_get_gpo_cb;
-    break;  
+      cmd_storage->data_get_cb = cmd_get_gpo_cb;
+      break;  
 
-  case AWS_CONFIG_ADC:
+    case AWS_CONFIG_ADC:
       status = cmd_parse_adc(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_adc_cb;
-    	cmd_storage->data_get_cb = cmd_get_adc_cb;
-    break; 
+      cmd_storage->data_get_cb = cmd_get_adc_cb;
+      break; 
 
-  case AWS_CONFIG_TELEMETRY:
+    case AWS_CONFIG_TELEMETRY:
       status = cmd_parse_telemetry(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_telemetry_cb;
-    	cmd_storage->data_get_cb = cmd_get_telemetry_cb;
-    break; 
+      cmd_storage->data_get_cb = cmd_get_telemetry_cb;
+      break; 
 
-  case AWS_CONFIG_RAPID_MODE:
+    case AWS_CONFIG_RAPID_MODE:
       status = cmd_parse_rapid_mode(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_rapid_mode_cb;
-    	cmd_storage->data_get_cb = cmd_get_rapid_mode_cb;
-    break; 
+      cmd_storage->data_get_cb = cmd_get_rapid_mode_cb;
+      break; 
 
-  case AWS_CONFIG_OTWC_DATA:
+    case AWS_CONFIG_OTWC_DATA:
       status = cmd_parse_otwc_data(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_otwc_cb;
-    	cmd_storage->data_get_cb = cmd_get_otwc_cb;
-    break; 
-///// set command
-  case AWS_SET_SMS_MSG:
+      cmd_storage->data_get_cb = cmd_get_otwc_cb;
+      break; 
+
+  ///// set command
+    case AWS_SET_SMS_MSG:
       status = cmd_parse_set_sms_msg(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_sms_msg_cb;
-    	cmd_storage->data_get_cb = cmd_get_sms_msg_cb;
-    break; 
+      cmd_storage->data_get_cb = cmd_get_sms_msg_cb;
+      break; 
 
-  case AWS_SET_CAN_MSG:
+    case AWS_SET_CAN_MSG:
       status = cmd_parse_set_can_msg(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_can_msg_cb;
-    	cmd_storage->data_get_cb = cmd_get_can_msg_cb;
-    break; 
+      cmd_storage->data_get_cb = cmd_get_can_msg_cb;
+      break; 
 
-  case AWS_SET_DBG_LOG:
+    case AWS_SET_DBG_LOG:
       status = cmd_parse_set_dbg_log(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_dbg_log_cb;
-    	cmd_storage->data_get_cb = cmd_get_dbg_log_cb;
-    break; 
+      cmd_storage->data_get_cb = cmd_get_dbg_log_cb;
+      break; 
 
-  case AWS_ENABLE_RAPID_MODE:
+    case AWS_ENABLE_RAPID_MODE:
       status = cmd_parse_enable_rm(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_set_rm_msg_cb;
-        cmd_storage->data_get_cb = cmd_get_rm_msg_cb;
-    break;
+      cmd_storage->data_get_cb = cmd_get_rm_msg_cb;
+      break;
 
-  case AWS_SEND_OTWC_MSG:
+    case AWS_SEND_OTWC_MSG:
       status = cmd_parse_send_otwc_msg(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_send_otwc_msg_cb;
-    	cmd_storage->data_get_cb = cmd_resp_otwc_msg_cb;
-    break; 
+      cmd_storage->data_get_cb = cmd_resp_otwc_msg_cb;
+      break; 
 
-  default:
-    break;
+    default:
+      break;
   }
 
   sdrammemcpy(cmd_storage->command_in_str, command_string->command_data, strlen(command_string->command_data));
@@ -813,32 +819,32 @@ static RV_t aws_data_hndlr(aws_data_msg_t *aws_data)
 
   switch (msg_type)
   {
-  case AWS_TELEMETRY_DATA:
-    // We should never get here
-    break;
+    case AWS_TELEMETRY_DATA:
+      // We should never get here
+      break;
 
-  case AWS_COMMAND_TO_DEVICE:
-    aws_command_to_device_hndlr(aws_data);
-    break;  
+    case AWS_COMMAND_TO_DEVICE:
+      aws_command_to_device_hndlr(aws_data);
+      break;  
 
-  case AWS_COMMAND_RESPONSE:
-    aws_command_from_device_hndlr(aws_data);
-    break;  
+    case AWS_COMMAND_RESPONSE:
+      aws_command_from_device_hndlr(aws_data);
+      break;  
 
-  case AWS_COMMAND_EXECUTION:
-    aws_exec_command_hndlr(aws_data);
-    break;  
+    case AWS_COMMAND_EXECUTION:
+      aws_exec_command_hndlr(aws_data);
+      break;  
 
-  case AWS_DEVICE_SYS_STATUS:
-    // Do not care about this case for now
-    break;  
+    case AWS_DEVICE_SYS_STATUS:
+      // Do not care about this case for now
+      break;  
 
-  case AWS_WEBSERVER_RESPONSE:
-    // Do not care about this case for now
-    break;  
+    case AWS_WEBSERVER_RESPONSE:
+      // Do not care about this case for now
+      break;  
 
-  default:
-    break;
+    default:
+      break;
   }
 
   return status;

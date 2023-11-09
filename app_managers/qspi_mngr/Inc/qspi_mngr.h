@@ -25,10 +25,10 @@
 #include "logs.h"
 #include "can.h"
 
-#define QSPI_CTRL_TASK_STACK_SIZE  1024 * 8
-#define QSPI_CTRL_TASK_PRIORITY    (osPriority_t) osPriorityHigh
-#define QSPI_CTRL_TASK_NAME        "qspiTask"
-#define QSPI_CTRL_TASK_DELAY_MS    5
+#define QSPI_CTRL_TASK_STACK_SIZE   1024 * 8
+#define QSPI_CTRL_TASK_PRIORITY     (osPriority_t) osPriorityHigh
+#define QSPI_CTRL_TASK_NAME         "qspiTask"
+#define QSPI_CTRL_TASK_DELAY_MS     5
 
 #define QSPI_CTRL_QUEUE_LENGHT      100
 #define QSPI_CTRL_QUEUE_MSG_PRIOR   0
@@ -57,8 +57,6 @@ osMessageQueueId_t get_qspiQueueHandler(void);
 
 RV_t qspi_mngr_set_data(qspi_data_t *data);
 RV_t qspi_mngr_get_data(uint8_t *data, uint32_t addr, uint32_t len);
-
-void test_queue(void);
 
 #ifdef __cplusplus
 }

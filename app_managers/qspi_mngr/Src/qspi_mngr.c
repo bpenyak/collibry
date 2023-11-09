@@ -41,16 +41,17 @@ static RV_t qspi_sem_init(void)
 
 static bool qspi_work_permission_take(uint32_t timeout)
 { 
-  bool status = false;
   configASSERT(qspi_sem);
-    if (xSemaphoreTake( qspi_sem, ( TickType_t ) timeout ) == pdTRUE)
-    {
-      status = true;
-    }
-    else
-    {
-      status = false;
-    }
+  bool status = false;
+  
+  if (xSemaphoreTake( qspi_sem, ( TickType_t ) timeout ) == pdTRUE)
+  {
+    status = true;
+  }
+  else
+  {
+    status = false;
+  }
     
   return status;
 }
@@ -58,6 +59,7 @@ static bool qspi_work_permission_take(uint32_t timeout)
 static void qspi_work_permission_release(void)
 {
   configASSERT(qspi_sem);
+
   xSemaphoreGive( qspi_sem );
 }
 
@@ -79,7 +81,8 @@ static RV_t qspi_queue_init(void)
     if (NULL == qspiQueueHandle)
     {
       status = RV_FAILURE;
-    }else
+    }
+    else
     {
       status = RV_SUCCESS;
     }
@@ -101,14 +104,12 @@ static void qspi_queue_deinit(void)
     }
     is_deinit = true;
     vQueueDelete(qspiQueueHandle);
-
   } while (0);
-  
 }
 
 static void check_erase_reason(uint32_t adr)
 {
-  if(!(adr % N25Q512A_SUBSECTOR_SIZE))
+  if (!(adr % N25Q512A_SUBSECTOR_SIZE))
   {
     QSPI_Erase_Block(adr);
   }
@@ -232,8 +233,6 @@ void qspiTaskHndlr(void *argument)
   for (;;)
   {
     RV_t status = get_msg_from_queue(get_qspiQueueHandler(), &tx_data, NULL, QSPI_CTRL_QUEUE_MSG_TIMEOUT);
-    //BaseType_t status = xQueueReceive(qspiQueueHandle, &tx_data, portMAX_DELAY);
-    //if (status == pdTRUE)
     if (status == RV_SUCCESS)
     {
       
@@ -241,16 +240,8 @@ void qspiTaskHndlr(void *argument)
       {
         check_erase_reason(tx_data.address);
 
-        //memcpy(tx_test, tx_data.data, 256);
-
-        //qspi_mngr_get_data(rx_test, tx_data.address, tx_data.len);
-
         QSPI_Write((uint8_t*)tx_data.data, tx_data.address, tx_data.len);
         qspi_work_permission_release();
-        
-        /* test */
-        // qspi_mngr_get_data(rx_test, tx_data.address, tx_data.len);
-        /* end test */
       }
     }
     osDelay(QSPI_CTRL_TASK_DELAY_MS);
@@ -258,6 +249,7 @@ void qspiTaskHndlr(void *argument)
 }
 
 /* testing function */
+#if 0
 void test_queue(void)
 {
   qspi_data_t data_1 = {0};
@@ -285,5 +277,5 @@ void test_queue(void)
   data_3.len = strlen(writeData_3);
 
   qspi_mngr_set_data(&data_3);
-
 }
+#endif

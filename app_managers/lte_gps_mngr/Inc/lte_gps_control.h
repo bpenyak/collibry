@@ -14,10 +14,6 @@
 #define DBG_AT_CMD 			       0     // 0 - disable, 1 - enable.
 #define CONNECT_TO_INTERNET    1     // 0 - disable, 1 - enable.
 
-#define MODEM_TASK_STACK_SIZE  (1024 * 12)
-#define MODEM_TASK_PRIORITY    (osPriority_t) osPriorityRealtime
-#define MODEM_TASK_NAME        "modemTask"
-
 #define MAX_MESSAGE_LENGTH             (100 * 3)
 #define MAX_NMEA_MESSAGE_LENGTH        (100 * 2)
 #define NUMBER_OF_ATTEMPTS_WAIT_RESPONSE 10
@@ -145,16 +141,8 @@ typedef struct {
   uint8_t data_message[LTE_MODULE_MAX_SMS_LENGTH];
 } lte_gps_sms_item;
 
-void modemTask(void *argument);
-
 bool lte_gps_drv_init(void);
 bool lte_gps_drv_deinit(void);
-bool lte_gps_drv_proc_raw_data(void);
-bool lte_gps_drv_get_geoposition(void);
-bool lte_gps_drv_get_date_time(void);
-bool lte_gps_drv_disconnect(void);
-bool lte_gps_drv_send(void);
-bool lte_gps_drv_get_state(void);
 
 RV_t sim_code_validator(char *data);
 RV_t set_sim_code(uint8_t  *data);
@@ -177,6 +165,7 @@ void get_apn_address(uint8_t  *data);
 RV_t init_apn_address(void);
 
 uint8_t *lte_gps_ctrl_get_imei(void);
+void lte_gps_register_mqtt_failure(void);
 bool get_sms_queue_handle(QueueHandle_t **sms_queue);
 bool send_sms_to_queue(lte_gps_sms_item *sms_item);
 bool is_valid_phone_number(const char* phone_number);

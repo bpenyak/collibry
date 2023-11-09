@@ -33,14 +33,18 @@
 #define INTERNET_RECONNECT_RETRY_COUNT          5
 #define AT_SWITCH_POST_DELAY                    50
 
-#define RETRY_TIMES 10
-#define RETRY_TIMEAUT_MS_WAIT 3000
+#define RETRY_TIMES                             10
+#define RETRY_TIMEAUT_MS_WAIT                   3000
 
-#define DELETE_SMS_PERIOD_MIN (30) //period which calculate tikcs for wait delete sms from internal memory
+#define DELETE_SMS_PERIOD_MIN                   (30) //period which calculate tikcs for wait delete sms from internal memory
 
-#define SMS_QUEUE_LENGTH 10
+#define SMS_QUEUE_LENGTH                        10
 
-#define LTE_GPS_MODEM "LGMM"
+#define LTE_GPS_MODEM                           "LGMM"
+
+#define MODEM_TASK_STACK_SIZE                   (1024 * 12)
+#define MODEM_TASK_PRIORITY                     (osPriority_t) osPriorityRealtime
+#define MODEM_TASK_NAME                         "modemTask"
 
 static uint8_t internet_number[TM_INTERNET_NUMBER_LEN] = {'\0'};
 static uint8_t apn_address[TM_APN_ADDRESS_LEN] = {'\0'};
@@ -53,70 +57,70 @@ extern bool g_flag_protect_switch_mode;
 
 typedef enum 
 {
-    GPS_SESSION_OFF = 0,
-    GPS_SESSION_ON,
-    
-    GPS_SESSION_ERROR,
+  GPS_SESSION_OFF = 0,
+  GPS_SESSION_ON,
+  
+  GPS_SESSION_ERROR,
 }gps_session_status_t;
 
 typedef enum 
 {
-    MODEM_AT_MODE,
-    MODEM_DATA_MODE,
-   
-    MODE_COUNT,
+  MODEM_AT_MODE,
+  MODEM_DATA_MODE,
+  
+  MODE_COUNT,
 } modem_mode_t;
 
 typedef enum 
 {
-    MODEM_ERROR_NONE,
-    MODEM_ERROR_COMMON,
-    
-    MODEM_ERROR_COUNT,
+  MODEM_ERROR_NONE,
+  MODEM_ERROR_COMMON,
+  
+  MODEM_ERROR_COUNT,
 } modem_error_t;
 
 typedef struct gps_raw_data
 {
-    int32_t latitude;
-    char latitudeDir;
-    int32_t longitude;
-    char longitudeDir;
-    struct tm time;
-    int32_t altitude;
-    int32_t speed;
-    int32_t course;
+  int32_t latitude;
+  char latitudeDir;
+  int32_t longitude;
+  char longitudeDir;
+  struct tm time;
+  int32_t altitude;
+  int32_t speed;
+  int32_t course;
 }gps_raw_data_t;
 
 typedef struct 
 {
-    bool is_valid;
-    bool modem_power;
-    bool modem_responded;
-    bool pin_code_verified;
-    bool gsm_network_connected;
-    bool internet_connected;
-    uint8_t at_state_error_counter;
-    gps_session_status_t gps_session;
-    bool sms_available;
-    modem_mode_t modem_mode;
-    modem_error_t error_code;
-    //probably uint32_t timestamp;
+  bool is_valid;
+  bool modem_power;
+  bool modem_responded;
+  bool pin_code_verified;
+  bool gsm_network_connected;
+  bool internet_connected;
+  bool mqtt_connection_failure;
+  uint8_t at_state_error_counter;
+  gps_session_status_t gps_session;
+  bool sms_available;
+  modem_mode_t modem_mode;
+  modem_error_t error_code;
 } modem_status_t;
 
 typedef enum 
 {
-    STATE_INIT,
-    STATE_CHECK_MODEM,
-    STATE_CHECK_PIN,
-    STATE_CONNECT_NETWORK,
-    STATE_CONNECT_INTERNET,
-    STATE_RECONNECT_INTERNET,
-    STATE_CHECK_GPS,
-    STATE_CHECK_SMS,
-    STATE_PPP,
-    STATE_AT,
-    STATE_CHECK_INTERNET,
-    STATE_ERROR
+  STATE_INIT,
+  STATE_CHECK_MODEM,
+  STATE_CHECK_PIN,
+  STATE_CONNECT_NETWORK,
+  STATE_CONNECT_INTERNET,
+  STATE_RECONNECT_INTERNET,
+  STATE_CHECK_GPS,
+  STATE_CHECK_SMS,
+  STATE_PPP,
+  STATE_AT,
+  STATE_CHECK_INTERNET,
+  STATE_ERROR
 } modem_state_t;
 
 static gps_parse_data_t gps_data = {0};
@@ -175,6 +179,8 @@ bool read_sms_from_queue(lte_gps_sms_item *sms_item);
 bool init_sms_buffer(void);
 static QueueHandle_t g_sms_queue;
 
+static modem_status_t modem_status_handle = {0};
+
 bool isNumeric(const char* s)
 {
     while(*s){
@@ -185,164 +191,160 @@ bool isNumeric(const char* s)
     return true;
 }
 
-
 static void modem_state_machine(void)
 {
-    static modem_status_t modem_status_handle = {0};
-    static modem_state_t  current_state = STATE_INIT;
+  static modem_state_t  current_state = STATE_INIT;
 
-    switch (current_state)
-    {
-        case STATE_INIT:
-        if (!state_init(&modem_status_handle))
-        {
-            DBG_WRN(LTE_GPS_MODEM, "Initialize state failure");
-            current_state = STATE_ERROR;
-        }
-         else
-        {
-            current_state = STATE_CHECK_MODEM;
-        }
-        break;
-
-        case STATE_CHECK_MODEM:
-        if (!state_check_modem(&modem_status_handle))
-        {
-            DBG_WRN(LTE_GPS_MODEM, "Check modem state failure");
-            current_state = STATE_ERROR;
-        }
-        else
-        {
-            current_state = STATE_CHECK_PIN;
-        }
-        break;
-
-        case STATE_CHECK_PIN:
-        if (!state_check_PIN(&modem_status_handle))
-        {
-            DBG_WRN(LTE_GPS_MODEM, "Check PIN CODE state failure");
-            //current_state = STATE_ERROR;
-        }
-        else
-        {
-          current_state = STATE_CONNECT_NETWORK;
-        }
-        break;
-
-        case STATE_CONNECT_NETWORK:
-        if (!state_connect_lte_network(&modem_status_handle))
-        {
-            DBG_WRN(LTE_GPS_MODEM, "Connect LTE state failure");
-            current_state = STATE_ERROR;
-        }
-        else
-        {
-            current_state = STATE_CHECK_GPS;
-        }
-        break;
-        
-        case STATE_CHECK_GPS:
-        if (!state_check_GPS(&modem_status_handle))
-        {
-            DBG_WRN(LTE_GPS_MODEM, "Check GPS state failure");
-            current_state = STATE_ERROR;
-        }
-        else
-        {
-            current_state = STATE_CONNECT_INTERNET;
-        }
-        break;
-
-        case STATE_CONNECT_INTERNET:
-        if (!state_connect_internet(&modem_status_handle))
-        {
-            DBG_WRN(LTE_GPS_MODEM, "Connect internet state failure");
-            current_state = STATE_ERROR;
-        }
-        else
-        {
-            // this delay is needed to give PPP task enough time to process it's internal stuff
-            osDelay(INTERNET_CONNECT_EXTRA_DELAY);
-            current_state = STATE_AT;
-        }
-
-        break;
-
-        case STATE_RECONNECT_INTERNET:
-        if (!state_reconnect_internet(&modem_status_handle))
-        {
-            DBG_WRN(LTE_GPS_MODEM, "Reconnect internet state failure");
-            current_state = STATE_ERROR;
-        }
-        else
-        {
-            current_state = STATE_AT;
-        }
-        break;
-
-        case STATE_PPP:
-        if (!ppp_handler(&modem_status_handle))
-        {
-            DBG_WRN(LTE_GPS_MODEM, "PPP state failure");
-            current_state = STATE_ERROR;
-        }
-        else
-        {
-            current_state = STATE_AT;
-        }
-        break;
-
-        case STATE_AT:
-
-        if(g_flag_protect_switch_mode == true)
-        {
-            if (!at_handler(&modem_status_handle))
-            {
-                modem_status_handle.at_state_error_counter++;
-                if (modem_status_handle.at_state_error_counter < AT_RETRY_COUNT)
-                {
-                    DBG_WRN(LTE_GPS_MODEM, "AT state failure. Will try to enter PPP mode in %lu seconds.", AT_RETRY_DELAY / configTICK_RATE_HZ);
-                    vTaskDelay(AT_RETRY_DELAY);
-                    current_state = STATE_PPP;
-                }
-                else
-                {
-                    current_state = STATE_ERROR;
-                }
-            }
-            else
-            {
-                modem_status_handle.at_state_error_counter = 0;
-                current_state = STATE_CHECK_INTERNET;
-            }
-        }
-        break;
-
-        case STATE_CHECK_INTERNET:
-        if (!check_internet_handler(&modem_status_handle))
-        {
-            DBG_WRN(LTE_GPS_MODEM, "Check internet state failure");
-            current_state = STATE_ERROR;
-        }
-        else
-        {
-            current_state = STATE_PPP;
-        }
-        break;
-
-        case STATE_ERROR:
-        current_state = state_error(&modem_status_handle);
-        break;
-
-        default:
+  switch (current_state)
+  {
+    case STATE_INIT:
+      if (!state_init(&modem_status_handle))
+      {
+        DBG_WRN(LTE_GPS_MODEM, "Initialize state failure");
         current_state = STATE_ERROR;
-        break;
-    }
+      }
+        else
+      {
+        current_state = STATE_CHECK_MODEM;
+      }
+      break;
+
+    case STATE_CHECK_MODEM:
+      if (!state_check_modem(&modem_status_handle))
+      {
+        DBG_WRN(LTE_GPS_MODEM, "Check modem state failure");
+        current_state = STATE_ERROR;
+      }
+      else
+      {
+        current_state = STATE_CHECK_PIN;
+      }
+      break;
+
+    case STATE_CHECK_PIN:
+      if (!state_check_PIN(&modem_status_handle))
+      {
+        DBG_ERR(LTE_GPS_MODEM, "Check PIN CODE state failure");
+      }
+      else
+      {
+        current_state = STATE_CONNECT_NETWORK;
+      }
+      break;
+
+    case STATE_CONNECT_NETWORK:
+      if (!state_connect_lte_network(&modem_status_handle))
+      {
+        DBG_WRN(LTE_GPS_MODEM, "Connect LTE state failure");
+        current_state = STATE_ERROR;
+      }
+      else
+      {
+        current_state = STATE_CHECK_GPS;
+      }
+      break;
+      
+    case STATE_CHECK_GPS:
+      if (!state_check_GPS(&modem_status_handle))
+      {
+        DBG_WRN(LTE_GPS_MODEM, "Check GPS state failure");
+        current_state = STATE_ERROR;
+      }
+      else
+      {
+        current_state = STATE_CONNECT_INTERNET;
+      }
+      break;
+
+    case STATE_CONNECT_INTERNET:
+      if (!state_connect_internet(&modem_status_handle))
+      {
+        DBG_WRN(LTE_GPS_MODEM, "Connect internet state failure");
+        current_state = STATE_ERROR;
+      }
+      else
+      {
+        // this delay is needed to give PPP task enough time to process it's internal stuff
+        osDelay(INTERNET_CONNECT_EXTRA_DELAY);
+        current_state = STATE_AT;
+      }
+      break;
+
+    case STATE_RECONNECT_INTERNET:
+      if (!state_reconnect_internet(&modem_status_handle))
+      {
+        DBG_WRN(LTE_GPS_MODEM, "Reconnect internet state failure");
+        current_state = STATE_ERROR;
+      }
+      else
+      {
+        current_state = STATE_AT;
+      }
+      break;
+
+    case STATE_PPP:
+      if (!ppp_handler(&modem_status_handle))
+      {
+        DBG_WRN(LTE_GPS_MODEM, "PPP state failure");
+        current_state = STATE_ERROR;
+      }
+      else
+      {
+        current_state = STATE_AT;
+      }
+      break;
+
+    case STATE_AT:
+      if (g_flag_protect_switch_mode == true)
+      {
+        if (!at_handler(&modem_status_handle))
+        {
+          modem_status_handle.at_state_error_counter++;
+          if (modem_status_handle.at_state_error_counter < AT_RETRY_COUNT)
+          {
+            DBG_WRN(LTE_GPS_MODEM, "AT state failure. Will try to enter PPP mode in %lu seconds.", AT_RETRY_DELAY / configTICK_RATE_HZ);
+            vTaskDelay(AT_RETRY_DELAY);
+            current_state = STATE_PPP;
+          }
+          else
+          {
+            current_state = STATE_ERROR;
+          }
+        }
+        else
+        {
+          modem_status_handle.at_state_error_counter = 0;
+          current_state = STATE_CHECK_INTERNET;
+        }
+      }
+      break;
+
+    case STATE_CHECK_INTERNET:
+      if (!check_internet_handler(&modem_status_handle))
+      {
+        DBG_WRN(LTE_GPS_MODEM, "Check internet state failure");
+        current_state = STATE_ERROR;
+      }
+      else
+      {
+        current_state = STATE_PPP;
+      }
+      break;
+
+    case STATE_ERROR:
+      current_state = state_error(&modem_status_handle);
+      break;
+
+    default:
+      current_state = STATE_ERROR;
+      break;
+  }
 }
 
 static bool state_init(modem_status_t * status_handle)
 {
   bool ret_val = false;
+
   if (status_handle->is_valid == false)
   {
     status_handle->is_valid = true;
@@ -370,6 +372,7 @@ static bool state_init(modem_status_t * status_handle)
   {
     DBG_WRN(LTE_GPS_MODEM, "Module has already been initialized");
   }
+  
   return ret_val;
 }
 
@@ -377,7 +380,7 @@ static bool state_check_modem (modem_status_t * status_handle)
 {
   bool ret_val = false;
 
-  if(status_handle->is_valid && status_handle->modem_power)
+  if (status_handle->is_valid && status_handle->modem_power)
   {
     uint8_t check_times = 0;
     bool ret_val_echo = false;
@@ -437,6 +440,7 @@ static bool state_check_modem (modem_status_t * status_handle)
   {
     DBG_ERR(LTE_GPS_MODEM,"Modem is not INIT or disable power!");
   }
+
   return ret_val;
 }
 
@@ -453,6 +457,7 @@ static bool state_check_PIN(modem_status_t * status_handle)
       DBG_LOG(LTE_GPS_MODEM,"Modem check PIN and SIM is true");
     }
   }
+
   return ret_val;
 }
 
@@ -469,7 +474,7 @@ static bool state_connect_lte_network(modem_status_t * status_handle)
 
     if (lte_module_check_network_register(&network, &status) == true)
     {
-      DBG_LOG(LTE_GPS_MODEM, "Network registration <network> = %d, <status> = %d \r\n", network, status);
+      DBG_LOG(LTE_GPS_MODEM, "Network registration <network> = %d, <status> = %d", network, status);
       check_times = 0;
     }
     else
@@ -480,6 +485,7 @@ static bool state_connect_lte_network(modem_status_t * status_handle)
     }
     ret_val = true;
   }
+
   return ret_val;
 }
 
@@ -525,264 +531,282 @@ static bool state_connect_internet(modem_status_t * status_handle)
     DBG_ERR(LTE_GPS_MODEM, "Connect to Internet is failed!");
   }
 
+  // workaround to fix possible work permission lock during reconnect
+  // TODO: Vadym please investigate
+  if (false == network_work_permission_get_state())
+  {
+    DBG_WRN(LTE_GPS_MODEM, "network_work_permission_release in state connect internet");
+    network_work_permission_release();
+  }
+
   return ret_val;
 }
 
 static bool state_reconnect_internet(modem_status_t * status_handle)
 {
-    bool ret_val = false;
-    if(lwip_ppp_task_is_suspend())
+  bool ret_val = false;
+
+  if (lwip_tcp_task_is_suspend())
+  {
+    lwip_tcp_task_resume();
+  }
+  do
+  {
+    DBG_LOG(LTE_GPS_MODEM, "Trying to re-establish PPP connection with modem");
+    if (false == establish_ppp_connection(status_handle))
     {
-    	lwip_ppp_task_resume();
+      DBG_ERR(LTE_GPS_MODEM, "Failed. Will try next iteration...");
+      break;
     }
-    do
+    
+    DBG_LOG(LTE_GPS_MODEM, "Success. Performing PPP interface re-initialization...");
+
+    // end PPP session. remove task, clear all internal flags
+    pppDisconnect();
+    // after pppDisconnect modem will automatically go into the AT mode, so there is no need to switch it manually
+
+    osDelay(PPP_REINITIALIZE_DELAY);
+
+    usart_switch_rx_buf(UART_RX_BUF_AT);
+    
+    // end call internet to be sure that we have no active PPP connection at the modem side
+    // we don't care if this functions fails. just need to be sure that there is no active call
+    lte_module_end_call_internet();
+
+    if (false == lte_module_internet_is_registered())
     {
-        DBG_LOG(LTE_GPS_MODEM, "Trying to re-establish PPP connection with modem");
-        if (false == establish_ppp_connection(status_handle))
-        {
-            DBG_ERR(LTE_GPS_MODEM, "Failed. Will try next iteration...");
-            break;
-        }
-        
-        DBG_LOG(LTE_GPS_MODEM, "Success. Performing PPP interface re-initialization...");
+      DBG_ERR(LTE_GPS_MODEM, "Reconnect to Internet is failed!");
+      status_handle->internet_connected = false;
+    }
+    else if (lte_gsm_connect_to_internet())
+    {
+      usart_switch_rx_buf(UART_RX_BUF_PPP);
+      pppConnect();
+      osDelay(PPP_CONNECT_DISCONNECT_DELAY);
 
-        // end PPP session. remove task, clear all internal flags
-        pppDisconnect();
-        // after pppDisconnect modem will automatically go into the AT mode, so there is no need to switch it manually
+      status_handle->internet_connected = true;
+      ret_val = true;
 
-        osDelay(PPP_REINITIALIZE_DELAY);
+      if (false == network_work_permission_get_state())
+      {
+        DBG_WRN(LTE_GPS_MODEM, "network_work_permission_release");
+        network_work_permission_release();
+      }
 
-        usart_switch_rx_buf(UART_RX_BUF_AT);
-        
-        // end call internet to be sure that we have no active PPP connection at the modem side
-        // we don't care if this functions fails. just need to be sure that there is no active call
-        lte_module_end_call_internet();
+      DBG_LOG(LTE_GPS_MODEM, "Reconnect success!");
 
-        if (false == lte_module_internet_is_registered())
-        {
-            DBG_ERR(LTE_GPS_MODEM, "Reconnect to Internet is failed!");
-            status_handle->internet_connected = false;
-        }
-        else if (lte_gsm_connect_to_internet())
-        {
-            usart_switch_rx_buf(UART_RX_BUF_PPP);
-            pppConnect();
-            osDelay(PPP_CONNECT_DISCONNECT_DELAY);
+      // clear reconnect counter if needed
+      if (m_reconnect_retry_count > 0)
+      {
+        m_reconnect_retry_count = 0;
+      }
+    }
+  } while (0);
 
-            status_handle->internet_connected = true;
-            ret_val = true;
-
-            if (false == network_work_permission_get_state())
-            {
-            	DBG_WRN(LTE_GPS_MODEM, "network_work_permission_release");
-            	network_work_permission_release();
-            }
-
-            DBG_LOG(LTE_GPS_MODEM, "Reconnect success!");
-
-            // clear reconnect counter if needed
-            if (m_reconnect_retry_count > 0)
-            {
-                m_reconnect_retry_count = 0;
-            }
-        }
-    } while (0);
-
-    return ret_val;
+  return ret_val;
 }
 
 static bool check_internet_handler(modem_status_t *modem_status_handle)
 {
-    bool state = false;
+  bool state = false;
+  uint16_t network = 0;
+  uint8_t status = 0;
 
-    uint16_t network = 0;
-    uint8_t status = 0;
-
-    if (lte_module_check_gprs_network_register(&network, &status))
+  if (lte_module_check_gprs_network_register(&network, &status))
+  {
+    if (1 == status)
     {
-        if (1 == status)
-        {
-            if (lte_module_check_attached_to_network())
-            {
-                state = true;
-            }
-            else
-            {
-                DBG_WRN(LTE_GPS_MODEM, "Check attach failed");
-            }
-        }
+      if (lte_module_check_attached_to_network())
+      {
+        state = true;
+      }
+      else
+      {
+        DBG_WRN(LTE_GPS_MODEM, "Check attach failed");
+      }
     }
-    else
-    {
-        DBG_WRN(LTE_GPS_MODEM, "Check GPRS network failed");
-    }
+  }
+  else
+  {
+    DBG_WRN(LTE_GPS_MODEM, "Check GPRS network failed");
+  }
 
-    if ((!get_ppp_is_connect_internet()) || (!state))
-    {
-        modem_status_handle->internet_connected = false;
-        DBG_ERR(LTE_GPS_MODEM, "Connect to internet is faled !");
-    }
+  if ((!get_ppp_is_connect_internet()) || (!state))
+  {
+    modem_status_handle->internet_connected = false;
+    DBG_ERR(LTE_GPS_MODEM, "Connect to internet is failed !");
+  }
 
-    return state;
+  // Check MQTT connection failure flag. Request reconnect if needed
+  if (true == modem_status_handle->mqtt_connection_failure)
+  {
+    modem_status_handle->mqtt_connection_failure = false;
+    modem_status_handle->internet_connected = false;
+
+    state = false;
+  }
+
+  return state;
 }
 
 static bool ppp_handler(modem_status_t *modem_status_handle)
 {
-    bool status = false;
+  bool status = false;
 
 #if NETWORK_DEBUG_LOGS
-    DBG_WRN(LTE_GPS_MODEM, "network_work_permission_release");
+  DBG_WRN(LTE_GPS_MODEM, "network_work_permission_release");
 #endif
-    network_work_permission_release();
+  network_work_permission_release();
 
-    if (!lte_module_switch_to_DATA_mode())
-    {
+  if (!lte_module_switch_to_DATA_mode())
+  {
 #if NETWORK_DEBUG_LOGS     
-        DBG_WRN(LTE_GPS_MODEM, "network_work_permission_take");
+    DBG_WRN(LTE_GPS_MODEM, "network_work_permission_take");
 #endif
-        network_work_permission_take();
-        DBG_ERR(LTE_GPS_MODEM, "Not connect to internet or didn`t call to APN PPP mode");
-        modem_status_handle->internet_connected = false;
-    }
-    else
-    {
+    network_work_permission_take();
+    DBG_ERR(LTE_GPS_MODEM, "Not connect to internet or didn`t call to APN PPP mode");
+    modem_status_handle->internet_connected = false;
+  }
+  else
+  {
 #if NETWORK_DEBUG_LOGS
-        DBG_WRN(LTE_GPS_MODEM, "Switch buff to DATA");
+    DBG_WRN(LTE_GPS_MODEM, "Switch buff to DATA");
 #endif
-        usart_switch_rx_buf(UART_RX_BUF_PPP);
-        osDelay(PPP_CONNECT_DISCONNECT_DELAY);
-        
-        status = true;
-        lwip_ppp_task_resume();
-        lwip_ppp_work_permission_release();
+    usart_switch_rx_buf(UART_RX_BUF_PPP);
+    osDelay(PPP_CONNECT_DISCONNECT_DELAY);
+    
+    status = true;
+    lwip_tcp_task_resume();
+    lwip_ppp_work_permission_release();
 
-        modem_status_handle->modem_mode = MODEM_DATA_MODE;
+    modem_status_handle->modem_mode = MODEM_DATA_MODE;
 
-        DBG_LOG(LTE_GPS_MODEM, "Wait %lu sec", PPP_STATE_DELAY / configTICK_RATE_HZ);
-        osDelay(PPP_STATE_DELAY);
-    }
+    DBG_LOG(LTE_GPS_MODEM, "Wait %lu sec", PPP_STATE_DELAY / configTICK_RATE_HZ);
+    osDelay(PPP_STATE_DELAY);
+  }
 
-    return status;
+  return status;
 }
 
 static bool at_handler(modem_status_t *modem_status_handle)
 {
-    TickType_t ticks = 0;
-    bool status = false;
-    
-    static TickType_t delete_sms_last_ticks = 0;
+  TickType_t ticks = 0;
+  bool status = false;
+  
+  static TickType_t delete_sms_last_ticks = 0;
 
 #if NETWORK_DEBUG_LOGS
-    DBG_WRN(LTE_GPS_MODEM, "network_work_permission_take");
+  DBG_WRN(LTE_GPS_MODEM, "network_work_permission_take");
 #endif
 
-    network_work_permission_take();
+  network_work_permission_take();
 
-    lwip_ppp_task_suspend();
+  lwip_tcp_task_suspend();
 
-    vTaskDelay(AT_SWITCH_POST_DELAY);
+  vTaskDelay(AT_SWITCH_POST_DELAY);
 
 #if NETWORK_DEBUG_LOGS
-    DBG_WRN(LTE_GPS_MODEM, "Switch buff to AT");
+  DBG_WRN(LTE_GPS_MODEM, "Switch buff to AT");
 #endif
-    usart_switch_rx_buf(UART_RX_BUF_AT);
+  usart_switch_rx_buf(UART_RX_BUF_AT);
 
-    if(lte_module_switch_to_AT_mode())
+  if(lte_module_switch_to_AT_mode())
+  {
+    modem_status_handle->modem_mode = MODEM_AT_MODE;
+
+    request_GPS_data();
+    set_gps_data_to_datarecord(gps_data);
+    update_rtc_from_gps(gps_data);
+
+    state_check_SMS(modem_status_handle);
+
+    // calculate ticks for delete sms
+    ticks = xTaskGetTickCount();
+
+    if (delete_sms_last_ticks > ticks)
     {
-        modem_status_handle->modem_mode = MODEM_AT_MODE;
-
-        request_GPS_data();
-        set_gps_data_to_datarecord(gps_data);
-        update_rtc_from_gps(gps_data);
-
-        state_check_SMS(modem_status_handle);
-
-        // calculate ticks for delete sms
-        ticks = xTaskGetTickCount();
-
-        if (delete_sms_last_ticks > ticks)
-        {
-            delete_sms_last_ticks = 0;
-        }
-
-        // wait some time for delete sms
-        if (ticks > (delete_sms_last_ticks + pdMS_TO_TICKS(DELETE_SMS_PERIOD_MIN * (60 * 1000))))
-        {
-            delete_sms_last_ticks = ticks;
-
-            if (false == lte_module_delete_all_sms())
-            {
-            	  DBG_ERR(LTE_GPS_MODEM, "Delete all sms messages is FAIL !");
-            }
-        }
-
-        status = true;
-    }
-    else
-    {
-        DBG_WRN(LTE_GPS_MODEM, "AT dit not get answer !!!");
+      delete_sms_last_ticks = 0;
     }
 
-    return status;
+    // wait some time for delete sms
+    if (ticks > (delete_sms_last_ticks + pdMS_TO_TICKS(DELETE_SMS_PERIOD_MIN * (60 * 1000))))
+    {
+      delete_sms_last_ticks = ticks;
+
+      if (false == lte_module_delete_all_sms())
+      {
+        DBG_ERR(LTE_GPS_MODEM, "Delete all sms messages is FAIL !");
+      }
+    }
+
+    status = true;
+  }
+  else
+  {
+    DBG_WRN(LTE_GPS_MODEM, "AT dit not get answer !!!");
+  }
+
+  return status;
 }
 
 static bool establish_ppp_connection(modem_status_t * status_handle)
 {
-    // the main purpose of this function is to re-establish PPP connection.
-    // this is done due to LTE module internal buffer overflow and possible loose/freezing UART connection
-    // to do this, we entering AT mode, verifying it and then entering DATA mode again
+  // the main purpose of this function is to re-establish PPP connection.
+  // this is done due to LTE module internal buffer overflow and possible loose/freezing UART connection
+  // to do this, we entering AT mode, verifying it and then entering DATA mode again
 
-    bool status = false;
-    char resp_result[MAX_MESSAGE_LENGTH] = {0};
-    uint16_t resp_result_size = 0;
+  bool status = false;
+  char resp_result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t resp_result_size = 0;
 
-    // switch Rx buffer to AT 
-    usart_switch_rx_buf(UART_RX_BUF_AT);
+  // switch Rx buffer to AT 
+  usart_switch_rx_buf(UART_RX_BUF_AT);
 
-    // don't care about the result. just need to trigger DTR pin and do some delay
-    lte_module_switch_to_AT_mode();
+  // don't care about the result. just need to trigger DTR pin and do some delay
+  lte_module_switch_to_AT_mode();
 
-    if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, resp_result, &resp_result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+  if (send_response_at_cmd(MODULE_TEST_AT TERMINATOR, resp_result, &resp_result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+  {
+    // we successfully entered AT mode. can switch back to PPP
+    if (false == lte_module_switch_to_DATA_mode())
     {
-        // we successfully entered AT mode. can switch back to PPP
-        if (false == lte_module_switch_to_DATA_mode())
-        {
-            DBG_ERR(LTE_GPS_MODEM, "Failure when switching to AT mode");
-        }
-        else
-        {
-            usart_switch_rx_buf(UART_RX_BUF_PPP);
-            status_handle->modem_mode = MODEM_DATA_MODE;
-            status = true;
-        }
+      DBG_ERR(LTE_GPS_MODEM, "Failure when switching to AT mode");
     }
+    else
+    {
+      usart_switch_rx_buf(UART_RX_BUF_PPP);
+      status_handle->modem_mode = MODEM_DATA_MODE;
+      status = true;
+    }
+  }
 
-    return status;
+  return status;
 }
 
 static void request_GPS_data(void)
 {
-    char result[MAX_MESSAGE_LENGTH] = {0};
-    uint16_t result_size = 0;
-    if (send_response_at_cmd(MODULE_GET_GPSINFO_DATA TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  
+  if (send_response_at_cmd(MODULE_GET_GPSINFO_DATA TERMINATOR, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL)
     {
-        if (strstr(result, MODULE_RESPONSE_OK) != NULL)
+        if (RV_SUCCESS != gps_parse_cgps(result, &gps_data))
         {
-            if (RV_SUCCESS != gps_parse_cgps(result, &gps_data))
-            {
-                DBG_ERR(LTE_GPS_MODEM, "Failed to parse CGPSINFO data");
-            }
-            else
-            {
-                DBG_LOG(LTE_GPS_MODEM, "GPS Data -> lat %.6f, long %.6f, time %lu, alt %.1f, speed %.1f, course %.1f", gps_data.latitude,
-                                                                                                                        gps_data.longtitude,
-                                                                                                                        gps_data.timestamp,
-                                                                                                                        gps_data.altitude,
-                                                                                                                        gps_data.speed,
-                                                                                                                        gps_data.course);
-            }
+          DBG_ERR(LTE_GPS_MODEM, "Failed to parse CGPSINFO data");
+        }
+        else
+        {
+          DBG_LOG(LTE_GPS_MODEM, "GPS Data -> lat %.6f, long %.6f, time %lu, alt %.1f, speed %.1f, course %.1f", gps_data.latitude,
+                                                                                                                  gps_data.longtitude,
+                                                                                                                  gps_data.timestamp,
+                                                                                                                  gps_data.altitude,
+                                                                                                                  gps_data.speed,
+                                                                                                                  gps_data.course);
         }
     }
+  }
 }
 
 static bool state_check_GPS(modem_status_t * status_handle)
@@ -791,23 +815,22 @@ static bool state_check_GPS(modem_status_t * status_handle)
 
   if (GPS_SESSION_ON != get_gps_session_status())
   {
-    DBG_LOG(LTE_GPS_MODEM, "Enabling GPS \r\n");
+    DBG_LOG(LTE_GPS_MODEM, "Enabling GPS");
     status_handle->gps_session = GPS_SESSION_ON;
     gps_session_control(true);
   }
   else
   {
-    DBG_LOG(LTE_GPS_MODEM, "GPS enabled \r\n");
+    DBG_LOG(LTE_GPS_MODEM, "GPS enabled");
     status_handle->gps_session = GPS_SESSION_ON;
   }
   ret_val = true;
+
   return ret_val;
 }
 
 static bool state_check_SMS(modem_status_t * status_handle)
 {
-  // TODO: need to implement this function
-
   lte_gps_sms_item sms_item;
 
   if(read_sms_from_queue(&sms_item))
@@ -822,55 +845,53 @@ static bool state_check_SMS(modem_status_t * status_handle)
 
 static modem_state_t state_error(modem_status_t * status_handle)
 {
-    modem_state_t next_state = STATE_ERROR;
+  modem_state_t next_state = STATE_ERROR;
 
-    if ((false == status_handle->internet_connected))
+  if ((false == status_handle->internet_connected))
+  {
+    m_reconnect_retry_count++;
+    if (m_reconnect_retry_count >= INTERNET_RECONNECT_RETRY_COUNT)
     {
-        m_reconnect_retry_count++;
-        if (m_reconnect_retry_count >= INTERNET_RECONNECT_RETRY_COUNT)
-        {
-            m_reconnect_retry_count = 0;
+      m_reconnect_retry_count = 0;
 
-            pppDisconnect();
-            
-            // reboot modem to do a full reinitialization
-            lte_gps_hw_reboot();
+      pppDisconnect();
+      
+      // reboot modem to do a full reinitialization
+      lte_gps_hw_reboot();
 
-            next_state = STATE_CHECK_MODEM;
-        }
-        else
-        {
-            next_state = STATE_RECONNECT_INTERNET;
-        }
+      next_state = STATE_CHECK_MODEM;
     }
-
-    DBG_ERR(LTE_GPS_MODEM, "STATE_ERROR...");
-    if (STATE_RECONNECT_INTERNET == next_state)
+    else
     {
-        DBG_LOG(LTE_GPS_MODEM, "Next state -> STATE_RECONNECT_INTERNET");
+      next_state = STATE_RECONNECT_INTERNET;
     }
+  }
 
-    network_task_suspend();
+  DBG_ERR(LTE_GPS_MODEM, "STATE_ERROR...");
+  if (STATE_RECONNECT_INTERNET == next_state)
+  {
+    DBG_LOG(LTE_GPS_MODEM, "Next state -> STATE_RECONNECT_INTERNET");
+  }
 
-    show_modem_status(status_handle);
-    
-    osDelay(ERROR_STATE_DELAY);
+  show_modem_status(status_handle);
+  
+  osDelay(ERROR_STATE_DELAY);
 
-    return next_state;
+  return next_state;
 }
 
 static void show_modem_status(modem_status_t * status_handle)
 {
-    DBG_LOG(LTE_GPS_MODEM,"Modem status is_valid              - <%d>", status_handle->is_valid);
-    DBG_LOG(LTE_GPS_MODEM,"Modem status modem_power           - <%d>", status_handle->modem_power);
-    DBG_LOG(LTE_GPS_MODEM,"Modem status modem_responded       - <%d>", status_handle->modem_responded);
-    DBG_LOG(LTE_GPS_MODEM,"Modem status pin_code_verified     - <%d>", status_handle->pin_code_verified);
-    DBG_LOG(LTE_GPS_MODEM,"Modem status gsm_network_connected - <%d>", status_handle->gsm_network_connected);
-    DBG_LOG(LTE_GPS_MODEM,"Modem status internet_connected    - <%d>", status_handle->internet_connected);
-    DBG_LOG(LTE_GPS_MODEM,"Modem status gps_session           - <%d>", status_handle->gps_session);
-    DBG_LOG(LTE_GPS_MODEM,"Modem status sms_available         - <%d>", status_handle->sms_available);
-    DBG_LOG(LTE_GPS_MODEM,"Modem status modem_mode            - <%d>", status_handle->modem_mode);
-    DBG_LOG(LTE_GPS_MODEM,"Modem status error_code            - <%d>", status_handle->error_code);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status is_valid              - <%d>", status_handle->is_valid);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status modem_power           - <%d>", status_handle->modem_power);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status modem_responded       - <%d>", status_handle->modem_responded);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status pin_code_verified     - <%d>", status_handle->pin_code_verified);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status gsm_network_connected - <%d>", status_handle->gsm_network_connected);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status internet_connected    - <%d>", status_handle->internet_connected);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status gps_session           - <%d>", status_handle->gps_session);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status sms_available         - <%d>", status_handle->sms_available);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status modem_mode            - <%d>", status_handle->modem_mode);
+  DBG_LOG(LTE_GPS_MODEM,"Modem status error_code            - <%d>", status_handle->error_code);
 }
 
 extern UART_HandleTypeDef huart2;
@@ -884,28 +905,35 @@ const osThreadAttr_t modemTask_attributes = {
   .priority = MODEM_TASK_PRIORITY,
 };
 
-static int isDigit(char ch) {
+static int isDigit(char ch)
+{
   return ch >= '0' && ch <= '9';
 }
 
-static void parse_parameters(const char* str, int* numbers, int* count) {
+static void parse_parameters(const char* str, int* numbers, int* count)
+{
   const char* p = str;
   int number = 0;
   int isNumber = 0;
 
-  while (*p) {
-  if (isDigit(*p)) {
-      number = number * 10 + (*p - '0');
-      isNumber = 1;
-  } else if (isNumber) {
-      numbers[*count] = number;
-      (*count)++;
-      number = 0;
-      isNumber = 0;
+  while (*p)
+  {
+    if (isDigit(*p))
+    {
+        number = number * 10 + (*p - '0');
+        isNumber = 1;
+    }
+    else if (isNumber)
+    {
+        numbers[*count] = number;
+        (*count)++;
+        number = 0;
+        isNumber = 0;
+    }
+      p++;
   }
-    p++;
-  }
-  if (isNumber) {
+  if (isNumber)
+  {
     numbers[*count] = number;
     (*count)++;
   }
@@ -913,10 +941,10 @@ static void parse_parameters(const char* str, int* numbers, int* count) {
 
 static void lte_gps_dtr_trig(void)
 {
-    vTaskDelay(1);
-    HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_RESET);
-    vTaskDelay(5);
-    HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_SET);
+  vTaskDelay(1);
+  HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_RESET);
+  vTaskDelay(5);
+  HAL_GPIO_WritePin(LTE_DTR_GPIO_Port, LTE_DTR_Pin, GPIO_PIN_SET);
 }
 
 static bool lte_gps_hw_reboot(void)
@@ -948,21 +976,22 @@ static bool lte_gps_hw_disable(void)
   return ret_val;
 }
 
-
-
 //Initializes the GPS driver. Initializes the necessary periphery and OS resources.
-bool lte_gps_drv_init(void){
+bool lte_gps_drv_init(void)
+{
   bool ret_val = true;
   
   //create LTE task
   modemTaskHandle = osThreadNew(modem_task, NULL, &modemTask_attributes);
-  if (modemTaskHandle == NULL){
+  if (modemTaskHandle == NULL)
+  {
     //Task not created
     return false;
   }
   //create Mutex for synchronization send receive data
   xSemaphore = xSemaphoreCreateMutex();
-  if( xSemaphore == NULL ) {
+  if (xSemaphore == NULL)
+  {
     //Mutex not created
     return false;
   }
@@ -972,15 +1001,15 @@ bool lte_gps_drv_init(void){
   return ret_val;
 }
 
-
-//Deinitializes the GPS driver. Deinitializes the necessary periphery and OS resources.
-bool lte_gps_drv_deinit(void){
+bool lte_gps_drv_deinit(void)
+{
   bool ret_val = false;
   osStatus_t status;
   
   vSemaphoreDelete(xSemaphore);
   status = osThreadTerminate(modemTaskHandle);
-  if (status != osOK) {
+  if (status != osOK)
+  {
     // Thread was not terminated successfully
     ret_val = false;
   }
@@ -1833,84 +1862,42 @@ static bool send_response_at_cmd(char * send_at_cmd, char * resp_data, uint16_t 
 }
 
 
-//Processes the raw data and saves the result into it’s own internal buffer
-bool lte_gps_drv_proc_raw_data(void){
-  bool ret_val = false;
-  
-  return ret_val;
-}
-
-//Get latest geoposition catched by driver
-bool lte_gps_drv_get_geoposition(void){
-  bool ret_val = false;
-  
-  return ret_val;
-}
-
-//Get latest UTC date and time catched by driver
-bool lte_gps_drv_get_date_time(void){
-  bool ret_val = false;
-  
-  return ret_val;
-}
-
-//Disconnects from remote webserver
-bool lte_gps_drv_disconnect(void){
-  bool ret_val = false;
-  
-  return ret_val;
-}
-
-//Send raw char[] data to the recently opened TCP socket
-bool lte_gps_drv_send(void){
-  bool ret_val = false;
-  
-  return ret_val;
-}
-
-//Get state of a driver
-bool lte_gps_drv_get_state(void){
-  bool ret_val = false;
-  
-  return ret_val;
-}
-
-
 static RV_t set_gps_data_to_datarecord(gps_parse_data_t data)
 {
-    RV_t status =   RV_FAILURE;
-    data_record_t   datarecord = {0};
-    rtc_datetime_t  datetime = {0};
-    uint64_t curr_time = 0;
+  RV_t status =   RV_FAILURE;
+  data_record_t   datarecord = {0};
+  rtc_datetime_t  datetime = {0};
+  uint64_t curr_time = 0;
 
-    static uint64_t time = 0;
+  static uint64_t time = 0;
 
-    get_datetime(&datetime);
+  get_datetime(&datetime);
 
-    if (date_time_validator(&datetime))
+  if (date_time_validator(&datetime))
+  {
+    curr_time = RTC_ToEpoch(&datetime.time, &datetime.date);
+
+    if (((curr_time * 1000) >= time + gps_freq)
+        && (gps_freq != GPS_STOP_SEND_DATARECORD_DELAY_MS))
     {
-        curr_time = RTC_ToEpoch(&datetime.time, &datetime.date);
+      time = curr_time * 1000;
+      datarecord.record_type = DATA_REC_RD_TYPE_GPS;
+      datarecord.timestamp = curr_time;
+      memcpy(&datarecord.payload.gps, &data, sizeof(data)); 
 
-        if (((curr_time * 1000) >= time + gps_freq)
-            && (gps_freq != GPS_STOP_SEND_DATARECORD_DELAY_MS))
-        {
-            time = curr_time * 1000;
-            datarecord.record_type = DATA_REC_RD_TYPE_GPS;
-            datarecord.timestamp = curr_time;
-            memcpy(&datarecord.payload.gps, &data, sizeof(data)); 
-
-            status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
-        }
+      status = set_msg_to_queue(get_data_record_queue_hndlr(), &datarecord, CAN_CTRL_QUEUE_MSG_PRIOR, CAN_CTRL_QUEUE_MSG_TIMEOUT);
     }
-    return status;
+  }
+
+  return status;
 }
 
 static RV_t update_rtc_from_gps(gps_parse_data_t data)
 {
   RV_t status =   RV_FAILURE;
-
   RTC_TimeTypeDef time = {0};
   RTC_DateTypeDef date = {0};
+
   static bool rtc_update_by_reset = true;
   static bool rtc_update_by_time = true;
 
@@ -1947,26 +1934,30 @@ static RV_t update_rtc_from_gps(gps_parse_data_t data)
 #endif
       rtc_update_datetime(&time, &date);
     }
-    
   }
+  
   return status;
 }
 
 RV_t sim_code_validator(char *data)
 {
   RV_t status = RV_FAILURE;
+  
   if (isNumeric(data)
       && (LTE_MODULE_SIM_LENGHT == strlen(data)))
   {
     status = RV_SUCCESS;
   } 
+  
   return status;
 }
 
 static RV_t flash_get_sim_code(uint8_t  *data)
 {
   RV_t status = RV_FAILURE;
+  
   status = qspi_mngr_get_data(data, FLASH_ADDR_SIM, LTE_MODULE_SIM_LENGHT);
+  
   return status;
 }
 
@@ -1991,6 +1982,7 @@ RV_t set_sim_code(uint8_t  *data)
     status = qspi_mngr_set_data(&sim_data);
     memcpy(sim_code, sim, LTE_MODULE_SIM_LENGHT);  
   }
+
   return status;
 }
 
@@ -2002,6 +1994,7 @@ RV_t init_sim_code(void)
   bool number_not_digit = false;
 
   status = flash_get_sim_code(temp_sim_code);
+  
   if (RV_SUCCESS == status)
   {
     for (size_t i = 0; i < strlen(temp_sim_code); i++)
@@ -2021,9 +2014,12 @@ RV_t init_sim_code(void)
       memcpy(sim_code, MODULE_WRITE_PIN, LTE_MODULE_SIM_LENGHT); 
     }
   }
+
   return status;
 }
- ////////////////////////////////////////
+
+////////////////////////////////////////
+
 RV_t gps_freq_validator(uint32_t freq)
 {
   RV_t status = RV_FAILURE;
@@ -2032,7 +2028,8 @@ RV_t gps_freq_validator(uint32_t freq)
     && (!(freq % GPS_MIN_SEND_DATARECORD_DELAY_MS)))
   {
     status = RV_SUCCESS;
-  }else if (GPS_STOP_SEND_DATARECORD_DELAY_MS == freq)
+  }
+  else if (GPS_STOP_SEND_DATARECORD_DELAY_MS == freq)
   {
     status = RV_SUCCESS;
   }
@@ -2053,8 +2050,9 @@ RV_t init_gps_freq(void)
   }
   else
   {
-	gps_freq = data;
+	  gps_freq = data;
   }
+
   return status;
 }
 
@@ -2082,35 +2080,37 @@ void get_gps_freq(uint32_t  *gps_freq_data)
 }
 
 ////////////////////////////////////////////////////////////////
+
 RV_t internet_number_validator(uint8_t len, char *int_num)
 {
   RV_t status = RV_FAILURE;
 
-    for (size_t i = 0; i < len; i++)
+  for (size_t i = 0; i < len; i++)
+  {
+    if (*int_num == '\0')
     {
-      if (*int_num == '\0')
-      {
-        break;
-      }
-      if((*int_num >= '0') && (*int_num <= '9'))
-      {
-        status = RV_SUCCESS;
-      }
-      else if(*int_num == LTE_INTERNET_NUMBER_CHECK_PART_1)
-      {
-        status = RV_SUCCESS;
-      }
-      else if (*int_num == LTE_INTERNET_NUMBER_CHECK_PART_2)
-      {
-        status = RV_SUCCESS;
-      }
-      else
-      {
-        status = RV_FAILURE;
-        break;
-      }
-      ++int_num;
+      break;
     }
+    if((*int_num >= '0') && (*int_num <= '9'))
+    {
+      status = RV_SUCCESS;
+    }
+    else if(*int_num == LTE_INTERNET_NUMBER_CHECK_PART_1)
+    {
+      status = RV_SUCCESS;
+    }
+    else if (*int_num == LTE_INTERNET_NUMBER_CHECK_PART_2)
+    {
+      status = RV_SUCCESS;
+    }
+    else
+    {
+      status = RV_FAILURE;
+      break;
+    }
+    ++int_num;
+  }
+
   return status;
 }
 
@@ -2165,7 +2165,9 @@ RV_t init_internet_number(void)
 
   return status;
 }
+
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 RV_t apn_address_validator(uint8_t len, char *apn_data)
 {
   RV_t status = RV_FAILURE;
@@ -2243,5 +2245,10 @@ RV_t init_apn_address(void)
 
 uint8_t *lte_gps_ctrl_get_imei(void)
 {
-    return modem_imei;
+  return modem_imei;
+}
+
+void lte_gps_register_mqtt_failure(void)
+{
+  modem_status_handle.mqtt_connection_failure = true;
 }

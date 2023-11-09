@@ -1352,6 +1352,7 @@ RV_t cmd_set_gps_freq_cb(aws_config_command_t *cmd_storage, uint8_t *response)
   {
     strcat(response, CMD_PARSER_DEVICE_RESP_ERR);
   }
+  
   return status;
 }
 
@@ -1658,6 +1659,7 @@ RV_t cmd_get_gpi_cb(aws_config_command_t *cmd_storage, uint8_t *response)
   {
     sprintf(response, "%s", CMD_PARSER_DEVICE_RESP_ERR);
   }
+
   return status;
 }
 
@@ -1687,6 +1689,7 @@ RV_t cmd_set_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *response)
   {
     strcat(response, CMD_PARSER_DEVICE_RESP_ERR);
   }
+
   return status;
 }
 
@@ -1783,6 +1786,7 @@ RV_t cmd_set_adc_cb(aws_config_command_t *cmd_storage, uint8_t *response)
   {
     strcat(response, CMD_PARSER_DEVICE_RESP_ERR);
   }
+
   return status;
 }
 
@@ -1945,10 +1949,10 @@ RV_t cmd_get_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *response)
           len = strlen(response); 
           snprintf(response + len, AWS_DATA_RESP_BUFF_LEN - len, "%X,",  otwc_settings.request_descr.msg_data[i]);
         }
-          len = strlen(response); 
-          snprintf(response + len, AWS_DATA_RESP_BUFF_LEN - len, "%d,", otwc_settings.check_response);
-          len = strlen(response); 
-          snprintf(response + len, AWS_DATA_RESP_BUFF_LEN - len, "%s", CMD_PARSER_DEVICE_RESP_OK);
+        len = strlen(response); 
+        snprintf(response + len, AWS_DATA_RESP_BUFF_LEN - len, "%d,", otwc_settings.check_response);
+        len = strlen(response); 
+        snprintf(response + len, AWS_DATA_RESP_BUFF_LEN - len, "%s", CMD_PARSER_DEVICE_RESP_OK);
       }
       else
       {
@@ -1978,10 +1982,10 @@ RV_t cmd_get_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *response)
             len = strlen(response); 
             snprintf(response + len, AWS_DATA_RESP_BUFF_LEN - len, "%X,",  otwc_settings.request_descr.msg_data[i]);
           }
-            len = strlen(response); 
-            snprintf(response + len, AWS_DATA_RESP_BUFF_LEN - len, "%d,", otwc_settings.check_response);
-            len = strlen(response); 
-            snprintf(response + len, AWS_DATA_RESP_BUFF_LEN - len, "%s", CMD_PARSER_DEVICE_RESP_OK);
+          len = strlen(response); 
+          snprintf(response + len, AWS_DATA_RESP_BUFF_LEN - len, "%d,", otwc_settings.check_response);
+          len = strlen(response); 
+          snprintf(response + len, AWS_DATA_RESP_BUFF_LEN - len, "%s", CMD_PARSER_DEVICE_RESP_OK);
         }
       }
       if (conf_cnt == 0)

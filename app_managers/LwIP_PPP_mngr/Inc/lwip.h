@@ -38,14 +38,13 @@ extern ETH_HandleTypeDef heth;
 
 /* LWIP init function */	
 void MX_LWIP_Init(void);
-void pppCreate(void);
 void pppConnect(void);
 void pppDisconnect(void);
 void send_sys_thread_handle(osThreadId_t sys_thread_id);
 bool get_ppp_is_connect_internet(void);
-void lwip_ppp_task_suspend(void);
-void lwip_ppp_task_resume(void);
-bool lwip_ppp_task_is_suspend(void);
+void lwip_tcp_task_suspend(void);
+void lwip_tcp_task_resume(void);
+bool lwip_tcp_task_is_suspend(void);
 
 bool lwip_ppp_work_permission_init(void);
 bool lwip_ppp_work_permission_take(void);
