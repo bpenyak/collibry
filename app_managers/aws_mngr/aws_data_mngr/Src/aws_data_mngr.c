@@ -640,11 +640,13 @@ static RV_t aws_command_execution(aws_config_command_t *command_storage)
   RV_t status = RV_FAILURE;
   uint8_t data_buff[AWS_DATA_RESP_BUFF_LEN] = {0};
   bool response_permission = false;
+  uint16_t device_id = 0;
 
   // clear get command buffer
   memset(aws_get_command_data_buf, 0, sizeof(aws_get_command_data_buf));
   // set response msg header 
-  snprintf(aws_get_command_data_buf, sizeof(aws_get_command_data_buf), AWS_DATA_COMMAND_GET_START_STR);
+  get_device_id(&device_id);
+  snprintf(aws_get_command_data_buf, sizeof(aws_get_command_data_buf), AWS_DATA_COMMAND_GET_START_STR, device_id);
   //fill bufer the data fro get command
 
   /* handling SET command */
@@ -745,11 +747,13 @@ static RV_t aws_exec_command_execution(aws_config_command_t *command_storage)
   RV_t status = RV_FAILURE;
   uint8_t data_buff[AWS_DATA_RESP_BUFF_LEN] = {0};
   bool response_permission = false;
+  uint16_t device_id = 0;
 
   // clear get command buffer
   memset(aws_get_command_data_buf, 0, sizeof(aws_get_command_data_buf));
   // set response msg header 
-  snprintf(aws_get_command_data_buf, sizeof(aws_get_command_data_buf), AWS_DATA_COMMAND_GET_START_STR);
+  get_device_id(&device_id);
+  snprintf(aws_get_command_data_buf, sizeof(aws_get_command_data_buf), AWS_DATA_COMMAND_GET_START_STR, device_id);
   //fill bufer the data fro get command
 
   /* handling SET command */

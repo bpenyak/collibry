@@ -60,7 +60,7 @@ extern "C" {
 #define AWS_DATA_MSG_START_STR          "MSG.START;"
 #define AWS_DATA_MSG_END_STR            "MSG.END;"
 
-#define AWS_DATA_COMMAND_GET_START_STR  "MSG.START;\nMSG.TYPE=2;\n"
+#define AWS_DATA_COMMAND_GET_START_STR  "MSG.START;\nMSG.TYPE=2;\nDID=%X;\n"
 #define AWS_DATA_COMMAND_GET_END_STR    "MSG.END;\n"
 
 #define SET_COMMAND_STORAGE_TO_DEF  {              \
