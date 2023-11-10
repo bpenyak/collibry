@@ -17,7 +17,6 @@ can_comm_otwc_cb externall_calback;
 void cann_comm_otwc_cb(void *p_context)
 {
    otwc_handle_t *state = p_context;
-   //:TODO handling otwc data
 
   #ifdef OTWC_LOGS_ENABLE
       DBG_LOG(OTWC_MODULE, "OTWC Response ID: %x, Response data:", state->response_data.msg_id);
@@ -28,8 +27,11 @@ void cann_comm_otwc_cb(void *p_context)
   #endif
 
   uint16_t len = 0;
+  uint16_t device_id = 0;
+  get_device_id(&device_id);
+
   memset(otwc_response_buffer, '\0', sizeof(otwc_response_buffer));
-  sprintf(otwc_response_buffer, OTWC_DATA_COMMAND_GET_START_STR, state->config_data->slot_id);
+  sprintf(otwc_response_buffer, OTWC_DATA_COMMAND_GET_START_STR, device_id, state->config_data->slot_id);
 
   len = strlen(otwc_response_buffer);
   snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X,", state->response_data.msg_id);

@@ -499,11 +499,13 @@ uint32_t drs_dump_segment_prepare(uint32_t num_of_records, char *dump_buf, uint3
                                                   "MSG.TYPE=%X;\r\n"
                                                   "DID=%X;\r\n"
                                                   "IMEI=%s;\r\n"
+                                                  "FW=%X.%X.%X;\r\n"  //FW=<fw_major>.<fw_minor>.<fw_build>;
                                                   "PV=%X.%X.%X;\r\n"
                                                   "LOG.START;\r\n",
                                                   0, //TODO: make an enum of this
                                                   dev_id,
                                                   lte_gps_ctrl_get_imei(),
+                                                  TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD,
                                                   COM_PROTOCOL_VER_MAJOR, COM_PROTOCOL_VER_MINOR, COM_PROTOCOL_VER_PATCH);
 
   // start index of compressed data is equal to the length of recently formatted string of message header + LOG.START;\r\n string

@@ -1855,13 +1855,15 @@ RV_t cmd_set_telemetry_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
 
+  strcat(response, cmd_storage->command_in_str);
+
   if ((cmd_storage->command_data.telemetry_conf.telemetry_collect_type < DRS_TELEMETRY_COLLECTION_COUNT)
     && (cmd_storage->command_data.telemetry_conf.telemetry_conf_data <= DRS_MAX_TELEMETRY_CONF_TIME))
   {
   
     status = flash_set_drs_collection_data(&cmd_storage->command_data.telemetry_conf);
 
-    strcat(response, cmd_storage->command_in_str);
+
     if (RV_SUCCESS == status)
     {
       strcat(response, CMD_PARSER_DEVICE_RESP_OK);
