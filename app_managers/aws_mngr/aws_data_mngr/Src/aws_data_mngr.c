@@ -662,6 +662,7 @@ static RV_t aws_command_execution(aws_config_command_t *command_storage)
         memset(data_buff, 0, sizeof(data_buff));  // cleare temp buffer
       }
     }
+    
   }
 
   /* handling GET command after set command */

@@ -132,7 +132,7 @@ static RV_t get_msg_from_gpio_queue(gpio_handler_data_t *msg_ptr)
 {
   assert_param(msg_ptr);
 
-  RV_t status = osMessageQueueGet(gpio_data_queue_handle, msg_ptr, 0, 0);
+  RV_t status = osMessageQueueGet(gpio_data_queue_handle, msg_ptr, 0, 100);
   
   return status;
 }
