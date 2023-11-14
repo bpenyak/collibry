@@ -19,6 +19,8 @@ extern "C" {
 #include "aws_data_mngr.h"
 #include "common_types.h"
 
+#define CMD_GET_ALL_CAN_SETTINGS                "GET.CAN;"
+
 #define CMD_PARSER_DEVICE_RESP_OK               "OK;\n"
 #define CMD_PARSER_DEVICE_RESP_ERR              "ERROR;\n"
 

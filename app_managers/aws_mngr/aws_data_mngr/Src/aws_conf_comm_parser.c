@@ -282,6 +282,8 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
   uint8_t id_idx = 0;
   uint16_t find_cnt = 0;
 
+  uint8_t temp_data = 0;
+
   switch (cmd_storage->command_type)
   {
     case AWS_COMMAND_TYPE_GET:
@@ -295,13 +297,29 @@ RV_t cmd_parse_can_bitrate(aws_config_command_string_t *command_string, aws_conf
         }
       }
       id_idx--;
-      if (isNumeric(&command_string->command_data[id_idx]))
+      
+      num_str[0] = command_string->command_data[id_idx];      
+
+      if (isNumeric(num_str))
       {
-        cmd_storage->command_data.can_setting.can_id = (can_number_t)atoi(&command_string->command_data[id_idx]);
+        uint8_t temp_can_num = (can_number_t)atoi(&command_string->command_data[id_idx]);
+        if ((temp_can_num < CAN_MAX_VAL) 
+          && (temp_can_num > CAN_UNDEF))
+        {
+          cmd_storage->command_data.can_setting.can_id = (can_number_t)temp_can_num;
+        }
+        else
+        {
+          cmd_storage->command_data.can_setting.can_id = CAN_UNDEF;
+        }
+        
       }
       else
       {
-        cmd_storage->command_data.can_setting.can_id = CAN_MAX_VAL;
+        if (NULL != strstr(command_string->command_data, CMD_GET_ALL_CAN_SETTINGS))
+        {
+          cmd_storage->command_data.can_setting.can_id = CAN_MAX_VAL;
+        }
       }      
       break;
 
@@ -1391,7 +1409,8 @@ RV_t cmd_get_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *response)
   RV_t status = RV_FAILURE;
   uint32_t gps_freq = 0;
 
-  if (cmd_storage->command_data.can_setting.can_id < CAN_MAX_VAL)
+  if ((cmd_storage->command_data.can_setting.can_id < CAN_MAX_VAL) 
+    && (cmd_storage->command_data.can_setting.can_id > CAN_UNDEF) )
   {
     status = can_get_speed(&cmd_storage->command_data.can_setting);
 
@@ -1431,6 +1450,11 @@ RV_t cmd_get_can_speed_cb(aws_config_command_t *cmd_storage, uint8_t *response)
                                                                     CMD_PARSER_DEVICE_RESP_ERR);
       }
     }
+  }
+  else
+  {
+    sprintf(response, "%s%s", cmd_storage->command_in_str,
+                              CMD_PARSER_DEVICE_RESP_ERR);
   }
   
   return status;
@@ -1657,7 +1681,7 @@ RV_t cmd_get_gpi_cb(aws_config_command_t *cmd_storage, uint8_t *response)
   }
   else
   {
-    sprintf(response, "%s", CMD_PARSER_DEVICE_RESP_ERR);
+    sprintf(response, "%s%s", cmd_storage->command_in_str, CMD_PARSER_DEVICE_RESP_ERR);
   }
 
   return status;
@@ -1753,7 +1777,7 @@ RV_t cmd_get_gpo_cb(aws_config_command_t *cmd_storage, uint8_t *response)
   }
   else
   {
-    sprintf(response, "%s", CMD_PARSER_DEVICE_RESP_ERR);
+    sprintf(response, "%s%s", cmd_storage->command_in_str, CMD_PARSER_DEVICE_RESP_ERR);
   }
 
   return status;
@@ -1845,7 +1869,7 @@ RV_t cmd_get_adc_cb(aws_config_command_t *cmd_storage, uint8_t *response)
   }
   else
   {
-    sprintf(response, "%s", CMD_PARSER_DEVICE_RESP_ERR);
+    sprintf(response, "%s%s",cmd_storage->command_in_str, CMD_PARSER_DEVICE_RESP_ERR);
   }
   
   return status;
@@ -1999,7 +2023,7 @@ RV_t cmd_get_otwc_cb(aws_config_command_t *cmd_storage, uint8_t *response)
   }
   else
   {
-	  strcat(response, CMD_PARSER_DEVICE_RESP_ERR);
+	  sprintf(response, "%s%s",cmd_storage->command_in_str, CMD_PARSER_DEVICE_RESP_ERR);
   }
   return status;
 }

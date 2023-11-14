@@ -35,11 +35,11 @@ extern "C" {
 #define GPIO_MNGR_ADC_RES_HIGHT         47000.0 // value in Ohm  
 #define GPIO_MNGR_ADC_RES_LOW           10000.0 // value in Ohm
 
-#define GPIO_MNGR_TASK_SIZE             1024 * 6
-#define GPIO_MNGR_QUEUE_LEN             5
+#define GPIO_MNGR_TASK_SIZE             1024 * 7
+#define GPIO_MNGR_QUEUE_LEN             30
 #define GPIO_MNGR_TASK_DELAY            100
 #define GPIO_DATA_QUEUE_MSG_PRIOR       0
-#define GPIO_DATA_QUEUE_MSG_TIMEOUT     50
+#define GPIO_DATA_QUEUE_MSG_TIMEOUT     100
 #define GPIO_MNGR_MIN_ADC_TIMEOUT_MS    1000
 #define GPIO_MNGR_MAX_ADC_TIMEOUT_MS    300000
 
