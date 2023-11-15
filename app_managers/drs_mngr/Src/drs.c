@@ -499,8 +499,8 @@ uint32_t drs_dump_segment_prepare(uint32_t num_of_records, char *dump_buf, uint3
                                                   "MSG.TYPE=%X;\r\n"
                                                   "DID=%X;\r\n"
                                                   "IMEI=%s;\r\n"
-                                                  "FW=%X.%X.%X;\r\n"  //FW=<fw_major>.<fw_minor>.<fw_build>;
-                                                  "PV=%X.%X.%X;\r\n"
+                                                  "FW=%d.%d.%d;\r\n"  //FW=<fw_major>.<fw_minor>.<fw_build>;
+                                                  "PV=%d.%d.%d;\r\n"
                                                   "LOG.START;\r\n",
                                                   0, //TODO: make an enum of this
                                                   dev_id,
