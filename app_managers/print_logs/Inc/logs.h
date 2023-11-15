@@ -18,6 +18,7 @@
 #define LOG_BOLD(COLOR)   "\033[1;" COLOR "m"
 #define LOG_RESET_COLOR   "\033[0m"
 
+#define LOG_COLOR_VRB     LOG_COLOR(LOG_COLOR_CYAN)
 #define LOG_COLOR_DBG     LOG_COLOR(LOG_COLOR_GREEN)
 #define LOG_COLOR_WRN     LOG_COLOR(LOG_COLOR_BROWN)
 #define LOG_COLOR_ERR     LOG_COLOR(LOG_COLOR_RED)
@@ -25,6 +26,7 @@
 
 #else // CONFIG_DEBUG_LOGS_COLORS
 
+#define LOG_COLOR_VRB     ""
 #define LOG_COLOR_DBG     ""
 #define LOG_COLOR_WRN     ""
 #define LOG_COLOR_ERR     ""
@@ -42,7 +44,7 @@
                        }
 
 
-
+#define DBG_VRB(cmp, msg, ...)  DISPLAY_LOG(LOG_COLOR_VRB, "VRB", cmp, msg, ##__VA_ARGS__)
 #define DBG_LOG(cmp, msg, ...)  DISPLAY_LOG(LOG_COLOR_DBG, "DBG", cmp, msg, ##__VA_ARGS__)
 #define DBG_WRN(cmp, msg, ...)  DISPLAY_LOG(LOG_COLOR_WRN, "WRN", cmp, msg, ##__VA_ARGS__)
 #define DBG_ERR(cmp, msg, ...)  DISPLAY_LOG(LOG_COLOR_ERR, "ERR", cmp, msg, ##__VA_ARGS__)
@@ -50,6 +52,7 @@
 
 #else // CONFIG_DEBUG_LOGS
 
+#define DBG_VRB(cmp, ...)
 #define DBG_LOG(cmp, ...)
 #define DBG_WRN(cmp, ...)
 #define DBG_ERR(cmp, ...)

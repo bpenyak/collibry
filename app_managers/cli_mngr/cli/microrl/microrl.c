@@ -487,7 +487,7 @@ static int common_len (char ** arr)
 static void microrl_get_complite (microrl_t * pThis) 
 {
 	char const * tkn_arr[_COMMAND_TOKEN_NMB];
-	char ** compl_token; 
+	char ** compl_token; \\r\n\
 	
 	if (pThis->get_completion == NULL) // callback was not set
 		return;

@@ -22,10 +22,12 @@
 
 /* USER CODE BEGIN 0 */
 #include <string.h>
+#include "semphr.h"
 
 static void update_datetime(void);
 void rtc_datetime_update_clbck(void *argument);
 
+SemaphoreHandle_t xTimeSemaphore;
 static rtc_datetime_t rtc_datetime = {0};
 
 /* Definitions for datetime_update_sw_timer */
@@ -44,7 +46,12 @@ void MX_RTC_Init(void)
 {
 
   /* USER CODE BEGIN RTC_Init 0 */
-
+  xTimeSemaphore = xSemaphoreCreateMutex();
+  if( xTimeSemaphore == NULL ) 
+  {
+    //Mutex not created
+    return;
+  }
   /* USER CODE END RTC_Init 0 */
 
   RTC_TimeTypeDef sTime = {0};
@@ -79,6 +86,7 @@ void MX_RTC_Init(void)
     return;
   }
   /* USER CODE END Check_RTC_BKUP */
+
   /** Initialize RTC and set the Time and Date
   */
   sTime.Hours = 0;
@@ -90,10 +98,10 @@ void MX_RTC_Init(void)
   {
     Error_Handler();
   }
-  sDate.WeekDay = RTC_WEEKDAY_MONDAY;
-  sDate.Month = RTC_MONTH_JANUARY;
-  sDate.Date = 1;
-  sDate.Year = 0;
+  sDate.WeekDay = RTC_WEEKDAY_TUESDAY;
+  sDate.Month = RTC_MONTH_MAY;
+  sDate.Date = 9;
+  sDate.Year = 23;
 
   if (HAL_RTC_SetDate(&hrtc, &sDate, RTC_FORMAT_BIN) != HAL_OK)
   {
@@ -101,6 +109,7 @@ void MX_RTC_Init(void)
   }
   /* USER CODE BEGIN RTC_Init 2 */
   HAL_RTCEx_BKUPWrite(&hrtc, RTC_INIT_REG, RTC_IS_INIT_VAL);
+
   /* USER CODE END RTC_Init 2 */
 
 }
@@ -143,7 +152,7 @@ void HAL_RTC_MspDeInit(RTC_HandleTypeDef* rtcHandle)
     /* Peripheral clock disable */
     __HAL_RCC_RTC_DISABLE();
   /* USER CODE BEGIN RTC_MspDeInit 1 */
-
+    vSemaphoreDelete(xTimeSemaphore);
   /* USER CODE END RTC_MspDeInit 1 */
   }
 }
@@ -153,8 +162,26 @@ void HAL_RTC_MspDeInit(RTC_HandleTypeDef* rtcHandle)
 
 static void update_datetime(void)
 {
-  HAL_RTC_GetTime(&hrtc, &rtc_datetime.time, RTC_FORMAT_BIN);
-  HAL_RTC_GetDate(&hrtc, &rtc_datetime.date, RTC_FORMAT_BIN);
+  BaseType_t xHigherPriorityTaskWoken;
+
+  if (xPortIsInsideInterrupt())
+  {
+    if( xSemaphoreTakeFromISR( xTimeSemaphore, &xHigherPriorityTaskWoken) == pdTRUE ) 
+    {
+      HAL_RTC_GetTime(&hrtc, &rtc_datetime.time, RTC_FORMAT_BIN);
+      HAL_RTC_GetDate(&hrtc, &rtc_datetime.date, RTC_FORMAT_BIN);
+      xSemaphoreGiveFromISR( xTimeSemaphore, &xHigherPriorityTaskWoken );
+    }
+  }
+  else
+  {
+    if( xSemaphoreTake( xTimeSemaphore, 100) == pdTRUE ) 
+    {
+      HAL_RTC_GetTime(&hrtc, &rtc_datetime.time, RTC_FORMAT_BIN);
+      HAL_RTC_GetDate(&hrtc, &rtc_datetime.date, RTC_FORMAT_BIN);
+      xSemaphoreGive( xTimeSemaphore);
+    }
+  }
 }
 
 void rtc_datetime_update_clbck(void *argument)
@@ -169,14 +196,31 @@ RV_t rtc_update_datetime(RTC_TimeTypeDef *time, RTC_DateTypeDef *date)
   status |= HAL_RTC_SetTime(&hrtc, time, RTC_FORMAT_BIN);
   status |= HAL_RTC_SetDate(&hrtc, date, RTC_FORMAT_BIN); 
 
-
   return status;
 }
 
 void get_datetime(rtc_datetime_t *datetime)
 {
-  memcpy(&datetime->time, &rtc_datetime.time, sizeof(RTC_TimeTypeDef));
-  memcpy(&datetime->date, &rtc_datetime.date, sizeof(RTC_DateTypeDef));
+  BaseType_t xHigherPriorityTaskWoken;
+
+  if (xPortIsInsideInterrupt())
+  {
+    if( xSemaphoreTakeFromISR( xTimeSemaphore, &xHigherPriorityTaskWoken) == pdTRUE ) 
+    {
+      memcpy(&datetime->time, &rtc_datetime.time, sizeof(RTC_TimeTypeDef));
+      memcpy(&datetime->date, &rtc_datetime.date, sizeof(RTC_DateTypeDef));
+      xSemaphoreGiveFromISR( xTimeSemaphore, &xHigherPriorityTaskWoken );
+    }
+  }
+  else
+  {
+    if( xSemaphoreTake( xTimeSemaphore, 100) == pdTRUE ) 
+    {
+      memcpy(&datetime->time, &rtc_datetime.time, sizeof(RTC_TimeTypeDef));
+      memcpy(&datetime->date, &rtc_datetime.date, sizeof(RTC_DateTypeDef));
+      xSemaphoreGive( xTimeSemaphore);
+    }
+  }
 }
 
 bool date_time_validator(rtc_datetime_t *datetime)
@@ -221,11 +265,11 @@ bool date_time_validator(rtc_datetime_t *datetime)
 
 
 // Convert Date/Time structures to epoch time
-uint32_t RTC_ToEpoch(RTC_TimeTypeDef *time, RTC_DateTypeDef *date) {
+uint64_t RTC_ToEpoch(RTC_TimeTypeDef *time, RTC_DateTypeDef *date) {
 	uint8_t  a;
 	uint16_t y;
 	uint8_t  m;
-	uint32_t JDN;
+	uint64_t JDN;
 
 	// These hardcore math's are taken from http://en.wikipedia.org/wiki/Julian_day
 
@@ -294,19 +338,35 @@ void RTC_FromEpoch(uint32_t epoch, RTC_TimeTypeDef *time, RTC_DateTypeDef *date)
     date->Year    = year - 2000;
     date->Month   = month;
     date->Date    = mday;
-    date->WeekDay = dow;
+    // increment by 1 to meet ST driver enumeration
+    date->WeekDay = dow + 1;
     time->Hours   = hour;
     time->Minutes = min;
     time->Seconds = sec;
 }
 
-uint32_t RTC_GetEpochTime(void)
+uint64_t RTC_GetEpochTime(void)
 {
     rtc_datetime_t datetime;
+    uint64_t epoch = 0;
+
+    static uint64_t catch_epoch = 0;
+
+
     get_datetime(&datetime);
 
-    uint32_t epoch = RTC_ToEpoch(&datetime.time, &datetime.date);
+    if (true == date_time_validator(&datetime))
+    {
+      epoch = RTC_ToEpoch(&datetime.time, &datetime.date);
 
+      // test code
+      if ((catch_epoch + 25) < epoch)
+      {
+        bool catch = true;
+      }
+      catch_epoch = epoch;
+      // end test code
+    }
     return epoch;
 }
 

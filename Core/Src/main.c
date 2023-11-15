@@ -19,34 +19,53 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "cmsis_os.h"
+#include "adc.h"
+#include "dma.h"
+#include "fatfs.h"
 #include "i2c.h"
-#include "quadspi.h"
+#include "rng.h"
 #include "rtc.h"
 #include "usart.h"
 #include "gpio.h"
-#include "fmc.h"
+#include "mbedtls.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include <string.h>
 #include "can_control_mngr.h"
 #include "logs.h"
 #include "lte_gps_control.h"
 #include "can_comm_otwc.h"
 #include "cli_mngr.h"
 #include "device_cfg.h"
+#include "qspi_mngr.h"
+#include "flash_common.h"
+#include "sd_card_mngr.h"
+#include "sys_evt_mngr.h"
+#include "sdram_mngr.h"
+#include "print_server.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
+#include "ota_pal.h"
+#include "aws_data_mngr.h"
+#include "remote_logs.h"
 
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+#define MAIN_MODULE     "MAIN"
+
+__attribute__((section("sdram_block"))) unsigned char myMemoryTest_1[1048576];
+__attribute__((section("sdram_block"))) unsigned char myMemoryTest_2[1048576];
 
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-#define MAIN_MODULE     "MAIN"
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -64,10 +83,16 @@
 void SystemClock_Config(void);
 void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN PFP */
+void SystemClock_Clear(void);
+void SYS_Get_Reset_Reason(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+volatile uint32_t *DWT_CONTROL = (uint32_t *) 0xE0001000;
+volatile uint32_t *DWT_CYCCNT = (uint32_t *) 0xE0001004;
+volatile uint32_t *DEMCR = (uint32_t *) 0xE000EDFC;
+
 /* USER CODE END 0 */
 
 /**
@@ -77,6 +102,14 @@ void MX_FREERTOS_Init(void);
 int main(void)
 {
   /* USER CODE BEGIN 1 */
+  __HAL_DBGMCU_FREEZE_IWDG();
+
+  SystemClock_Clear();
+
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  DWT->LAR = 0xC5ACCE55;
+  DWT->CYCCNT = 0;
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 
   /* USER CODE END 1 */
 
@@ -92,38 +125,83 @@ int main(void)
   SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
-
+  sdram_mngr_init();
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_I2C1_Init();
+  MX_DMA_Init();
   MX_USART1_UART_Init();
-  MX_QUADSPI_Init();
   MX_UART4_Init();
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
-  MX_USART6_UART_Init();
-  MX_FMC_Init();
   MX_RTC_Init();
+  MX_I2C1_Init();
+  MX_RNG_Init();
+  MX_ADC1_Init();
+  /* Call PreOsInit function */
+  MX_MBEDTLS_Init();
   /* USER CODE BEGIN 2 */
   init_print_UART(&huart1);
+  qspi_mngr_init();
+  flash_data_init();
+  sd_card_mngr_init();
+#if USE_PRINT_SERVER
+  print_server_init();
+#endif
+#if ENABLE_REMOTE_LOGS
+  remote_logs_init();
+#endif
+
+  SYS_Get_Reset_Reason();
 
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
 
-  DBG_LOG(MAIN_MODULE, "Device ID - %X", TM_DEVICE_ID);
+  uint16_t dev_id = 0;
+  get_device_id(&dev_id);
+  DBG_LOG(MAIN_MODULE, "Device ID - %X", dev_id);
 
+  uint8_t device_name[DRS_DEVICE_NAME_MAX_LEN] = {0};
+  get_device_name(device_name);
+  DBG_LOG(MAIN_MODULE, "Device name - %s", device_name);
+  
   drs_init();
   can_data_xmtr_init();
   can_ctrl_init();
-
+  
   if (lte_gps_drv_init())
   {
     DBG_LOG(MAIN_MODULE, "LTE GPS driver init completed");
   }
-
+  
   otwc_init(cann_comm_otwc_cb);
+  
+  memset(myMemoryTest_1, 0xAB, sizeof(myMemoryTest_1));
+  memset(myMemoryTest_2, 0xAB, sizeof(myMemoryTest_2));
+  
+  if(!memcmp(myMemoryTest_1, myMemoryTest_2, sizeof(myMemoryTest_2)))
+  {
+    DBG_LOG(MAIN_MODULE, "SDRAM compare OK!");
+  }
+  
   cli_mngr_init();
+  sys_evt_mngr_init();
+  gpio_mngr_init();
+  aws_data_mngr_init();
+  
+  // Erase flash if USER_BTN was pressed
+  if (GPIO_PIN_SET == HAL_GPIO_ReadPin(USER_BTN_GPIO_Port, USER_BTN_Pin))
+  {
+    if (QSPI_OK != QSPI_Erase_Block(FLASH_ADDR_OTA_CTX))
+    {
+      DBG_ERR(MAIN_MODULE, "External Flash memory erase failure");
+    }
+    else
+    {
+      DBG_WRN(MAIN_MODULE, "External Flash memory was erased");
+    }
+  }
+
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -166,15 +244,17 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE|RCC_OSCILLATORTYPE_LSE;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_LSI|RCC_OSCILLATORTYPE_HSE
+                              |RCC_OSCILLATORTYPE_LSE;
   RCC_OscInitStruct.HSEState = RCC_HSE_ON;
   RCC_OscInitStruct.LSEState = RCC_LSE_ON;
+  RCC_OscInitStruct.LSIState = RCC_LSI_ON;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
   RCC_OscInitStruct.PLL.PLLM = 25;
   RCC_OscInitStruct.PLL.PLLN = 432;
   RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV2;
-  RCC_OscInitStruct.PLL.PLLQ = 4;
+  RCC_OscInitStruct.PLL.PLLQ = 9;
   RCC_OscInitStruct.PLL.PLLR = 2;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
   {
@@ -204,6 +284,61 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+void SystemClock_Clear(void)
+{
+	/* Reset the RCC clock configuration to the default reset state ------------*/
+	/* Set HSION bit */
+	RCC->CR |= (uint32_t)0x00000001;
+
+	/* Reset CFGR register */
+	RCC->CFGR = 0x00000000;
+
+	/* Reset HSEON, CSSON and PLLON bits */
+	RCC->CR &= (uint32_t)0xFEF6FFFF;
+
+	/* Reset PLLCFGR register */
+	RCC->PLLCFGR = 0x24003010;
+
+	/* Reset HSEBYP bit */
+	RCC->CR &= (uint32_t)0xFFFBFFFF;
+
+	/* Disable all interrupts */
+	RCC->CIR = 0x00000000;
+
+	SCB->VTOR = FLASH_BASE | 0x00; /* Vector Table Relocation in Internal FLASH */
+}
+
+void SYS_Get_Reset_Reason(void)
+{
+#define RST_REASON_COUNT    7
+#define RST_REASON_STR_MAX  25
+    
+  const struct 
+  {
+    uint32_t flag;
+    char str[RST_REASON_STR_MAX];  
+  } rst_reason[RST_REASON_COUNT] = 
+  {
+    { RCC_FLAG_BORRST, "POR/PDR or BOR" },
+    { RCC_FLAG_PINRST, "Pin" },
+    { RCC_FLAG_PORRST, "POR/PDR" },
+    { RCC_FLAG_SFTRST, "Software" },
+    { RCC_FLAG_IWDGRST, "Independent Watchdog" }, 
+    { RCC_FLAG_WWDGRST, "Window Watchdog" },
+    { RCC_FLAG_LPWRRST, "Low Power" }
+  };
+
+  for (uint8_t i = 0; i < RST_REASON_COUNT; i++)
+  {
+    if (__HAL_RCC_GET_FLAG(rst_reason[i].flag))
+    {
+      DBG_WRN(MAIN_MODULE, "Device reset reason - %s", rst_reason[i].str);
+    }
+  }
+
+  __HAL_RCC_CLEAR_RESET_FLAGS();
+}
 
 /* USER CODE END 4 */
 
@@ -255,6 +390,7 @@ void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */
   DBG_ERR(MAIN_MODULE, "Wrong parameters value: file %s on line %u", (char *)file, (unsigned int)line);
+  print_server_dying_gasp();
   Error_Handler();
   /* USER CODE END 6 */
 }

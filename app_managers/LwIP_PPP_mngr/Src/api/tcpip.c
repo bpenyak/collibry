@@ -138,6 +138,8 @@ tcpip_thread(void *arg)
   }
 
   while (1) {                          /* MAIN Loop */
+	//TODO: test permition
+    //lwip_ppp_work_permission_take();
     LWIP_TCPIP_THREAD_ALIVE();
     /* wait for a message, timeouts are processed while waiting */
     TCPIP_MBOX_FETCH(&tcpip_mbox, (void **)&msg);
@@ -147,6 +149,8 @@ tcpip_thread(void *arg)
       continue;
     }
     tcpip_thread_handle_msg(msg);
+    //TODO: test permition
+    //lwip_ppp_work_permission_release();
   }
 }
 

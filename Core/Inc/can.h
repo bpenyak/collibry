@@ -35,6 +35,8 @@ extern "C" {
 #include "rtc.h"
 #include <stdbool.h>
 #include "logs.h"
+#include "device_cfg.h"
+#include "qspi_mngr.h"
 /* USER CODE END Includes */
 
 extern CAN_HandleTypeDef hcan1;
@@ -49,14 +51,18 @@ extern CAN_HandleTypeDef hcan2;
 #define CAN_2_TX_TEST_ID	  0x333
 
 #define OTWC_REQUEST_ID  0x7E0
-#define OTWC_RESPONCE_ID 0x7E8
+#define OTWC_RESPONSE_ID 0x7E8
 #define OTWC_CAN_ID      CAN_1
 
-#define CAN_1_ID_START	  0x620
-#define CAN_1_ID_END	    0x681
+#define CAN_1_ID_START	  0x0
+#define CAN_1_ID_END	    0x7FF
+// #define CAN_1_ID_START	  0x620
+// #define CAN_1_ID_END	    0x681
 
-#define CAN_2_ID_START	  0x228
-#define CAN_2_ID_END	    0x428
+#define CAN_2_ID_START	  0x0
+#define CAN_2_ID_END	    0x7FF
+// #define CAN_2_ID_START	  0x228
+// #define CAN_2_ID_END	    0x428
 
 #define CAN_MAX_DATA_LEN        8
 
@@ -70,6 +76,8 @@ extern CAN_HandleTypeDef hcan2;
 
 #define CAN_MAILBOX_NUM       0
 
+#define CAN1_SPEED_DEF        500
+#define CAN2_SPEED_DEF        125
 
 typedef enum 
 {
@@ -91,6 +99,7 @@ typedef struct
 
 typedef struct 
 {
+  uint32_t  speed;
   uint32_t  prescaler;
   uint32_t  time_seg_1;
   uint32_t  time_seg_2;
@@ -118,12 +127,12 @@ typedef enum
 
 typedef struct 
 {
-  can_speed_t     speed_seting;
   can_number_t    can_id;
-
+  uint16_t        can_speed;
 }can_settings_t;
 
-#define CAN_SPEED_SETTINGS_INIT(presc, seg_1, seg_2)  {            \
+#define CAN_SPEED_SETTINGS_INIT(spd, presc, seg_1, seg_2)  {            \
+  .speed = spd,                     \
   .prescaler = presc,               \
   .time_seg_1 = seg_1,              \
   .time_seg_2 = seg_2,              \
@@ -149,7 +158,11 @@ RV_t can_data_xmtr_init(void);
 RV_t can_data_xmtr_deinit(void);
 RV_t can_transmite_message(CAN_HandleTypeDef *hcan, const CAN_TxHeaderTypeDef *pHeader,const uint8_t aData[], uint32_t *pTxMailbox);
 uint32_t get_tx_mailboxes_level(const CAN_HandleTypeDef *hcan);
+RV_t can_check_speed_setting(uint16_t can_speed);
+
 RV_t can_set_speed(can_settings_t can_setting);
+RV_t can_get_speed(can_settings_t *can_setting);
+RV_t init_can_speed(void);
 
 /* USER CODE END Prototypes */
 

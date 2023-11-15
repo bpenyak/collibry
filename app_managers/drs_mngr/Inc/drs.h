@@ -27,42 +27,35 @@ extern "C" {
 #include "lte_gps_control.h"
 #include "logs.h"
 #include "lte_gps_control.h"
+#include "gpio_mngr.h"
 
 #define DRS_QUEUE_LENGHT  250
+#define DRS_TEMP_DUMP_BUFFER_SIZE       100
+#define DRS_DEVICE_NAME_MAX_LEN         30
+#define DRS_MIN_TELEMETRY_CONF_SIZE     100
+#define DRS_MAX_TELEMETRY_CONF_SIZE     100000
+#define DRS_MIN_TELEMETRY_CONF_TIME     100
+#define DRS_MAX_TELEMETRY_CONF_TIME     100000
 
-typedef enum
-{
-    DRS_DATA_DUMP_TIME_BASED = 0,
-    DRS_DATA_DUMP_RECORD_NUM_BASED,
+#define DRS_MIN_RM_FREQ_S               10
+#define DRS_MAX_RM_FREQ_S               100
+#define DRS_MIN_RM_TIMEOUT_S            60
+#define DRS_MAX_RM_TIMEOUT_S            600
+#define DRS_DUMP_BUFFER_SIZE            1048576
 
-    DRS_DATA_DUMP_TYPE_COUNT
-} drs_data_dump_type_t;
+#define ENABLE_PRINT_DRS_COL_STAT       0
 
 typedef enum
 {
     DRS_DATA_DUMP_IDLE = 0,
+    DRS_DATA_DUMP_PREPARE,
     DRS_DATA_DUMP_READY,
     DRS_DATA_DUMP_SENDING,
     DRS_DATA_DUMP_SENT,
+    DRS_DATA_DUMP_FAILED,
 
     DRS_DATA_DUMP_COUNT
 } drs_data_dump_state_t;
-
-typedef struct 
-{
-    drs_data_dump_type_t  dump_type;
-
-    // Fields for tracking how often we should dump data records
-    uint32_t              max_records;
-    uint32_t              dump_time_period; //WARNING: functionality is not implemented yet
-
-    // Status fields
-    drs_data_dump_state_t dump_state;
-    uint32_t              failed_attempt_count; //WARNING: functionality is not implemented yet
-    uint32_t              last_failed_attempt_timestamp; //WARNING: functionality is not implemented yet
-    
-} drs_status_t;
-
 
 typedef enum
 {
@@ -75,11 +68,12 @@ typedef enum
 
 typedef struct
 {
-    can_number_t   can_id; // can_id
+    can_number_t   can_id;
     uint32_t       msg_id;
     uint32_t       slot_id;
     uint8_t        data[CAN_MAX_DATA_LEN];  
 } can_payload_t;
+
 
 typedef struct 
 {
@@ -88,20 +82,97 @@ typedef struct
     {
         can_payload_t    can;
         gps_parse_data_t gps;
-        //TODO: GPIO and ADC payloads
+        gpio_data_t      gpio;
         //All default values must be zero
     } payload;
     uint32_t timestamp;
 } data_record_t;
 
+typedef struct
+{
+  uint32_t rapid_mode_freq;
+  uint32_t rapid_mode_timeout;
+} drs_rapid_mode_t;
+
+typedef enum
+{
+  DRS_TELEMETRY_COLLECTION_BY_NUMBER = 0,
+  DRS_TELEMETRY_COLLECTION_BY_TIME,
+  DRS_TELEMETRY_COLLECTION_COUNT
+} drs_telemetry_collection_t;
+
+typedef struct
+{
+  drs_telemetry_collection_t telemetry_collect_type;
+  uint32_t telemetry_conf_data;
+} drs_telemetry_conf_t;
+
+typedef struct
+{
+  uint8_t state;
+  uint32_t curr_time;
+  uint32_t last_dump_ticks;
+} rapid_mode_ctx_t;
+
+typedef struct
+{
+  uint32_t segments_of_dump;
+  uint32_t records_in_segment;
+  uint32_t target_segment;
+} dump_buf_status_t;
+
+typedef struct 
+{
+    bool need_to_dump;
+    uint32_t last_dump_ticks;
+    uint32_t records_to_dump;
+    uint32_t records_left;
+} drs_dump_ctx_t;
+
+typedef struct
+{    drs_telemetry_conf_t  telemetry_conf;
+
+    // Status fields
+    drs_dump_ctx_t        dump_ctx;
+    rapid_mode_ctx_t      rm_state;
+    drs_data_dump_state_t dump_state;
+
+    // dump string fields
+    uint8_t               *dump_buf;
+    uint32_t              dump_buf_size;
+    uint8_t               *compr_buf;
+    uint32_t              compr_buf_size;
+    uint32_t              dump_str_len;
+    dump_buf_status_t     dump_buf_status;
+} drs_status_t;
+
 osMessageQueueId_t get_data_record_queue_hndlr(void);
 
 RV_t drs_init(void);
 void drs_deinit(void);
-void drs_dump_prepare(char *buf, uint32_t buf_size);
+uint32_t drs_dump_segment_prepare(uint32_t num_of_records, char *dump_buf, uint32_t dump_buf_size, char *compr_buf, uint32_t compr_buf_size);
 drs_data_dump_state_t drs_get_data_dump_state(void);
 void drs_set_data_dump_state(drs_data_dump_state_t state);
-char *drs_get_data_dump_str_buffer(void);
+RV_t drs_get_data_record(uint32_t data_record_num, data_record_t *data_record, uint8_t erase_flag);
+void drs_get_data_dump_str_buffer(uint8_t **dump_buf, uint32_t *dump_str_len);
+void drs_rapid_mode_enable(uint8_t enable);
+
+void get_device_name(uint8_t *dev_name);
+uint8_t* get_device_name_ptr(void);
+
+RV_t device_id_validator(uint8_t *dev_id);
+RV_t set_device_id(uint8_t  *data);
+void get_device_id(uint16_t  *dev_id);
+RV_t init_device_id(void);
+RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data);
+RV_t drs_rapid_mode_checker(drs_rapid_mode_t rm_data);
+RV_t drs_get_rapid_mode(drs_rapid_mode_t *rm_data);
+RV_t flash_set_drs_collection_data(drs_telemetry_conf_t *collect_data);
+RV_t flash_get_drs_collection_data(drs_telemetry_conf_t *collect_data);
+RV_t flash_set_drs_rapid_mode_cfg(drs_rapid_mode_t *rm_data);
+RV_t init_drs_nvm_cfg(void);
+RV_t get_drs_collection_data(drs_telemetry_conf_t *collect_data);
+RV_t drs_get_dump_buf_status(dump_buf_status_t **dump_buf_status);
 
 #ifdef __cplusplus
 }

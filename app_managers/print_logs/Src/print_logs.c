@@ -10,6 +10,9 @@
 #include <stdio.h>
 #include <stdint.h>
 #include "FreeRTOS.h"
+#include "print_server.h"
+#include "remote_logs.h"
+#include "device_cfg.h"
 
 #if !defined(OS_USE_SEMIHOSTING)
 
@@ -36,13 +39,22 @@ int _isatty(int fd) {
 }
 
 int _write(int fd, char* ptr, int len) {
-  HAL_StatusTypeDef hstatus;
 
-  if (fd == STDOUT_FILENO || fd == STDERR_FILENO) {
-	portENTER_CRITICAL();
+  if (fd == STDOUT_FILENO || fd == STDERR_FILENO)
+  {
+#if ENABLE_REMOTE_LOGS
+    // We don't care about remote logs feature stability, so don't handle an error if it occurs
+    remote_logs_write_data(ptr, len);
+#endif
+#if USE_PRINT_SERVER
+    if(!print_server_write_data(ptr, len))
+#else
+    HAL_StatusTypeDef hstatus;
+    portENTER_CRITICAL();
     hstatus = HAL_UART_Transmit(gHuart, (uint8_t *) ptr, len, HAL_MAX_DELAY);
     portEXIT_CRITICAL();
     if (hstatus == HAL_OK)
+#endif
       return len;
     else
       return EIO;
