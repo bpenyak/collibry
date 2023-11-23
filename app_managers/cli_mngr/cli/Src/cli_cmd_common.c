@@ -894,6 +894,31 @@ int cli_configure_adc_input(int argc, char **argv)
 	return 0;
 }
 
+static bool cli_verification_certs(unsigned char *cert_data, const char *header,const char *footer)
+{
+  const unsigned char *s1, *s2;
+
+  if( cert_data == NULL )
+  {
+    return false;
+  }
+
+  s1 = (unsigned char *) strstr( (const char *) cert_data, header );
+
+  if( s1 == NULL )
+  {
+    return false;
+  }
+
+  s2 = (unsigned char *) strstr( (const char *) cert_data, footer );
+
+  if( s2 == NULL || s2 <= s1 )
+  {
+    return false;
+  }
+  return true;
+}
+
 int cli_upload_client_cert(int argc, char **argv)
 {
   if(!strcmp(argv[0], "SET"))
@@ -913,6 +938,14 @@ int cli_upload_client_cert(int argc, char **argv)
       {
         unsigned char *cert_data = NULL;
         cert_data = avs_get_sdram_sert_pntr(CLI_UCC_MODE);
+
+        if(!cli_verification_certs(cert_data,
+                                  "-----BEGIN CERTIFICATE-----",
+                                  "-----END CERTIFICATE-----"))
+        {
+          cli_printf("The client certificate is missing !\r\n");
+          return 0;
+        }
 
         for (size_t i = 0; i < strlen(cert_data); i++)
         {
@@ -957,6 +990,14 @@ int cli_upload_root_cert(int argc, char **argv)
         unsigned char *cert_data = NULL;
         cert_data = avs_get_sdram_sert_pntr(CLI_URC_MODE);
 
+        if(!cli_verification_certs(cert_data,
+                                  "-----BEGIN CERTIFICATE-----",
+                                  "-----END CERTIFICATE-----"))
+        {
+          cli_printf("The root certificate is missing !\r\n");
+          return 0;
+        }
+
         for (size_t i = 0; i < strlen(cert_data); i++)
         {
           cli_printf("%c", cert_data[i]);
@@ -999,6 +1040,14 @@ int cli_upload_private_key(int argc, char **argv)
       {
         unsigned char *cert_data = NULL;
         cert_data = avs_get_sdram_sert_pntr(CLI_UPK_MODE);
+
+        if(!cli_verification_certs(cert_data,
+                                  "-----BEGIN RSA PRIVATE KEY-----",
+                                  "-----END RSA PRIVATE KEY-----"))
+        {
+          cli_printf("The private key certificate is missing !\r\n");
+          return 0;
+        }
 
         for (size_t i = 0; i < strlen(cert_data); i++)
         {

@@ -136,6 +136,9 @@
 #define MAX_NUMBER_SIMBOLS          13
 #define MIN_NUMBER_SIMBOLS          10
 
+#define LTE_GPS_CHECK_GPRS_NETWORK  0 // 1 - enable, 0 - disable. Checking GPRS connection.
+#define LTE_MODULE_SIM_NOT_AVAILABLE    "SIM not inserted"
+
 typedef struct {
   uint8_t phone_number[LTE_MODULE_MAX_NUMBER_LENGTH];
   uint8_t data_message[LTE_MODULE_MAX_SMS_LENGTH];

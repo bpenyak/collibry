@@ -224,7 +224,7 @@ static void modem_state_machine(void)
     case STATE_CHECK_PIN:
       if (!state_check_PIN(&modem_status_handle))
       {
-        DBG_ERR(LTE_GPS_MODEM, "Check PIN CODE state failure");
+        DBG_ERR(LTE_GPS_MODEM, "Check SIM state failure");
       }
       else
       {
@@ -612,6 +612,7 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
   uint16_t network = 0;
   uint8_t status = 0;
 
+#if LTE_GPS_CHECK_GPRS_NETWORK
   if (lte_module_check_gprs_network_register(&network, &status))
   {
     if (1 == status)
@@ -630,6 +631,9 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
   {
     DBG_WRN(LTE_GPS_MODEM, "Check GPRS network failed");
   }
+#else
+  state = true;
+#endif
 
   if ((!get_ppp_is_connect_internet()) || (!state))
   {
@@ -1224,6 +1228,11 @@ static bool lte_module_enter_PIN_code(void)
       ret_val = false;
     }
   }
+  else if ( strstr(result, LTE_MODULE_SIM_NOT_AVAILABLE) != NULL )
+  {
+    DBG_ERR(LTE_GPS_MODEM, "SIM card is not available !!!");
+  }
+
   return ret_val;
 }
 
