@@ -27,7 +27,6 @@
 static void update_datetime(void);
 void rtc_datetime_update_clbck(void *argument);
 
-SemaphoreHandle_t xTimeSemaphore;
 static rtc_datetime_t rtc_datetime = {0};
 
 /* Definitions for datetime_update_sw_timer */
@@ -46,12 +45,7 @@ void MX_RTC_Init(void)
 {
 
   /* USER CODE BEGIN RTC_Init 0 */
-  xTimeSemaphore = xSemaphoreCreateMutex();
-  if( xTimeSemaphore == NULL ) 
-  {
-    //Mutex not created
-    return;
-  }
+
   /* USER CODE END RTC_Init 0 */
 
   RTC_TimeTypeDef sTime = {0};
@@ -152,7 +146,7 @@ void HAL_RTC_MspDeInit(RTC_HandleTypeDef* rtcHandle)
     /* Peripheral clock disable */
     __HAL_RCC_RTC_DISABLE();
   /* USER CODE BEGIN RTC_MspDeInit 1 */
-    vSemaphoreDelete(xTimeSemaphore);
+
   /* USER CODE END RTC_MspDeInit 1 */
   }
 }
@@ -162,26 +156,13 @@ void HAL_RTC_MspDeInit(RTC_HandleTypeDef* rtcHandle)
 
 static void update_datetime(void)
 {
-  BaseType_t xHigherPriorityTaskWoken;
+  taskENTER_CRITICAL();
 
-  if (xPortIsInsideInterrupt())
-  {
-    if( xSemaphoreTakeFromISR( xTimeSemaphore, &xHigherPriorityTaskWoken) == pdTRUE ) 
-    {
-      HAL_RTC_GetTime(&hrtc, &rtc_datetime.time, RTC_FORMAT_BIN);
-      HAL_RTC_GetDate(&hrtc, &rtc_datetime.date, RTC_FORMAT_BIN);
-      xSemaphoreGiveFromISR( xTimeSemaphore, &xHigherPriorityTaskWoken );
-    }
-  }
-  else
-  {
-    if( xSemaphoreTake( xTimeSemaphore, 100) == pdTRUE ) 
-    {
-      HAL_RTC_GetTime(&hrtc, &rtc_datetime.time, RTC_FORMAT_BIN);
-      HAL_RTC_GetDate(&hrtc, &rtc_datetime.date, RTC_FORMAT_BIN);
-      xSemaphoreGive( xTimeSemaphore);
-    }
-  }
+  HAL_RTC_GetTime(&hrtc, &rtc_datetime.time, RTC_FORMAT_BIN);
+  HAL_RTC_GetDate(&hrtc, &rtc_datetime.date, RTC_FORMAT_BIN);
+
+  taskEXIT_CRITICAL();
+
 }
 
 void rtc_datetime_update_clbck(void *argument)
@@ -201,26 +182,10 @@ RV_t rtc_update_datetime(RTC_TimeTypeDef *time, RTC_DateTypeDef *date)
 
 void get_datetime(rtc_datetime_t *datetime)
 {
-  BaseType_t xHigherPriorityTaskWoken;
 
-  if (xPortIsInsideInterrupt())
-  {
-    if( xSemaphoreTakeFromISR( xTimeSemaphore, &xHigherPriorityTaskWoken) == pdTRUE ) 
-    {
-      memcpy(&datetime->time, &rtc_datetime.time, sizeof(RTC_TimeTypeDef));
-      memcpy(&datetime->date, &rtc_datetime.date, sizeof(RTC_DateTypeDef));
-      xSemaphoreGiveFromISR( xTimeSemaphore, &xHigherPriorityTaskWoken );
-    }
-  }
-  else
-  {
-    if( xSemaphoreTake( xTimeSemaphore, 100) == pdTRUE ) 
-    {
-      memcpy(&datetime->time, &rtc_datetime.time, sizeof(RTC_TimeTypeDef));
-      memcpy(&datetime->date, &rtc_datetime.date, sizeof(RTC_DateTypeDef));
-      xSemaphoreGive( xTimeSemaphore);
-    }
-  }
+  memcpy(&datetime->time, &rtc_datetime.time, sizeof(RTC_TimeTypeDef));
+  memcpy(&datetime->date, &rtc_datetime.date, sizeof(RTC_DateTypeDef));
+
 }
 
 bool date_time_validator(rtc_datetime_t *datetime)
