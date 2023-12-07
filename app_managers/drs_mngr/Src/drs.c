@@ -535,7 +535,7 @@ uint32_t drs_dump_segment_prepare(uint32_t num_of_records, char *dump_buf, uint3
     {
       case DATA_REC_RD_TYPE_CAN:
       {
-        dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "DR(%X).C(%X)[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,T=%d;\r\n",
+        dump_str_len += snprintf(compr_buf + dump_str_len, compr_buf_size - dump_str_len, "DR(%d).C(%X)[%X]=%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,T=%d;\r\n",
                                                                                         data_record.payload.can.slot_id,
                                                                                         data_record.payload.can.can_id,
                                                                                         data_record.payload.can.msg_id,

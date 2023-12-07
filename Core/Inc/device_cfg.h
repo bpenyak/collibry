@@ -1,6 +1,6 @@
 #define TM_FW_VERSION_MAJOR             0
 #define TM_FW_VERSION_MINOR             3
-#define TM_FW_VERSION_BUILD             54
+#define TM_FW_VERSION_BUILD             55
 
 #if 1
 #define TM_DEVICE_NAME                  "colibri_"

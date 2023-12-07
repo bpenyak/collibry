@@ -153,6 +153,7 @@ CAN_HandleTypeDef hcan2;
 /* CAN1 init function */
 void MX_CAN1_Init(void)
 {
+
   /* USER CODE BEGIN CAN1_Init 0 */
 
   /* USER CODE END CAN1_Init 0 */
@@ -205,11 +206,12 @@ void MX_CAN1_Init(void)
     Error_Handler();
   }
   /* USER CODE END CAN1_Init 2 */
-}
 
+}
 /* CAN2 init function */
 void MX_CAN2_Init(void)
 {
+
   /* USER CODE BEGIN CAN2_Init 0 */
 
   /* USER CODE END CAN2_Init 0 */
@@ -261,6 +263,7 @@ void MX_CAN2_Init(void)
     Error_Handler();
   }
   /* USER CODE END CAN2_Init 2 */
+
 }
 
 static uint32_t HAL_RCC_CAN1_CLK_ENABLED=0;

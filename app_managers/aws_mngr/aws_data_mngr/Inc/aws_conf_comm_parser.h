@@ -35,6 +35,7 @@ extern "C" {
 #define CMD_PARSER_DEVICE_GET_RAPID_MODE_RESP   "CFG.RM.CONFIG=%d,%d;%s"
 #define CMD_PARSER_DEVICE_GET_OTWC_RESP         "CFG.OTWC%d=%d,%X,%X,%d,"
 
+#define GPIO_PIN_MAX_VAL						(GPIO_PinState)2 //GPIO_PIN_MAX_VAL = 2 in the GPIO_PinState enum.
 
 RV_t cmd_parse_data_record(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
 RV_t cmd_parse_device_id(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage);
