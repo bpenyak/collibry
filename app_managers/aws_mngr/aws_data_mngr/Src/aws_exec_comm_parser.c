@@ -115,8 +115,17 @@ RV_t cmd_parse_set_can_msg(aws_config_command_string_t *command_string, aws_conf
       break;
     }
   }
-  cmd_storage->command_data.can_exec_data.msg_id = (uint32_t)strtol(data_str, NULL, 16);
+
+  if(0 == isxdigit(data_str[i]))
+  {
+    cmd_storage->command_data.can_exec_data.msg_id = CAN_2_ID_END + 1;
+  }
+  else
+  {
+	cmd_storage->command_data.can_exec_data.msg_id = (uint32_t)strtol(data_str, NULL, 16);
+  }
   data_idx++;
+
   //set data payload
   i = 0;
   find_cnt = 0;
@@ -396,12 +405,19 @@ RV_t cmd_set_can_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
 
-  status = can_data_xmtr_send(cmd_storage->command_data.can_exec_data);
-
-  strcat(response, cmd_storage->command_in_str);
-  if (RV_SUCCESS == status)
+  if (RV_SUCCESS == can_controll_send_data_validator(cmd_storage->command_data.can_exec_data))
   {
-    strcat(response, CMD_PARSER_EXEC_CMD_RESP_OK);
+    status = can_data_xmtr_send(cmd_storage->command_data.can_exec_data);
+
+      strcat(response, cmd_storage->command_in_str);
+      if (RV_SUCCESS == status)
+      {
+        strcat(response, CMD_PARSER_EXEC_CMD_RESP_OK);
+      }
+      else
+      {
+        strcat(response, CMD_PARSER_EXEC_CMD_RESP_ERR);
+      }
   }
   else
   {

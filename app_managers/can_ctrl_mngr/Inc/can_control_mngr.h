@@ -127,6 +127,7 @@ RV_t can_ctrl_set_settings_to_slot(can_slot_settings_t datasettings);
 RV_t can_ctrl_delete_settings_from_slot(uint16_t slot_number);
 RV_t can_ctrl_get_settings_from_slot(uint16_t slot_number, can_slot_settings_t *datasettings);
 RV_t can_ctrl_delete_all_settings_from_slots(void);
+RV_t can_controll_send_data_validator(can_data_t can_exec_data);
 
 RV_t can_ctrl_init_filter(void);
 

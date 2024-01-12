@@ -403,13 +403,13 @@ static bool can_slot_setting_validator(can_slot_settings_t settings)
     status |= RV_FAILURE;
   }
 
-if (CAN_CTRL_COLLECT_BY_TIME == settings.collection_type)
-{
-  if ((settings.frequency_ms < CAN_CTRL_MIN_COLLECT_TIME_MS) || (settings.frequency_ms > CAN_CTRL_MAX_COLLECT_TIME_MS))
+  if (CAN_CTRL_COLLECT_BY_TIME == settings.collection_type)
   {
-    status |= RV_FAILURE;
+    if ((settings.frequency_ms < CAN_CTRL_MIN_COLLECT_TIME_MS) || (settings.frequency_ms > CAN_CTRL_MAX_COLLECT_TIME_MS))
+    {
+      status |= RV_FAILURE;
+    }
   }
-}
   return status;
 }
 
@@ -605,5 +605,17 @@ RV_t can_ctrl_init_filter(void)
   
   status = flash_get_can_filter(can_slot_settings);
   
+  return status;
+}
+
+RV_t can_controll_send_data_validator(can_data_t can_exec_data)
+{ 
+  RV_t status = RV_FAILURE;
+
+  if (can_exec_data.msg_id < CAN_2_ID_END)
+  {
+    status = RV_SUCCESS;
+  }
+ 
   return status;
 }
