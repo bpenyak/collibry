@@ -34,13 +34,24 @@ void cann_comm_otwc_cb(void *p_context)
   sprintf(otwc_response_buffer, OTWC_DATA_COMMAND_GET_START_STR, device_id, state->config_data->slot_id);
 
   len = strlen(otwc_response_buffer);
-  snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X,", state->response_data.msg_id);
+  snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X", state->response_data.msg_id);
 
-  for (size_t i = 0; i < state->response_data.msg_len; i++)
+  if (0 == state->response_data.msg_len)
   {
     len = strlen(otwc_response_buffer);
-    snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%X,", state->response_data.msg_data[i]);
+    snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, ",%s", ";");
   }
+  else
+  {
+    for (size_t i = 0; i < state->response_data.msg_len; i++)
+    {
+      len = strlen(otwc_response_buffer);
+      snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, ",%X", state->response_data.msg_data[i]);
+    }
+    snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%s", ";");
+  }
+  
+
   len = strlen(otwc_response_buffer);
   snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%s", OTWC_DATA_COMMAND_GET_END_STR);
 
