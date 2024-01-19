@@ -608,14 +608,35 @@ RV_t can_ctrl_init_filter(void)
   return status;
 }
 
-RV_t can_controll_send_data_validator(can_data_t can_exec_data)
+RV_t can_controll_send_data_validator(can_data_t settings)
 { 
-  RV_t status = RV_FAILURE;
-
-  if (can_exec_data.msg_id < CAN_2_ID_END)
-  {
-    status = RV_SUCCESS;
-  }
+  RV_t status = RV_SUCCESS;
  
+  if((settings.can_id <= CAN_UNDEF) || (settings.can_id >= CAN_MAX_VAL))
+  {
+    status |= RV_FAILURE;
+  }
+
+  switch (settings.can_id)
+  {
+    case CAN_1:
+      if ((settings.msg_id > CAN_1_ID_END) || (settings.msg_id < CAN_1_ID_START))
+      {
+        status |= RV_FAILURE;
+      }
+      break;
+
+    case CAN_2:
+      if ((settings.msg_id > CAN_2_ID_END) || (settings.msg_id < CAN_2_ID_START))
+      {
+        status |= RV_FAILURE;
+      }
+      break;  
+      
+    default:
+      status |= RV_FAILURE;
+      break;
+  }
+
   return status;
 }

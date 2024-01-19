@@ -116,11 +116,17 @@ RV_t cmd_parse_set_can_msg(aws_config_command_string_t *command_string, aws_conf
     }
   }
 
-  if(0 == isxdigit(data_str[i]))
+  bool id_possib_flag = true;
+  for (size_t j = 0; j < i; j++)
   {
-    cmd_storage->command_data.can_exec_data.msg_id = CAN_2_ID_END + 1;
+    if(0 == isxdigit(data_str[j]))
+    {
+      cmd_storage->command_data.can_exec_data.msg_id = CAN_2_ID_END + 1;
+      id_possib_flag = false;
+    }
   }
-  else
+
+  if(true == id_possib_flag)
   {
 	cmd_storage->command_data.can_exec_data.msg_id = (uint32_t)strtol(data_str, NULL, 16);
   }

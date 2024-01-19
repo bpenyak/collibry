@@ -51,7 +51,6 @@ void cann_comm_otwc_cb(void *p_context)
     snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%s", ";");
   }
   
-
   len = strlen(otwc_response_buffer);
   snprintf(otwc_response_buffer + len, OTWC_RESPONSE_BUFFER_LEN - len, "%s", OTWC_DATA_COMMAND_GET_END_STR);
 
