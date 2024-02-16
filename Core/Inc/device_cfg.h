@@ -11,7 +11,7 @@
 
 #define AWS_DEVICE_NAME                 TM_DEVICE_NAME
 
-#define USING_IWDT                      1
+#define USING_IWDT                      0
 #define IWDT_DELAY_MS                   1000
 
 #define MQTT_TEST                       0

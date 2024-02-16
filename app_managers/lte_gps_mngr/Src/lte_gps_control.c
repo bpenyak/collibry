@@ -426,6 +426,21 @@ static bool state_check_modem (modem_status_t * status_handle)
         usart_change_boudrate(FAST_BOUDRATE);
       }
 
+      // test section start
+
+      osDelay(1000);
+
+      if (false == lte_module_respond())
+      {
+        DBG_ERR(LTE_GPS_MODEM, "Comm failure");
+      }
+      else
+      {
+        DBG_VRB(LTE_GPS_MODEM, "Comm success");
+      }
+
+      // test section end
+
       if (false == lte_module_get_imei(modem_imei, LTE_MODULE_IMEI_LEN))
       {
         DBG_ERR(LTE_GPS_MODEM, "Can't get module IMEI - %s", modem_imei);
@@ -862,6 +877,9 @@ static modem_state_t state_error(modem_status_t * status_handle)
       
       // reboot modem to do a full reinitialization
       lte_gps_hw_reboot();
+
+      // go back to default UART baudrate
+      usart_change_boudrate(DEFAULT_BOUDRATE);
 
       next_state = STATE_CHECK_MODEM;
     }
