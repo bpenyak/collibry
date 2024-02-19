@@ -32,6 +32,7 @@
 #define PPP_REINITIALIZE_DELAY                  300
 #define INTERNET_RECONNECT_RETRY_COUNT          5
 #define AT_SWITCH_POST_DELAY                    50
+#define MODEM_UART_REINITALIZATION_DELAY        1000
 
 #define RETRY_TIMES                             10
 #define RETRY_TIMEAUT_MS_WAIT                   3000
@@ -425,10 +426,6 @@ static bool state_check_modem (modem_status_t * status_handle)
       {
         DBG_ERR(LTE_GPS_MODEM, "HWFC enable failure");
       }
-      else
-      {
-        DBG_VRB(LTE_GPS_MODEM, "HWFC enable success");
-      }
 
       if (lte_module_change_boudrate(FAST_BOUDRATE))
       {
@@ -436,20 +433,12 @@ static bool state_check_modem (modem_status_t * status_handle)
         usart_change_boudrate(FAST_BOUDRATE);
       }
 
-      // test section start
-
-      osDelay(1000);
+      osDelay(MODEM_UART_REINITALIZATION_DELAY);
 
       if (false == lte_module_respond())
       {
         DBG_ERR(LTE_GPS_MODEM, "Comm failure");
       }
-      else
-      {
-        DBG_VRB(LTE_GPS_MODEM, "Comm success");
-      }
-
-      // test section end
 
       if (false == lte_module_get_imei(modem_imei, LTE_MODULE_IMEI_LEN))
       {
