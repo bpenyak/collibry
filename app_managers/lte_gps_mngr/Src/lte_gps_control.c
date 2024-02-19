@@ -32,6 +32,7 @@
 #define PPP_REINITIALIZE_DELAY                  300
 #define INTERNET_RECONNECT_RETRY_COUNT          5
 #define AT_SWITCH_POST_DELAY                    50
+#define MODEM_UART_REINITALIZATION_DELAY        1000
 
 #define RETRY_TIMES                             10
 #define RETRY_TIMEAUT_MS_WAIT                   3000
@@ -168,6 +169,7 @@ static bool lte_module_check_attached_to_network(void);
 static RV_t set_gps_data_to_datarecord(gps_parse_data_t data);
 static RV_t update_rtc_from_gps(gps_parse_data_t data);
 static bool lte_module_change_boudrate(uint32_t boudrate);
+static bool lte_module_enable_hw_fc(bool enable);
 static bool lte_module_end_call_internet(void);
 static bool lte_module_internet_is_registered(void);
 static void modem_task(void *argument);
@@ -420,10 +422,22 @@ static bool state_check_modem (modem_status_t * status_handle)
         continue;
       }
 
+      if (false == lte_module_enable_hw_fc(true))
+      {
+        DBG_ERR(LTE_GPS_MODEM, "HWFC enable failure");
+      }
+
       if (lte_module_change_boudrate(FAST_BOUDRATE))
       {
         DBG_LOG(LTE_GPS_MODEM, "Change BaudRate to %d", FAST_BOUDRATE);
         usart_change_boudrate(FAST_BOUDRATE);
+      }
+
+      osDelay(MODEM_UART_REINITALIZATION_DELAY);
+
+      if (false == lte_module_respond())
+      {
+        DBG_ERR(LTE_GPS_MODEM, "Comm failure");
       }
 
       if (false == lte_module_get_imei(modem_imei, LTE_MODULE_IMEI_LEN))
@@ -863,6 +877,9 @@ static modem_state_t state_error(modem_status_t * status_handle)
       // reboot modem to do a full reinitialization
       lte_gps_hw_reboot();
 
+      // go back to default UART baudrate
+      usart_change_boudrate(DEFAULT_BOUDRATE);
+
       next_state = STATE_CHECK_MODEM;
     }
     else
@@ -1094,13 +1111,43 @@ static bool lte_module_echo(bool status){
   return ret_val;
 }
 
-static bool lte_module_change_boudrate(uint32_t boudrate){
+static bool lte_module_change_boudrate(uint32_t boudrate)
+{
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   char l_at_cmd[20] = {'\0'};
 
   sprintf(l_at_cmd, MODULE_WRITE_AT_CMD_IRP TERMINATOR, (int)boudrate);
+
+  if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL)
+    {
+      ret_val	= true;
+    }
+    else
+    {
+      ret_val	= false;
+    }
+  }
+  return ret_val;
+}
+
+static bool lte_module_enable_hw_fc(bool enable)
+{
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  char l_at_cmd[20] = {'\0'};
+
+  int val = 0;
+  if (enable)
+  {
+    val = 2; // Don't know why, but according to SIM7600 AT Command Manual 2 is equal to RTS/CTS enable
+  }
+
+  sprintf(l_at_cmd, MODULE_WRITE_AT_CMD_IFC TERMINATOR, val, val);
 
   if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
   {
