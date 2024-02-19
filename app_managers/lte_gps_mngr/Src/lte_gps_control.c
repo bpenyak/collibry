@@ -168,6 +168,7 @@ static bool lte_module_check_attached_to_network(void);
 static RV_t set_gps_data_to_datarecord(gps_parse_data_t data);
 static RV_t update_rtc_from_gps(gps_parse_data_t data);
 static bool lte_module_change_boudrate(uint32_t boudrate);
+static bool lte_module_enable_hw_fc(bool enable);
 static bool lte_module_end_call_internet(void);
 static bool lte_module_internet_is_registered(void);
 static void modem_task(void *argument);
@@ -418,6 +419,15 @@ static bool state_check_modem (modem_status_t * status_handle)
         DBG_ERR(LTE_GPS_MODEM, "Can't enable DTR feature. Retry...");
         osDelay(RETRY_TIMEAUT_MS_WAIT);
         continue;
+      }
+
+      if (false == lte_module_enable_hw_fc(true))
+      {
+        DBG_ERR(LTE_GPS_MODEM, "HWFC enable failure");
+      }
+      else
+      {
+        DBG_VRB(LTE_GPS_MODEM, "HWFC enable success");
       }
 
       if (lte_module_change_boudrate(FAST_BOUDRATE))
@@ -1112,13 +1122,43 @@ static bool lte_module_echo(bool status){
   return ret_val;
 }
 
-static bool lte_module_change_boudrate(uint32_t boudrate){
+static bool lte_module_change_boudrate(uint32_t boudrate)
+{
   bool ret_val = false;
   char result[MAX_MESSAGE_LENGTH] = {0};
   uint16_t result_size = 0;
   char l_at_cmd[20] = {'\0'};
 
   sprintf(l_at_cmd, MODULE_WRITE_AT_CMD_IRP TERMINATOR, (int)boudrate);
+
+  if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
+  {
+    if (strstr(result, MODULE_RESPONSE_OK) != NULL)
+    {
+      ret_val	= true;
+    }
+    else
+    {
+      ret_val	= false;
+    }
+  }
+  return ret_val;
+}
+
+static bool lte_module_enable_hw_fc(bool enable)
+{
+  bool ret_val = false;
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+  char l_at_cmd[20] = {'\0'};
+
+  int val = 0;
+  if (enable)
+  {
+    val = 2; // Don't know why, but according to SIM7600 AT Command Manual 2 is equal to RTS/CTS enable
+  }
+
+  sprintf(l_at_cmd, MODULE_WRITE_AT_CMD_IFC TERMINATOR, val, val);
 
   if (send_response_at_cmd(l_at_cmd, result, &result_size, MODULE_RESP_TERMINATOR, UART_AT_RX_DEFAULT_TIMEOUT))
   {

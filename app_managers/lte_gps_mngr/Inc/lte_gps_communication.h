@@ -12,7 +12,7 @@
 #define RX_BUFFER_SIZE	            100 * 2
 
 #define DEFAULT_BOUDRATE            115200
-#define FAST_BOUDRATE               460800
+#define FAST_BOUDRATE               3686400
 //115200//115200//230400//460800//921600
 
 #define UART_AT_RX_DEFAULT_TIMEOUT  1000
