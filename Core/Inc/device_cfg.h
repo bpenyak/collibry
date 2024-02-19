@@ -1,6 +1,6 @@
 #define TM_FW_VERSION_MAJOR             0
 #define TM_FW_VERSION_MINOR             3
-#define TM_FW_VERSION_BUILD             57
+#define TM_FW_VERSION_BUILD             58
 
 #if 1
 #define TM_DEVICE_NAME                  "colibri_"
@@ -11,7 +11,7 @@
 
 #define AWS_DEVICE_NAME                 TM_DEVICE_NAME
 
-#define USING_IWDT                      0
+#define USING_IWDT                      1
 #define IWDT_DELAY_MS                   1000
 
 #define MQTT_TEST                       0
