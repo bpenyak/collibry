@@ -46,7 +46,7 @@
 
 #define DRS_MODULE                         "DRSM"
 
-static uint16_t device_id = TM_DEVICE_ID_DEF;
+static uint32_t device_id = TM_DEVICE_ID_DEF;
 static drs_rapid_mode_t rapid_mode_data = {0};
 static uint8_t device_name[DRS_DEVICE_NAME_MAX_LEN] = TM_DEVICE_NAME;
 
@@ -482,7 +482,7 @@ uint32_t drs_dump_segment_prepare(uint32_t num_of_records, char *dump_buf, uint3
 
   data_record_t data_record;
   cbuf_handle_t cbuf = circular_buf_get_handle();
-  uint16_t dev_id = 0;
+  uint32_t dev_id = 0;
   uint32_t dump_str_len = 0;
   uint32_t compress_data_start_idx = 0;
   uint32_t compressed_data_size = 0;
@@ -685,7 +685,7 @@ RV_t device_id_validator(uint8_t *dev_id)
   return status;
 }
 
-static RV_t flash_get_device_id(uint16_t  *dev_id)
+static RV_t flash_get_device_id(uint32_t  *dev_id)
 {
   RV_t status = RV_FAILURE;
   uint8_t data[TM_DEVICE_ID_LEN] = {0};
@@ -727,7 +727,7 @@ uint8_t* get_device_name_ptr(void)
   return device_name;
 }
 
-void get_device_id(uint16_t  *dev_id)
+void get_device_id(uint32_t  *dev_id)
 {
   *dev_id = device_id;
 }
@@ -735,7 +735,7 @@ void get_device_id(uint16_t  *dev_id)
 RV_t init_device_id(void)
 {
   RV_t status = RV_FAILURE;
-  uint16_t temp_id = 0;
+  uint32_t temp_id = 0;
   uint8_t id_buffer[DRS_DEVICE_NAME_MAX_LEN] = {0};
 
   status = flash_get_device_id(&temp_id);

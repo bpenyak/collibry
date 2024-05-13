@@ -27,7 +27,7 @@ void cann_comm_otwc_cb(void *p_context)
   #endif
 
   uint16_t len = 0;
-  uint16_t device_id = 0;
+  uint32_t device_id = 0;
   get_device_id(&device_id);
 
   memset(otwc_response_buffer, '\0', sizeof(otwc_response_buffer));

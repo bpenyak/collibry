@@ -1346,7 +1346,7 @@ RV_t cmd_set_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 RV_t cmd_get_device_id_cb(aws_config_command_t *cmd_storage, uint8_t *response)
 {
   RV_t status = RV_FAILURE;
-  uint16_t dev_id = 0;
+  uint32_t dev_id = 0;
 
   get_device_id(&dev_id);
   sprintf(response, CMD_PARSER_DEVICE_GET_ID_RESP, dev_id, CMD_PARSER_DEVICE_RESP_OK);
