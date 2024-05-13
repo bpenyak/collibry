@@ -640,7 +640,7 @@ static RV_t aws_command_execution(aws_config_command_t *command_storage)
   RV_t status = RV_FAILURE;
   uint8_t data_buff[AWS_DATA_RESP_BUFF_LEN] = {0};
   bool response_permission = false;
-  uint16_t device_id = 0;
+  uint32_t device_id = 0;
 
   // clear get command buffer
   memset(aws_get_command_data_buf, 0, sizeof(aws_get_command_data_buf));
@@ -748,7 +748,7 @@ static RV_t aws_exec_command_execution(aws_config_command_t *command_storage)
   RV_t status = RV_FAILURE;
   uint8_t data_buff[AWS_DATA_RESP_BUFF_LEN] = {0};
   bool response_permission = false;
-  uint16_t device_id = 0;
+  uint32_t device_id = 0;
 
   // clear get command buffer
   memset(aws_get_command_data_buf, 0, sizeof(aws_get_command_data_buf));

@@ -162,7 +162,7 @@ uint8_t* get_device_name_ptr(void);
 
 RV_t device_id_validator(uint8_t *dev_id);
 RV_t set_device_id(uint8_t  *data);
-void get_device_id(uint16_t  *dev_id);
+void get_device_id(uint32_t  *dev_id);
 RV_t init_device_id(void);
 RV_t drs_set_rapid_mode(drs_rapid_mode_t rm_data);
 RV_t drs_rapid_mode_checker(drs_rapid_mode_t rm_data);

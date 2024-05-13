@@ -430,7 +430,7 @@ int cli_internet_number_set(int argc, char **argv)
 
 int cli_device_id_set(int argc, char **argv)
 {
-  uint16_t device_id = 0;
+  uint32_t device_id = 0;
   
   if(!strcmp(argv[0], "SET")) 
   {
@@ -439,7 +439,7 @@ int cli_device_id_set(int argc, char **argv)
       // should be 2 parameters in cmd
       if (RV_SUCCESS != set_device_id(argv[1]))
       {
-        cli_printf("ID is incorrect. Must contain not more 4 hex digits \n");
+        cli_printf("ID is incorrect. Must contain not more 6 hex digits \n");
       }
     }
     else

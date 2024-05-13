@@ -157,7 +157,7 @@ int main(void)
 
   DBG_LOG(MAIN_MODULE, "Colibri Telemetry Module v%d.%d.%d started!", TM_FW_VERSION_MAJOR, TM_FW_VERSION_MINOR, TM_FW_VERSION_BUILD);
 
-  uint16_t dev_id = 0;
+  uint32_t dev_id = 0;
   get_device_id(&dev_id);
   DBG_LOG(MAIN_MODULE, "Device ID - %X", dev_id);
 

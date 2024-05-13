@@ -1,6 +1,6 @@
 #define TM_FW_VERSION_MAJOR             0
 #define TM_FW_VERSION_MINOR             3
-#define TM_FW_VERSION_BUILD             58
+#define TM_FW_VERSION_BUILD             59
 
 #if 1
 #define TM_DEVICE_NAME                  "colibri_"
@@ -36,9 +36,9 @@
 #define TM_APN_ADDRESS_MIN_LEN          5
 
 #define TM_DEVICE_ID_DEF                0x1
-#define TM_DEVICE_ID_LEN                4
+#define TM_DEVICE_ID_LEN                6
 #define TM_DEVICE_ID_MIN                0x0
-#define TM_DEVICE_ID_MAX                0xFFFF
+#define TM_DEVICE_ID_MAX                0xFFFFFF
 
 #define ENABLE_REMOTE_LOGS              1
 
