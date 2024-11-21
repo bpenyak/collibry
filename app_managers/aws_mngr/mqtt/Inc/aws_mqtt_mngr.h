@@ -154,7 +154,7 @@ uint8_t* aws_get_mqtt_debug_logs_topic_name(void);
 #define MQTT_OTA_TOPIC_STREAM_POS 1
 #define MQTT_OTA_TOPIC_FILTER_POS 2
 
-
+void aws_mqtt_set_internet_status(bool status);
 void mqtt_loop(void);
 void test_periodic_send_data(void);
 bool mqtt_send_data(const char * const pacTopic, uint16_t topicLen, const char * pMsg, uint32_t msgSize);

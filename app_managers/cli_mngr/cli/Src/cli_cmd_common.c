@@ -9,7 +9,7 @@
 #include "gpio_mngr.h"
 #include "cli_mngr.h"
 #include "aws_mqtt_mngr.h"
-#include "lte_gps_control.h"
+#include "lte_gps_communication.h"
 #include "can_comm_otwc.h"
 
 /******************************************************************************/ 
@@ -1488,4 +1488,30 @@ int cli_rapid_mode_conf(int argc, char **argv)
     return -1;
   }
 	return 0;
+}
+
+int cli_block_com_uart(int argc, char **argv)
+{
+  bool block_enable;
+
+  if ((1 == argc) && (0 == strcmp(argv[0], "GET")))
+  {
+    block_enable = lte_gps_com_get_block_uart();
+    cli_printf("LTE GPS COM UART block state - %d\n", block_enable);
+
+    return 0;
+  }
+  else if ((2 == argc) && (0 == strcmp(argv[0], "SET")))
+  {
+    if (isNumeric(argv[1]) && (strlen(argv[1]) > 0))
+    {
+      block_enable = (bool)strtol(argv[1], NULL, 10);
+
+      lte_gps_com_set_block_uart(block_enable);
+
+      return 0;
+    }
+  }
+
+  return -1;
 }

@@ -18,7 +18,7 @@
 #include "flash_common.h"
 #include "network_mngr.h"
 #include "queue.h"
-
+#include "aws_mqtt_mngr.h"
 
 #define AT_RETRY_COUNT                          5
 #define AT_RETRY_DELAY                          2000
@@ -358,6 +358,7 @@ static bool state_init(modem_status_t * status_handle)
     status_handle->sms_available = false;
     status_handle->modem_mode = MODEM_AT_MODE;
     status_handle->error_code = MODEM_ERROR_NONE;
+    aws_mqtt_set_internet_status(false);
 
     if (lte_gps_hw_reboot())
     {
@@ -539,6 +540,8 @@ static bool state_connect_internet(modem_status_t * status_handle)
   {
     status_handle->internet_connected = true;
     ret_val = true;
+
+    aws_mqtt_set_internet_status(true);
   }
   else
   {
@@ -591,6 +594,8 @@ static bool state_reconnect_internet(modem_status_t * status_handle)
     {
       DBG_ERR(LTE_GPS_MODEM, "Reconnect to Internet is failed!");
       status_handle->internet_connected = false;
+
+      aws_mqtt_set_internet_status(false);
     }
     else if (lte_gsm_connect_to_internet())
     {
@@ -600,6 +605,8 @@ static bool state_reconnect_internet(modem_status_t * status_handle)
 
       status_handle->internet_connected = true;
       ret_val = true;
+
+      aws_mqtt_set_internet_status(true);
 
       if (false == network_work_permission_get_state())
       {
@@ -653,6 +660,8 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
   {
     modem_status_handle->internet_connected = false;
     DBG_ERR(LTE_GPS_MODEM, "Connect to internet is failed !");
+
+    aws_mqtt_set_internet_status(false);
   }
 
   // Check MQTT connection failure flag. Request reconnect if needed
@@ -660,6 +669,8 @@ static bool check_internet_handler(modem_status_t *modem_status_handle)
   {
     modem_status_handle->mqtt_connection_failure = false;
     modem_status_handle->internet_connected = false;
+
+    aws_mqtt_set_internet_status(false);
 
     state = false;
   }
@@ -684,6 +695,8 @@ static bool ppp_handler(modem_status_t *modem_status_handle)
     network_work_permission_take();
     DBG_ERR(LTE_GPS_MODEM, "Not connect to internet or didn`t call to APN PPP mode");
     modem_status_handle->internet_connected = false;
+
+    aws_mqtt_set_internet_status(false);
   }
   else
   {

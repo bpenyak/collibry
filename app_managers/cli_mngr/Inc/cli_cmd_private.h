@@ -48,5 +48,6 @@ int cli_delete_all_flash_settings(int argc, char **argv);
 int cli_config_otwc_settings(int argc, char **argv);
 int cli_telemetry_conf(int argc, char **argv);
 int cli_rapid_mode_conf(int argc, char **argv);
+int cli_block_com_uart(int argc, char **argv);
 
 #endif //CLI_CMD_PRIVATE_H
