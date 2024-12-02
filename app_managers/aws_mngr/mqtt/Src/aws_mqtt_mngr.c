@@ -1284,6 +1284,11 @@ void aws_mqtt_set_internet_status(bool status)
   }
 }
 
+bool aws_mqtt_get_internet_status(void)
+{
+  return mqtt_proc_status.internet_available;
+}
+
 void mqtt_loop(void)
 {
   /* Status indicating a successful demo or not. */
