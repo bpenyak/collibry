@@ -9,11 +9,25 @@
 extern "C" {
 #endif
 
+#include <FreeRTOS.h>
+#include <task.h>
+#include <mem_helper.h>
+
+/**
+ * Macro to allocate memory via FreeRTOS API
+ */
+#define TLS_INT_MEM_CALLOC(count, size) pvPortCalloc(count, size)
+
+/**
+ * Macro to free memory via FreeRTOS API
+ */
+#define TLS_INT_MEM_FREE(ptr) vPortFree(ptr)
+
 /**
  * Error tracker logging macro to enable mapping tracking errors internally
  * or using an external/global implementation
  */
-#define TLS_INT_EVENT_TRACKER_CAPTURE(h, type, code)    tls_internal_event_tracker_capture(h, type, code)
+#define TLS_INT_EVENT_TRACKER_CAPTURE(h, type, code)
 
 /**
  * @brief Internal tracker capture error
