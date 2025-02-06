@@ -510,22 +510,6 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
   return status;
 }
 
-RV_t check_command_integrity(uint8_t *command_string, uint8_t *subcommand_string)
-{
-  RV_t status = RV_FAILURE;
-  uint32_t addres_substr = 0;
-
-  addres_substr = (uint32_t)strstr(command_string, subcommand_string);
-  addres_substr += strlen(subcommand_string);
-  addres_substr++;
-
-  if (command_string[addres_substr] != '.')
-  {
-    status = RV_SUCCESS;
-  }
-  return status;
-}
-
 static RV_t aws_command_parsing(aws_config_command_string_t *command_string, aws_config_command_t *command_storage)
 {
   RV_t status = RV_FAILURE;

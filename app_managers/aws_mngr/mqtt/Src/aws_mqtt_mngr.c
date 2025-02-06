@@ -260,10 +260,9 @@ const AppVersion32_t appFirmwareVersion =
  */
 static struct {
   bool ota_initialized;     /* Flag of successful initialization of OTA. */
-  bool ota_image_requested; /* Flag which indicates whether OTA was requested. Clears on each internet connect/disconnect action. */
   bool internet_available;  /* Flag which indicates internet connection. Modified externally. */
   OtaState_t ota_state;     /* Current statue of OTA procedure. */
-} mqtt_proc_status = {false, false, false, OtaAgentStateStopped};
+} mqtt_proc_status = {false, false, OtaAgentStateStopped};
 
 /*-----------------------------------------------------------*/
 
@@ -1278,7 +1277,6 @@ void aws_mqtt_set_internet_status(bool status)
   if (status != mqtt_proc_status.internet_available)
   {
     mqtt_proc_status.internet_available = status;
-    mqtt_proc_status.ota_image_requested = false;
   }
 }
 
@@ -1376,15 +1374,6 @@ void mqtt_loop(void)
         /* Send start event to OTA Agent.*/
         eventMsg.eventId = OtaAgentEventStart;
         OTA_SignalEvent( &eventMsg );
-      }
-
-      /* Workaround to trigger OTA again in case we lost track of it. */
-      if (mqtt_proc_status.ota_image_requested == false)
-      {
-        if (OTA_CheckForUpdate() == OtaErrNone)
-        {
-          mqtt_proc_status.ota_image_requested = true;
-        }
       }
 
       DBG_LOG(AWS_MQTT_CLIENT, "MQTT connection is Success !");
