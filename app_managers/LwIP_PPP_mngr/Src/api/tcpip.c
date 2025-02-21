@@ -50,6 +50,7 @@
 #include "lwip/etharp.h"
 #include "netif/ethernet.h"
 #include "lwip.h"
+#include "wdg_mngr.h"
 
 #define TCPIP_MSG_VAR_REF(name)     API_VAR_REF(name)
 #define TCPIP_MSG_VAR_DECLARE(name) API_VAR_DECLARE(struct tcpip_msg, name)
@@ -138,8 +139,6 @@ tcpip_thread(void *arg)
   }
 
   while (1) {                          /* MAIN Loop */
-	//TODO: test permition
-    //lwip_ppp_work_permission_take();
     LWIP_TCPIP_THREAD_ALIVE();
     /* wait for a message, timeouts are processed while waiting */
     TCPIP_MBOX_FETCH(&tcpip_mbox, (void **)&msg);
@@ -149,8 +148,8 @@ tcpip_thread(void *arg)
       continue;
     }
     tcpip_thread_handle_msg(msg);
-    //TODO: test permition
-    //lwip_ppp_work_permission_release();
+
+    wdg_feed(WDG_SYS_TASK_LWIP);
   }
 }
 

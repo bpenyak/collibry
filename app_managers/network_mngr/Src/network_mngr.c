@@ -23,6 +23,7 @@
 #include "aws_mqtt_mngr.h"
 #include "lwip.h"
 #include "remote_logs.h"
+#include "wdg_mngr.h"
 
 #define REQUEST_POST_DELAY                  100
 #define REGULAR_MODE_TASK_DELAY             100
@@ -419,6 +420,9 @@ static void network_task(void *param)
 #endif // NETWORK_TEST_MODE
 #endif
     }
+
+    wdg_feed(WDG_SYS_TASK_NETWORK);
+
     osDelay(REGULAR_MODE_TASK_DELAY);
   }
 }

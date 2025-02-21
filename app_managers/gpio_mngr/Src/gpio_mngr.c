@@ -10,6 +10,7 @@
 #include "device_cfg.h"
 #include "mem_helper.h"
 #include "network_mngr.h"
+#include "wdg_mngr.h"
 
 #define GPIO_MODULE     "GPIO"
 
@@ -706,6 +707,8 @@ static void gpio_mngr_task(void *arg)
     output_pins_hndlr();
     adc_pins_hndlr();
     indicate_internet_state();
+
+    wdg_feed(WDG_SYS_TASK_GPIO);
 
     osDelay(GPIO_MNGR_TASK_DELAY);
   }

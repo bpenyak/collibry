@@ -8,6 +8,7 @@
 #include "stream_buffer.h" 
 #include "sd_card_mngr.h"
 #include "aws_mqtt_mngr.h"
+#include "wdg_mngr.h"
 
 #define CLI_MODULE      "CLIM"
 
@@ -378,6 +379,8 @@ void cli_Task(void *argument)
       return_in_nomal_mode_for_timeout();
     }
     
+    wdg_feed(WDG_SYS_TASK_CLI);
+
     osDelay(1);
   }
 }

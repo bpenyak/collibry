@@ -32,6 +32,7 @@
 #include "can_comm_otwc.h"
 #include "qspi_mngr.h"
 #include "ota_pal.h"
+#include "wdg_mngr.h"
 
 /* USER CODE END Includes */
 
@@ -136,6 +137,7 @@ void StartDefaultTask(void *argument)
     HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
     osDelay(500);  
 
+    wdg_feed(WDG_SYS_TASK_DEFAULT);
 #if MEASURE_FREERTOS_HEAP
     free_heap = xPortGetFreeHeapSize();
     DBG_LOG("DFLT", "Free heap - %lu", free_heap);

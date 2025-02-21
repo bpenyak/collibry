@@ -6,6 +6,7 @@
 #include "aws_mqtt_mngr.h"
 #include "mem_helper.h"
 #include "can_comm_otwc.h"
+#include "wdg_mngr.h"
 
 #define AWS_DATA_MODULE     "AWSD"
 
@@ -852,6 +853,9 @@ static void AwsDataMngrTaskHndlr(void *argument)
         aws_data_hndlr(&aws_data);
       }
     }
+
+    wdg_feed(WDG_SYS_TASK_AWS_DATA);
+
     osDelay(AWS_DATA_MNGR_TASK_DELAY_MS);
   }
 }

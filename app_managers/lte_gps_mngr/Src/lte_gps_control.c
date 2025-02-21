@@ -19,6 +19,7 @@
 #include "network_mngr.h"
 #include "queue.h"
 #include "aws_mqtt_mngr.h"
+#include "wdg_mngr.h"
 
 #define AT_RETRY_COUNT                          5
 #define AT_RETRY_DELAY                          2000
@@ -1865,6 +1866,9 @@ static void modem_task(void *argument)
   for(;;)
   {
     modem_state_machine();
+
+    wdg_feed(WDG_SYS_TASK_LTE_GPS);
+
     osDelay(MODEM_STATE_MACHINE_DELAY);
   }
 }

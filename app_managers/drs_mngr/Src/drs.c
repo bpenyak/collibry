@@ -9,7 +9,7 @@
 #include "cli_mngr.h"
 #include "lte_gps_control.h"
 #include "mem_helper.h"
-#include "sys_evt_mngr.h"
+#include "wdg_mngr.h"
 
 #define DRS_TASK_DELAY                     1
 #define DRS_CIRC_BUFFER_SIZE               150000
@@ -230,7 +230,6 @@ static void data_record_task(void *arg)
   {
     ticks = xTaskGetTickCount();
 
-#if USING_IWDT
     if (watchdog_prev_time > pdTICKS_TO_MS(ticks))
     {
       watchdog_prev_time = 0; 
@@ -239,9 +238,9 @@ static void data_record_task(void *arg)
     if ((watchdog_prev_time + IWDT_DELAY_MS) <= (pdTICKS_TO_MS(ticks)))
     {
       watchdog_prev_time = pdTICKS_TO_MS(ticks);
-      pet_watchdog();
-    }      
-#endif
+
+      wdg_feed(WDG_SYS_TASK_DRS);
+    }
 
     if (RV_FAILURE == is_power_on)
     {
