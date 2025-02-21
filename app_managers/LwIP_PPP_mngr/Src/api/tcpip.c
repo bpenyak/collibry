@@ -50,7 +50,6 @@
 #include "lwip/etharp.h"
 #include "netif/ethernet.h"
 #include "lwip.h"
-#include "wdg_mngr.h"
 
 #define TCPIP_MSG_VAR_REF(name)     API_VAR_REF(name)
 #define TCPIP_MSG_VAR_DECLARE(name) API_VAR_DECLARE(struct tcpip_msg, name)
@@ -148,8 +147,6 @@ tcpip_thread(void *arg)
       continue;
     }
     tcpip_thread_handle_msg(msg);
-
-    wdg_feed(WDG_SYS_TASK_LWIP);
   }
 }
 

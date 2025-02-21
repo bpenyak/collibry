@@ -347,6 +347,7 @@ static void modem_state_machine(void)
 static bool state_init(modem_status_t * status_handle)
 {
   bool ret_val = false;
+  static bool network_mngr_initial_setup = false;
 
   if (status_handle->is_valid == false)
   {
@@ -375,6 +376,12 @@ static bool state_init(modem_status_t * status_handle)
   else
   {
     DBG_WRN(LTE_GPS_MODEM, "Module has already been initialized");
+  }
+
+  if (false == network_mngr_initial_setup)
+  {
+    network_init();
+    network_mngr_initial_setup = true;
   }
   
   return ret_val;
@@ -508,7 +515,6 @@ static bool state_connect_lte_network(modem_status_t * status_handle)
 static bool state_connect_internet(modem_status_t * status_handle)
 {
   static bool lwip_initial_setup = false;
-  static bool network_mngr_initial_setup = false;
   bool ret_val = false;
 
   lte_gsm_connect_to_internet();
@@ -531,12 +537,6 @@ static bool state_connect_internet(modem_status_t * status_handle)
 
   osDelay(INITIAL_INTERNET_CONNECT_DELAY);
 
-  if (false == network_mngr_initial_setup)
-  {
-    network_init();
-    network_mngr_initial_setup = true;
-  }
-  
   if (get_ppp_is_connect_internet())
   {
     status_handle->internet_connected = true;

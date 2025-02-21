@@ -38,7 +38,6 @@
 
 /* OTA agent includes. */
 #include "ota.h"
-#include "wdg_mngr.h"
 
 /* OTA_DO_NOT_USE_CUSTOM_CONFIG allows building the OTA library
  * without a custom config. If a custom config is provided, the
@@ -3051,8 +3050,6 @@ void OTA_EventProcessingTask( const void * pUnused )
         while( otaAgent.state != OtaAgentStateStopped )
         {
             receiveAndProcessOtaEvent();
-
-            wdg_feed(WDG_SYS_TASK_AWS_OTA);
         }
     }
 }
