@@ -56,6 +56,7 @@
 #include "ota_pal.h"
 #include "mem_helper.h"
 #include "lte_gps_control.h"
+#include "device_cfg.h"
 
 #define AWS_CERT_LENGHT CLI_BUFF_SIZE
 
@@ -255,6 +256,17 @@ const AppVersion32_t appFirmwareVersion =
 /*-----------------------------------------------------------*/
 
 /**
+ * @brief Status of the MQTT processing loop.
+ */
+static struct {
+  bool ota_initialized;     /* Flag of successful initialization of OTA. */
+  bool internet_available;  /* Flag which indicates internet connection. Modified externally. */
+  OtaState_t ota_state;     /* Current statue of OTA procedure. */
+} mqtt_proc_status = {false, false, OtaAgentStateStopped};
+
+/*-----------------------------------------------------------*/
+
+/**
  * @brief The maximum size of the file paths used in the demo.
  */
 #define OTA_MAX_FILE_PATH_SIZE                   ( 260U )
@@ -264,10 +276,6 @@ const AppVersion32_t appFirmwareVersion =
  */
 #define OTA_MAX_STREAM_NAME_SIZE                 ( 128U )
 
-/**
- * @brief Semaphore for synchronizing wait for ack.
- */
-static osi_sem_t ackSemaphore;
 /**
  * @brief Semaphore for synchronizing buffer operations.
  */
@@ -441,7 +449,7 @@ static uint32_t generateRandomNumber();
 static int initializeMqtt( MQTTContext_t * pMqttContext,
                            NetworkContext_t * pNetworkContext );
 
-static void aws_ota_init(void);
+static int aws_ota_init(void);
 static int start_ota(void);
 static void setOtaInterfaces( OtaInterfaces_t * pOtaInterfaces );
 static int ota_init(void);
@@ -1264,6 +1272,18 @@ static OtaMqttStatus_t mqttSubscribe( const char * pTopicFilter,
   return otaRet;
 }
 
+void aws_mqtt_set_internet_status(bool status)
+{
+  if (status != mqtt_proc_status.internet_available)
+  {
+    mqtt_proc_status.internet_available = status;
+  }
+}
+
+bool aws_mqtt_get_internet_status(void)
+{
+  return mqtt_proc_status.internet_available;
+}
 
 void mqtt_loop(void)
 {
@@ -1272,9 +1292,6 @@ void mqtt_loop(void)
 
   /* coreMQTT library return status. */
   static MQTTStatus_t mqttStatus = MQTTBadParameter;
-
-  /* OTA Agent state returned from calling OTA_GetAgentState.*/
-  static OtaState_t state = OtaAgentStateStopped;
 
   /* OTA event message used for sending event to OTA Agent.*/
   static OtaEventMsg_t eventMsg = { 0 };
@@ -1297,19 +1314,24 @@ void mqtt_loop(void)
   static bool mqttMutexInitialized = false;
 
 
-  static int flag_ota_init = false;
-  static int flag_shutdown_ota = false;
-
-  if(flag_ota_init && flag_shutdown_ota)
+  if (false == mqtt_proc_status.internet_available)
   {
-    aws_ota_init();
-    flag_shutdown_ota = false;
+    /* No need to process MQTT loop untill we don't have actual internet connection. */
+    return;
   }
 
-  if(flag_ota_init == false)
+  if (false == mqtt_proc_status.ota_initialized)
   {
-    aws_ota_init();
-    flag_ota_init = true;
+    if (EXIT_SUCCESS == aws_ota_init())
+    {
+      mqtt_proc_status.ota_initialized = true;
+      DBG_LOG(AWS_OTA_MNGR, "OTA initialized successfully.");
+    }
+    else
+    {
+      DBG_ERR(AWS_OTA_MNGR, "OTA initialization failure!");
+      return;
+    }
   }
 
   if(mqttMutexInitialized != true)
@@ -1342,7 +1364,7 @@ void mqtt_loop(void)
     if( EXIT_SUCCESS == establishConnection() )
     {
       /* Check if OTA process was suspended and resume if required. */
-      if( state == OtaAgentStateSuspended )
+      if( mqtt_proc_status.ota_state == OtaAgentStateSuspended )
       {
         /* Resume OTA operations. */
         OTA_Resume();
@@ -1366,6 +1388,7 @@ void mqtt_loop(void)
       DBG_ERR(AWS_MQTT_CLIENT, "MQTT connection is FAILED !");
 
       lte_gps_register_mqtt_failure();
+      mqtt_proc_status.internet_available = false;
     }
   }
 
@@ -1388,10 +1411,10 @@ void mqtt_loop(void)
 
     if( ( mqttStatus == MQTTSuccess ) || ( mqttStatus == MQTTNeedMoreBytes ) )
     {
+#if ENABLE_AWS_OTA_DBG_STAT
       /* Get OTA statistics for currently executing job. */
       OTA_GetStatistics( &otaStatistics );
 
-#if ENABLE_AWS_OTA_DBG_STAT
       DBG_VRB(AWS_OTA_MNGR, "Received: %d, Queued: %d, Processed: %d, Dropped: %d",
                   otaStatistics.otaPacketsReceived,
                   otaStatistics.otaPacketsQueued,
@@ -1403,7 +1426,10 @@ void mqtt_loop(void)
     {
       DBG_ERR( AWS_OTA_MNGR, "MQTT_ProcessLoop returned with status = %s.",
                   MQTT_Status_strerror( mqttStatus ));
-                  
+
+      lte_gps_register_mqtt_failure();
+      mqtt_proc_status.internet_available = false;
+
       /* Disconnect from broker and close connection. */
       mqtt_disconnect();
 
@@ -1414,7 +1440,7 @@ void mqtt_loop(void)
       {
         suspendTimeout = OTA_SUSPEND_TIMEOUT_MS;
 
-        while( ( ( state = OTA_GetState() ) != OtaAgentStateSuspended ) && ( suspendTimeout > 0 ) )
+        while( ( ( mqtt_proc_status.ota_state = OTA_GetState() ) != OtaAgentStateSuspended ) && ( suspendTimeout > 0 ) )
         {
             /* Wait for OTA Library state to suspend */
             vTaskDelay( OTA_EXAMPLE_TASK_DELAY_MS );
@@ -1429,6 +1455,7 @@ void mqtt_loop(void)
   }
 }
 
+#if MQTT_TEST
 // This is test data
 // In case of huge buffers it should be declared in global memory (ideally in SDRAM) to avoid memory overflow
 __attribute__((section("sdram_block")))  static char mqtt_test_send_data[100 * 1024];
@@ -1451,6 +1478,7 @@ void test_periodic_send_data(void)
     counter++;
   }
 }
+#endif
 
 bool mqtt_send_data(const char * const pacTopic, uint16_t topicLen, const char * pMsg, uint32_t msgSize)
 {
@@ -1571,14 +1599,13 @@ RV_t aws_upload_cert_from_flash(cli_mngr_mode_t cert_type)
 /************************************ AWS OTA implementation ***********************************/
 
 
-static void aws_ota_init(void)
+static int aws_ota_init(void)
 {
   /* Return error status. */
   int returnStatus = EXIT_SUCCESS;
 
   /* Semaphore initialization flag. */
   bool bufferSemInitialized = false;
-  bool ackSemInitialized = false;
 
   /* Maximum time in milliseconds to wait before exiting demo . */
   int16_t waitTimeoutMs = OTA_DEMO_EXIT_TIMEOUT_MS;
@@ -1594,22 +1621,13 @@ static void aws_ota_init(void)
     bufferSemInitialized = true;
   }
 
-  /* Initialize semaphore for ack. */
-  if (osi_sem_new( &ackSemaphore, 0x7FFFU, 0 ) != 0)
-  {
-    DBG_ERR( AWS_OTA_MNGR, "Failed to initialize ack semaphore,errno=%s",strerror(errno));
-    returnStatus = EXIT_FAILURE;
-  }
-  else
-  {
-    ackSemInitialized = true;
-  }
-
   if (returnStatus == EXIT_SUCCESS)
   {
     /* Start OTA demo. */
     returnStatus = start_ota();
   }
+
+  return returnStatus;
 }
 
 static OtaMqttStatus_t mqttUnsubscribe( const char * pTopicFilter,

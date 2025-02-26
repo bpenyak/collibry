@@ -50,6 +50,7 @@
 #include "ota_pal.h"
 #include "aws_data_mngr.h"
 #include "remote_logs.h"
+#include "wdg_mngr.h"
 
 /* USER CODE END Includes */
 
@@ -188,6 +189,7 @@ int main(void)
   sys_evt_mngr_init();
   gpio_mngr_init();
   aws_data_mngr_init();
+  wdg_init();
   
   // Erase flash if USER_BTN was pressed
   if (GPIO_PIN_SET == HAL_GPIO_ReadPin(USER_BTN_GPIO_Port, USER_BTN_Pin))

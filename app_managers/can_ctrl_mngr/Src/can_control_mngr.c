@@ -4,6 +4,7 @@
 #include "can_comm_otwc.h"
 #include "flash_common.h"
 #include "mem_helper.h"
+#include "wdg_mngr.h"
 
 #define CAN_CTRL_MODULE     "CCTR"
 
@@ -105,6 +106,9 @@ void canTxTaskHndlr(void *argument)
     {
       can_set_speed(can_speed_settings); 
     }
+
+    wdg_feed(WDG_SYS_TASK_CAN_TX);
+
     osDelay(CAN_CTRL_TX_TASK_DELAY_MS);
   }
   /* USER CODE END */
@@ -130,6 +134,9 @@ void canRxTaskHndlr(void *argument)
       can_processing_data(can_rx_data);
     }
     otwc_comm_handler(can_rx_data);
+
+    wdg_feed(WDG_SYS_TASK_CAN_RX);
+
     osDelay(CAN_CTRL_RX_TASK_DELAY_MS);
   }
 }

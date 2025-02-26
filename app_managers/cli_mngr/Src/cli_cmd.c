@@ -30,6 +30,7 @@ static const cli_cmd_t cmd[] =
   CLI_CMD_SET("OTW", cli_config_otwc_settings, "OTW <command> <OTWC_dataslot_ID> <CAN_bus_ID> <CAN_msg_request_ID> <CAN_msg_response_ID> <CAN_msg_len> <CAN_msg_payload> <check_resp_state>"),
   CLI_CMD_SET("TMC", cli_telemetry_conf, "TMC <command> <sending_type>,<frequency/num_of_records>;"),
   CLI_CMD_SET("RMC", cli_rapid_mode_conf, "RMC <command> <frequency>,<timeout>;"),
+  CLI_CMD_SET("BCU", cli_block_com_uart, "BCU <command> <enable>"),
 };
 
 /******************************************************************************/ 

@@ -2,6 +2,7 @@
 #include "string.h"
 #include "semphr.h"
 #include "flash_common.h"
+#include "wdg_mngr.h"
 
 static void qspi_queue_deinit(void);
 static RV_t qspi_queue_init(void);
@@ -244,6 +245,9 @@ void qspiTaskHndlr(void *argument)
         qspi_work_permission_release();
       }
     }
+
+    wdg_feed(WDG_SYS_TASK_QSPI);
+
     osDelay(QSPI_CTRL_TASK_DELAY_MS);
   }
 }

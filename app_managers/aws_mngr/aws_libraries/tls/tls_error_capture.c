@@ -9,7 +9,7 @@ typedef struct tls_error_storage {
 void tls_internal_event_tracker_capture(tls_error_handle_t h, uint32_t type, int code)
 {
     if (h) {
-        tls_error_storage_t * storage = __containerof(h, tls_error_storage_t, parent);
+        tls_error_storage_t * storage = container_of(h, tls_error_storage_t, parent);
 
         if (type == TLS_ERR_TYPE) {
             storage->parent.last_error = code;
@@ -27,21 +27,20 @@ tls_error_handle_t tls_internal_event_tracker_create(void)
 {
     // Allocating internal error storage which extends the parent type
     // `tls_last_error` defined at interface level
-    struct tls_error_storage* storage =
-            calloc(1, sizeof(struct tls_error_storage));
+    struct tls_error_storage* storage = TLS_INT_MEM_CALLOC(1, sizeof(struct tls_error_storage));
     return &storage->parent;
 }
 
 void tls_internal_event_tracker_destroy(tls_error_handle_t h)
 {
-    tls_error_storage_t * storage = __containerof(h, tls_error_storage_t, parent);
-    free(storage);
+    tls_error_storage_t * storage = container_of(h, tls_error_storage_t, parent);
+    TLS_INT_MEM_FREE(storage);
 }
 
 tls_err_t tls_get_and_clear_error_type(tls_error_handle_t h, tls_error_type_t type, int *code)
 {
     if (h && type < TLS_ERR_TYPE_MAX && code) {
-        tls_error_storage_t * storage = __containerof(h, tls_error_storage_t, parent);
+        tls_error_storage_t * storage = container_of(h, tls_error_storage_t, parent);
         if (type == TLS_ERR_TYPE) {
             *code = storage->parent.last_error;
             storage->parent.last_error = 0;

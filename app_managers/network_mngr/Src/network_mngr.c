@@ -23,6 +23,7 @@
 #include "aws_mqtt_mngr.h"
 #include "lwip.h"
 #include "remote_logs.h"
+#include "wdg_mngr.h"
 
 #define REQUEST_POST_DELAY                  100
 #define REGULAR_MODE_TASK_DELAY             100
@@ -276,7 +277,7 @@ static void network_task(void *param)
         drs_set_data_dump_state(DRS_DATA_DUMP_SENT);
       }
 #else
-      if(!lwip_tcp_task_is_suspend())
+      if((false == lwip_tcp_task_is_suspend()) && (true == aws_mqtt_get_internet_status()))
       {
 #if NETWORK_DEBUG_LOGS
         DBG_WRN(NETWORK_MODULE, "network_work_permission_take");
@@ -419,6 +420,9 @@ static void network_task(void *param)
 #endif // NETWORK_TEST_MODE
 #endif
     }
+
+    wdg_feed(WDG_SYS_TASK_NETWORK);
+
     osDelay(REGULAR_MODE_TASK_DELAY);
   }
 }

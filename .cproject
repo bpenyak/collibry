@@ -125,14 +125,13 @@
 									<listOptionValue builtIn="false" value="../app_managers/drs_mngr/miniz"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_data_mngr"/>
 									<listOptionValue builtIn="false" value="../app_managers/aws_mngr/aws_data_mngr/Inc"/>
+									<listOptionValue builtIn="false" value="../app_managers/wdg_mngr/Inc"/>
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.otherflags.2096438777" name="Other flags" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.otherflags" useByScannerDiscovery="true" valueType="stringList">
 									<listOptionValue builtIn="false" value="-fcommon"/>
-									<listOptionValue builtIn="false" value="../app_managers/can_comm_otwc/Inc"/>
-									<listOptionValue builtIn="false" value="../app_managers/cli_mngr/Inc"/>
-									<listOptionValue builtIn="false" value="../app_managers/cli_mngr/cli/Inc"/>
-									<listOptionValue builtIn="false" value="../app_managers/cli_mngr/cli/microrl"/>
-									<listOptionValue builtIn="false" value="../app_managers/sdram_mngr/Inc"/>
+									<listOptionValue builtIn="false" value="-Wno-unused-function"/>
+									<listOptionValue builtIn="false" value="-Wno-unused-variable"/>
+									<listOptionValue builtIn="false" value="-w"/>
 								</option>
 								<option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.warnings.all.674208656" name="Enable all warnings about questionable constructions (-Wall)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.warnings.all" useByScannerDiscovery="false" value="false" valueType="boolean"/>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1741070924" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
@@ -143,6 +142,10 @@
 							</tool>
 							<tool commandLinePattern="${COMMAND} ${OUTPUT_FLAG} ${OUTPUT_PREFIX} ${OUTPUT} ${INPUTS} ${FLAGS}" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.1233455629" name="MCU GCC Linker" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker">
 								<option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.script.1614984706" name="Linker Script (-T)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.script" useByScannerDiscovery="false" value="${workspace_loc:/${ProjName}/STM32F769NIHX_FLASH.ld}" valueType="string"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.otherflags.1657602137" name="Other flags" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.otherflags" valueType="stringList">
+									<listOptionValue builtIn="false" value="-Xlinker"/>
+									<listOptionValue builtIn="false" value="-w"/>
+								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.input.1850171052" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.input">
 									<additionalInput kind="additionalinputdependency" paths="$(USER_OBJS)"/>
 									<additionalInput kind="additionalinput" paths="$(LIBS)"/>
@@ -208,12 +211,12 @@
 						</tool>
 					</fileInfo>
 					<sourceEntries>
-						<entry excluding="aws_mngr/aws_libraries/ota/source/portable/os/ota_os_posix.c|aws_mngr/aws_libraries/ota/source/portable/os/ota_os_posix.h|aws_mngr/aws_libraries/ota/source/dependency/3rdparty/tinycbor/src/open_memstream.c|aws_mngr/aws_libraries/coreMQTT/config/core_mqtt_config.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="app_managers"/>
 						<entry excluding="Src/syscalls.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
-						<entry excluding="App/net_sockets.c|custom_app/mbedtls.c|custom_app/mbedtls.h|custom_app/hardware_rng.c|custom_app/mbedtls_config.h|custom_app/mbedtls_config_copy.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
+						<entry excluding="App/net_sockets.c|custom_app/mbedtls.c|custom_app/mbedtls.h|custom_app/hardware_rng.c|custom_app/mbedtls_config.h|custom_app/mbedtls_config_copy.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
+						<entry excluding="aws_mngr/aws_libraries/ota/source/portable/os/ota_os_posix.c|aws_mngr/aws_libraries/ota/source/portable/os/ota_os_posix.h|aws_mngr/aws_libraries/ota/source/dependency/3rdparty/tinycbor/src/open_memstream.c|aws_mngr/aws_libraries/coreMQTT/config/core_mqtt_config.h" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="app_managers"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>
@@ -366,11 +369,12 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
+						<entry excluding="Src/syscalls.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="FATFS"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="MBEDTLS"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="app_managers/wdg_mngr"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>

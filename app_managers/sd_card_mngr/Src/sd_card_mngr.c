@@ -4,6 +4,7 @@
 #include "sdmmc.h"
 #include "sys_evt_mngr.h"
 #include "device_cfg.h"
+#include "wdg_mngr.h"
 
 #define SD_CARD_MODULE     "SDCD"
 
@@ -762,6 +763,9 @@ static void sd_card_task(void *arg)
   for (;;)
   {
     sd_card_storing_data_handler();
+
+    wdg_feed(WDG_SYS_TASK_SD_CARD);
+
     osDelay(SD_CARD_TASK_DELAY);
   }
 }

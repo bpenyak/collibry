@@ -24,6 +24,8 @@
 
 #define PPP_START_STOP_BYTE         0x7E //byte for check start ppp packet and stop
 
+static bool block_lte_uart = false;
+
 typedef enum
 {
   START_STATE = 1,
@@ -91,9 +93,12 @@ void lte_gps_uart_ll_rx_cb(UART_HandleTypeDef *huart)
 {
   StreamBufferHandle_t stream_handle = NULL;
   BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-  
-  HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1); 
-  
+
+  if (false == block_lte_uart)
+  {
+    HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
+  }
+
   static uart_rx_state state = IDLE_STATE;
   static TickType_t count_time = 0;
 
@@ -267,7 +272,10 @@ uint16_t usart_recv_at(char *resp_buff, const char *terminator, uint32_t timeout
   uint16_t recv_data_len = 0;
 
   // workaround to avoid clearing USART_CR1_RXNEIE by some error
-  HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
+  if (false == block_lte_uart)
+  {
+    HAL_UART_Receive_IT(&huart2, &uart_rx_data, 1);
+  }
 
   while (timeout_counter < timeout)
   {
@@ -336,4 +344,14 @@ void usart_change_boudrate(uint32_t baudrate)
   {
     Error_Handler();
   }
+}
+
+void lte_gps_com_set_block_uart(bool enable)
+{
+  block_lte_uart = enable;
+}
+
+bool lte_gps_com_get_block_uart(void)
+{
+  return block_lte_uart;
 }

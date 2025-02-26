@@ -18,7 +18,7 @@ extern "C" {
 #include "lz4.h"    
 #include "logs.h"
 
-#define DATA_COMPRESSING_USE_COMPRESSION  0
+#define DATA_COMPRESSING_USE_COMPRESSION  1
 #define DATA_COMPRESSING_FOR_SIZE 1
 
 #ifndef DATA_COMPRESSING_FOR_SIZE

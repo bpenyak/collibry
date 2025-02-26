@@ -53,6 +53,7 @@
     "platform.h": "c",
     "pkiobject.h": "c",
     "mqtt_subscription_manager.h": "c",
-},
+    "sys_evt_mngr.h": "c"
+  },
 "C_Cpp.errorSquiggles": "disabled",
 }
