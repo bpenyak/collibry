@@ -43,7 +43,7 @@
 #define MODULE_CHECK_ATTACH_TO_NETWORK "AT+CGATT?"
 #define MODULE_GET_GPSINFO_DATA        "AT+CGPSINFO"
 #define MODULE_READ_REGISTERED_IN_NETWORK "AT+CGDCONT?"
-#define MODULE_CHECK_REGISTERED_IN_NETWORK "+CGDCONT=1,\"IP\",\"%s\""  // added APN after %s place: TM_LTE_APN_ADDRESS_DEF
+#define MODULE_CHECK_REGISTERED_IN_NETWORK "+CGDCONT=1,\"IPV4V6\",\"%s\""  // added APN after %s place: TM_LTE_APN_ADDRESS_DEF
 #define MODULE_READ_SERIAL_NUMBER      "AT+CGSN"
 
 /******** WRITE CMD ************/
@@ -63,7 +63,8 @@
 #define MODULE_WRITE_END_TXT_MSG       0x1A             // Last simbol sms msg
 #define MODULE_WAIT_FOR_WRITE_MSG      "\r\n>"
 #define MODULE_WRITE_DELETE_ALL_SMS    "AT+CMGD=1,4"    // Clear all sms message
-#define MODULE_WRITE_AT_CMD_IFC        "AT+IFC=%d,%d"   // Enable HW flow control 
+#define MODULE_WRITE_AT_CMD_IFC        "AT+IFC=%d,%d"   // Enable HW flow control
+#define MODULE_WRITE_AT_CMD_CGATT_ENABLE "AT+CGATT=1"
 
 #define MODULE_WRITE_ATD_CMD_APN_CONNECT   "ATD" 
 #define MODULE_WRITE_DISABLE_PPP_INTERNET  "ATH0"       //Close PPP connect

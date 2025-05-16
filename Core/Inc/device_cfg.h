@@ -1,6 +1,6 @@
 #define TM_FW_VERSION_MAJOR             0
 #define TM_FW_VERSION_MINOR             3
-#define TM_FW_VERSION_BUILD             65
+#define TM_FW_VERSION_BUILD             66
 
 #if 1
 #define TM_DEVICE_NAME                  "colibri_"
@@ -52,7 +52,7 @@
 #define SD_CARD_LOG_ENABLE              0
 #define MEASURE_FREERTOS_HEAP           0
 #define NETWORK_DEBUG_LOGS              0
-#define ENABLE_AWS_OTA_DBG_STAT         0
+#define ENABLE_AWS_OTA_DBG_STAT         1
 #define CAN_CTRL_LOG_ENABLE             0
 #define LTE_LOG_ENABLE                  0
 
