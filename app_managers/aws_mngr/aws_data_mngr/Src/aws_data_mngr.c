@@ -265,6 +265,9 @@ static void init_subcommand_data_storage(void)
 
   subcommand_data_storage[AWS_CONFIG_OTWC_DATA].command_module = AWS_CONFIG_OTWC_DATA;
   sdrammemcpy(subcommand_data_storage[AWS_CONFIG_OTWC_DATA].subcommand_in_str, "OTWC", strlen("OTWC"));
+
+  subcommand_data_storage[AWS_EXEC_REBOOT].command_module = AWS_EXEC_REBOOT;
+  sdrammemcpy(subcommand_data_storage[AWS_EXEC_REBOOT].subcommand_in_str, "EXEC.REBOOT", strlen("EXEC.REBOOT"));
 }
 
 static RV_t aws_data_get_from_queue(void *msg_ptr)
@@ -500,7 +503,13 @@ static RV_t parsing_command_arg(aws_config_command_string_t *command_string, aws
       status = cmd_parse_send_otwc_msg(command_string, cmd_storage);
       cmd_storage->data_set_cb = cmd_send_otwc_msg_cb;
       cmd_storage->data_get_cb = cmd_resp_otwc_msg_cb;
-      break; 
+      break;
+
+    case AWS_EXEC_REBOOT:
+      status = cmd_parse_exec_reboot_msg(command_string, cmd_storage);
+      cmd_storage->data_set_cb = cmd_set_exec_reboot_msg_cb;
+      cmd_storage->data_get_cb = cmd_get_exec_reboot_msg_cb;
+      break;
 
     default:
       break;

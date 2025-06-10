@@ -136,6 +136,7 @@ typedef enum
   AWS_SEND_OTWC_MSG,
   AWS_ENABLE_RAPID_MODE,
   AWS_CONFIG_OTWC_DATA,
+  AWS_EXEC_REBOOT,
   AWS_CONFIG_MAX_SIZE,
 }aws_config_command_module_t;
 
