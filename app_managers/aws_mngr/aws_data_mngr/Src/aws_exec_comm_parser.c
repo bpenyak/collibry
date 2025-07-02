@@ -5,7 +5,7 @@
 #include "mem_helper.h"
 #include "lte_gps_control.h"
 #include "remote_logs.h"
-
+#include "sd_card_mngr.h"
 
 RV_t cmd_parse_set_sms_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
 {
@@ -559,4 +559,28 @@ RV_t cmd_get_rm_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
     RV_t status = RV_FAILURE;
 
     return status;
+}
+
+RV_t cmd_parse_exec_reboot_msg(aws_config_command_string_t *command_string, aws_config_command_t *cmd_storage)
+{
+  (void)command_string;
+  (void)cmd_storage;
+
+  return RV_SUCCESS;
+}
+
+RV_t cmd_set_exec_reboot_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
+{
+  sd_card_prepare_to_reboot(true);
+  strcat(response, cmd_storage->command_in_str);
+  strcat(response, CMD_PARSER_EXEC_CMD_RESP_OK);
+  return RV_SUCCESS;
+}
+
+RV_t cmd_get_exec_reboot_msg_cb(aws_config_command_t *cmd_storage, uint8_t *response)
+{
+  (void)cmd_storage;
+  (void)response;
+
+  return RV_FAILURE;
 }

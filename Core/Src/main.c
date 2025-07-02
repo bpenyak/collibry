@@ -137,7 +137,7 @@ int main(void)
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
   MX_RTC_Init();
-  MX_I2C1_Init();
+  //MX_I2C1_Init();
   MX_RNG_Init();
   MX_ADC1_Init();
   /* Call PreOsInit function */

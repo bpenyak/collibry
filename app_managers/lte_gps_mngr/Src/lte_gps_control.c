@@ -171,6 +171,7 @@ static RV_t set_gps_data_to_datarecord(gps_parse_data_t data);
 static RV_t update_rtc_from_gps(gps_parse_data_t data);
 static bool lte_module_change_boudrate(uint32_t boudrate);
 static bool lte_module_enable_hw_fc(bool enable);
+static bool lte_module_attach_to_network(void);
 static bool lte_module_end_call_internet(void);
 static bool lte_module_internet_is_registered(void);
 static void modem_task(void *argument);
@@ -453,6 +454,8 @@ static bool state_check_modem (modem_status_t * status_handle)
       {
         DBG_ERR(LTE_GPS_MODEM, "Can't get module IMEI - %s", modem_imei);
       }
+
+      lte_module_attach_to_network();
 
       DBG_LOG(LTE_GPS_MODEM,"Modem responded is true");
       status_handle->modem_responded = true;
@@ -1175,6 +1178,22 @@ static bool lte_module_enable_hw_fc(bool enable)
     }
   }
   return ret_val;
+}
+
+static bool lte_module_attach_to_network(void)
+{
+  char result[MAX_MESSAGE_LENGTH] = {0};
+  uint16_t result_size = 0;
+
+  if (send_response_at_cmd(MODULE_WRITE_AT_CMD_CGATT_ENABLE TERMINATOR, result, &result_size, MODULE_RESPONSE_OK, UART_AT_RX_DEFAULT_TIMEOUT))
+  {
+    return true;
+  }
+  else
+  {
+    DBG_ERR(LTE_GPS_MODEM, "Can't attach to network, result - %s", result);
+    return false;
+  }
 }
 
 static bool lte_module_switch_to_AT_mode(void)
